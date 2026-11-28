@@ -1,0 +1,1018 @@
+/* K-GAB Speech Dictation Preprocessor (1st-Pass Auto Cleaner) & Paragraph-Level Red Pen Engine */
+window.KGAB = window.KGAB || {};
+
+window.KGAB.redPenEngine = (function () {
+  /* 1. Common Korean STT typos, spacing errors & spoken contraction fixes */
+  var TYPO_RULES = [
+    { pattern: /됬/g, replace: "됐", desc: "맞춤법 보정(됬→됐)" },
+    { pattern: /되서/g, replace: "돼서", desc: "맞춤법 보정(되서→돼서)" },
+    { pattern: /안됀/g, replace: "안 된", desc: "띄어쓰기·맞춤법 보정(안됀→안 된)" },
+    { pattern: /햇어요/g, replace: "했어요", desc: "STT 오인식 보정(햇어요→했어요)" },
+    { pattern: /햇습니다/g, replace: "했습니다", desc: "STT 오인식 보정(햇습니다→했습니다)" },
+    { pattern: /햇는데/g, replace: "했는데", desc: "STT 오인식 보정(햇는데→했는데)" },
+    { pattern: /못햇/g, replace: "못했", desc: "STT 오인식 보정(못햇→못했)" },
+    { pattern: /갓어요/g, replace: "갔어요", desc: "STT 오인식 보정(갓어요→갔어요)" },
+    { pattern: /봣어요/g, replace: "봤어요", desc: "STT 오인식 보정(봣어요→봤어요)" },
+    { pattern: /잇었어요/g, replace: "있었어요", desc: "STT 오인식 보정(잇었어요→있었어요)" },
+    { pattern: /잇어요/g, replace: "있어요", desc: "STT 오인식 보정(잇어요→있어요)" },
+    { pattern: /업었어요/g, replace: "없었어요", desc: "STT 오인식 보정(업었어요→없었어요)" },
+    { pattern: /업어요/g, replace: "없어요", desc: "STT 오인식 보정(업어요→없어요)" },
+    { pattern: /그레서/g, replace: "그래서", desc: "오탈자 보정(그레서→그래서)" },
+    { pattern: /근대(?=\s)/g, replace: "그런데", desc: "구어 오탈자 보정(근대→그런데)" },
+    { pattern: /어떻해/g, replace: "어떻게", desc: "맞춤법 보정(어떻해→어떻게)" },
+    { pattern: /몇일/g, replace: "며칠", desc: "맞춤법 보정(몇일→며칠)" },
+    { pattern: /금새/g, replace: "금세", desc: "맞춤법 보정(금새→금세)" },
+    { pattern: /오랫만/g, replace: "오랜만", desc: "맞춤법 보정(오랫만→오랜만)" },
+    { pattern: /설레임/g, replace: "설렘", desc: "맞춤법 보정(설레임→설렘)" },
+    { pattern: /웬지/g, replace: "왠지", desc: "맞춤법 보정(웬지→왠지)" },
+    { pattern: /할께/g, replace: "할게", desc: "맞춤법 보정(할께→할게)" },
+    { pattern: /갈께/g, replace: "갈게", desc: "맞춤법 보정(갈께→갈게)" },
+    { pattern: /먹을께/g, replace: "먹을게", desc: "맞춤법 보정(먹을께→먹을게)" },
+    { pattern: /할수있/g, replace: "할 수 있", desc: "띄어쓰기 보정(할수있→할 수 있)" },
+    { pattern: /할수없/g, replace: "할 수 없", desc: "띄어쓰기 보정(할수없→할 수 없)" },
+    { pattern: /있을꺼/g, replace: "있을 거", desc: "띄어쓰기·맞춤법 보정(있을꺼→있을 거)" },
+    { pattern: /할꺼/g, replace: "할 거", desc: "띄어쓰기·맞춤법 보정(할꺼→할 거)" },
+    { pattern: /감사\s+함니다/g, replace: "감사합니다", desc: "STT 오인식 보정(감사 함니다→감사합니다)" },
+    { pattern: /고맙\s+습니다/g, replace: "고맙습니다", desc: "띄어쓰기 보정(고맙 습니다→고맙습니다)" },
+    { pattern: /옛\s+날/g, replace: "옛날", desc: "띄어쓰기 보정(옛 날→옛날)" },
+    { pattern: /월급\s+봉투/g, replace: "월급봉투", desc: "띄어쓰기 보정(월급 봉투→월급봉투)" },
+    { pattern: /어느\s+새/g, replace: "어느새", desc: "띄어쓰기 보정(어느 새→어느새)" },
+    { pattern: /그\s+때/g, replace: "그때", desc: "띄어쓰기 보정(그 때→그때)" },
+    { pattern: /이\s+제/g, replace: "이제", desc: "띄어쓰기 보정(이 제→이제)" }
+  ];
+
+  /* 2. Safe Korean filler (간투사/어벽) patterns — preserves nouns like 어머니, 음식, 그때, 저녁 */
+  var FILLER_PATTERNS = [
+    /* Explicit hesitation marks with ~ or ... */
+    /(^|[\s,.?!])(어+|음+|으음+|그+|저+|저기+|아+|에+)[~…]+[\s,]*/g,
+    /* Multi-syllable spoken fillers */
+    /(^|[\s,.?!])(뭐랄까|있잖아요|있잖아|그니까|그러니까요|저기요|저기|어쩌면\s+그|그게\s+뭐냐하면|그게\s+뭐냐면)[~…,.]*(\s+|$)/g,
+    /* Single-syllable fillers separated by comma or standalone before space */
+    /(^|[\s,.?!])(어|음|으음|에|아)[,]+(\s+)/g,
+    /(^|[.?!]\s+)(어|음|으음|그|저)(\s+)/g
+  ];
+
+  function splitParagraphs(text) {
+    return String(text || "")
+      .replace(/\r\n/g, "\n")
+      .split(/\n{2,}|\n/)
+      .map(function (p) { return p.trim(); })
+      .filter(Boolean);
+  }
+
+  function splitSentences(text) {
+    var trimmed = String(text || "").trim();
+    if (!trimmed) return [];
+    var matches = trimmed.match(/[^.?!]+(?:[.?!]+|$)/g);
+    if (!matches) return [trimmed];
+    return matches.map(function (s) { return s.trim(); }).filter(Boolean);
+  }
+
+  /* 1st-Pass Auto Cleaning Filter for a single paragraph or full text */
+  function preprocessDictation(text) {
+    var original = String(text || "");
+    if (!original.trim()) {
+      return {
+        original: original,
+        cleaned: "",
+        stats: { fillersRemoved: 0, repeatsCollapsed: 0, typosFixed: 0, totalChanges: 0 },
+        logs: []
+      };
+    }
+
+    var working = original;
+    var logs = [];
+    var fillersRemoved = 0;
+    var repeatsCollapsed = 0;
+    var typosFixed = 0;
+
+    /* Step A: Remove hesitation fillers (간투사 제거) */
+    FILLER_PATTERNS.forEach(function (rx) {
+      working = working.replace(rx, function (full, prefix, token) {
+        fillersRemoved += 1;
+        logs.push({
+          type: "filler",
+          label: "간투사 제거",
+          before: String(token || full).trim(),
+          after: "(삭제)"
+        });
+        return prefix || "";
+      });
+    });
+
+    /* Step B: Collapse consecutive repeated words/phrases (반복어 통합) */
+    /* B-1: 2-word phrase repetition e.g. "그날 아침 그날 아침" -> "그날 아침" */
+    working = working.replace(/([가-힣A-Za-z0-9]{1,8}\s+[가-힣A-Za-z0-9]{1,8})(?:[,\s]+\1)+(?=$|[\s,.?!])/g, function (match, phrase) {
+      repeatsCollapsed += 1;
+      logs.push({
+        type: "repeat",
+        label: "반복어구 통합",
+        before: match.trim(),
+        after: phrase.trim()
+      });
+      return phrase;
+    });
+
+    /* B-2: Single word/eojeol repetition e.g. "학교에 학교에 갔는데", "그때는 그때는 참" */
+    working = working.replace(/([가-힣A-Za-z0-9]{2,12})(?:[,~\s]+\1)+(?=$|[\s,.?!])/g, function (match, word) {
+      repeatsCollapsed += 1;
+      logs.push({
+        type: "repeat",
+        label: "반복어 통합",
+        before: match.trim(),
+        after: word.trim()
+      });
+      return word;
+    });
+
+    /* Step C: Context-aware STT typo & spacing corrections (오탈자·띄어쓰기 보정) */
+    TYPO_RULES.forEach(function (rule) {
+      var prev = working;
+      working = working.replace(rule.pattern, function (matched) {
+        typosFixed += 1;
+        logs.push({
+          type: "typo",
+          label: rule.desc,
+          before: matched,
+          after: rule.replace
+        });
+        return rule.replace;
+      });
+      if (prev === working) return;
+    });
+
+    /* Step D: Normalize whitespace & punctuation cleanly per paragraph */
+    var cleanedParagraphs = splitParagraphs(working).map(function (p) {
+      var line = p
+        .replace(/[ \t]{2,}/g, " ")
+        .replace(/\s+([,.?!])/g, "$1")
+        .replace(/([,.?!])(?=[^\s"”’')])/g, "$1 ")
+        .replace(/^[,.\s]+/, "")
+        .trim();
+      if (line && !/[.?!…"”]$/.test(line)) {
+        line += ".";
+      }
+      return line;
+    });
+
+    var cleaned = cleanedParagraphs.join("\n\n");
+    var totalChanges = fillersRemoved + repeatsCollapsed + typosFixed;
+
+    return {
+      original: original,
+      cleaned: cleaned,
+      stats: {
+        fillersRemoved: fillersRemoved,
+        repeatsCollapsed: repeatsCollapsed,
+        typosFixed: typosFixed,
+        totalChanges: totalChanges
+      },
+      logs: logs
+    };
+  }
+
+  /* Polish a single sentence or paragraph for Red Pen suggestion (keeps user facts & voice intact) */
+  function polishTextBlock(text, styleMode) {
+    var cleanResult = preprocessDictation(text);
+    var polished = cleanResult.cleaned || String(text || "").trim();
+    if (!polished) return { text: "", changes: [] };
+
+    var changes = [];
+    if (cleanResult.stats.fillersRemoved > 0) {
+      changes.push("간투사 " + cleanResult.stats.fillersRemoved + "건 정리");
+    }
+    if (cleanResult.stats.repeatsCollapsed > 0) {
+      changes.push("반복어 " + cleanResult.stats.repeatsCollapsed + "건 통합");
+    }
+    if (cleanResult.stats.typosFixed > 0) {
+      changes.push("오탈자·띄어쓰기 " + cleanResult.stats.typosFixed + "건 보정");
+    }
+
+    var mode = styleMode || "memoir"; // "memoir" (담백한 회고체) | "warm" (따뜻한 구술체 유지) | "concise" (간결한 문장 정리)
+
+    /* Break overly long spoken run-on sentences cleanly */
+    var beforeBreak = polished;
+    if (polished.length > 95) {
+      polished = polished
+        .replace(/([가-힣]{2,}(?:였는데|했는데|갔는데|왔는데|살았는데|있었는데|했는데도)),?\s+(?=[가-힣]{2,})/g, function (m, stem) {
+          if (stem.length >= 4 && Math.random() >= 0) {
+            return stem.replace(/는데$/, "다. 그런데 ").replace(/는데도$/, "다. 그럼에도 ");
+          }
+          return m;
+        });
+      /* Revert if it created awkward double '그런데' */
+      polished = polished.replace(/그런데\s+그런데/g, "그런데").replace(/그런데\s+하지만/g, "하지만");
+      if (polished !== beforeBreak) {
+        changes.push("긴 구술 호흡을 읽기 편한 문장으로 분리");
+      }
+    }
+
+    var beforeTone = polished;
+    if (mode === "memoir") {
+      /* Gently refine colloquial endings into dignified, authentic Korean autobiographical prose */
+      /* Convert any Korean past-tense syllable ending with jongseong 'ㅆ' + '어요.' -> + '다.' */
+      polished = polished.replace(/([가-힣])어요\./g, function (match, ch) {
+        var code = ch.charCodeAt(0) - 0xAC00;
+        if (code >= 0 && code <= 11171 && (code % 28) === 20) {
+          return ch + "다.";
+        }
+        return match;
+      });
+      polished = polished
+        .replace(/같아요\./g, "것 같다.")
+        .replace(/하더라고요\./g, "하곤 했다.")
+        .replace(/더라고요\./g, "던 기억이 난다.")
+        .replace(/거든요\./g, "기 때문이다.")
+        .replace(/잖아요\./g, "지 않은가.")
+        .replace(/네요\./g, "는 마음이 든다.")
+        .replace(/예요\./g, "이다.")
+        .replace(/이에요\./g, "이다.")
+        .replace(/습니다\./g, "다.")
+        .replace(/입니다\./g, "이다.");
+
+      if (polished !== beforeTone) {
+        changes.push("구어체 어미를 담백한 자서전 문체로 정돈");
+      }
+    } else if (mode === "concise") {
+      polished = polished
+        .replace(/정말\s+정말/g, "참")
+        .replace(/너무\s+너무/g, "몹시")
+        .replace(/진짜\s+/g, "참 ")
+        .replace(/완전\s+/g, "온전히 ")
+        .replace(/되게\s+/g, "매우 ")
+        .replace(/엄청\s+/g, "무척 ")
+        .replace(/그냥\s+/g, "");
+      if (polished !== beforeTone) {
+        changes.push("불필요한 강조 부사를 덜어내어 간결하게 정돈");
+      }
+    } else if (mode === "warm") {
+      /* Preserve polite spoken warmth (~해요/~습니다) while polishing awkward fillers */
+      polished = polished
+        .replace(/진짜\s+/g, "정말 ")
+        .replace(/되게\s+/g, "참 ")
+        .replace(/엄청\s+/g, "무척 ")
+        .replace(/완전\s+/g, "정말 ");
+      if (polished !== beforeTone) {
+        changes.push("구술의 따뜻한 말투를 살리며 어휘 다듬기");
+      }
+    }
+
+    /* Clean spacing after transformations */
+    polished = polished
+      .replace(/[ \t]{2,}/g, " ")
+      .replace(/\.\./g, ".")
+      .trim();
+
+    if (polished && !/[.?!…"”]$/.test(polished)) {
+      polished += ".";
+    }
+
+    if (changes.length === 0) {
+      changes.push("문맥 흐름 및 문장부호 점검 완료 (원문 표현 존중)");
+    }
+
+    return {
+      text: polished,
+      changes: changes,
+      cleanReport: cleanResult
+    };
+  }
+
+  /* Build paragraph-unit Red Pen items from user's integrated text or question answers */
+  function createParagraphBlocks(weekObj, sourceEntries) {
+    /* sourceEntries: array of { label, text } */
+    var blocks = [];
+    var uid = 1;
+
+    sourceEntries.forEach(function (entry) {
+      var raw = String(entry.text || "").trim();
+      if (!raw) return;
+
+      /* Split into natural paragraphs if user wrote multiple paragraphs */
+      var subParas = splitParagraphs(raw);
+      /* If a single spoken paragraph is very long (>320 chars), split into balanced 2-3 sentence blocks */
+      var finalChunks = [];
+      subParas.forEach(function (sp) {
+        var sentences = splitSentences(sp);
+        if (sp.length > 320 && sentences.length >= 4) {
+          var half = Math.ceil(sentences.length / 2);
+          finalChunks.push(sentences.slice(0, half).join(" "));
+          finalChunks.push(sentences.slice(half).join(" "));
+        } else {
+          finalChunks.push(sp);
+        }
+      });
+
+      finalChunks.forEach(function (chunk, cIdx) {
+        var cleanRes = preprocessDictation(chunk);
+        var polished = polishTextBlock(chunk, "memoir");
+        var label = entry.label
+          ? (finalChunks.length > 1 ? entry.label + " (" + (cIdx + 1) + ")" : entry.label)
+          : (uid + "문단");
+
+        blocks.push({
+          id: "rp-para-" + Date.now() + "-" + uid,
+          sourceLabel: label,
+          rawBeforeClean: chunk,
+          originalText: cleanRes.cleaned || chunk,
+          suggestedText: polished.text || cleanRes.cleaned || chunk,
+          currentText: cleanRes.cleaned || chunk,
+          cleaningStats: cleanRes.stats,
+          cleaningLogs: cleanRes.logs,
+          diffReasons: polished.changes,
+          styleMode: "memoir",
+          status: "pending", // "pending" | "accepted" | "kept" | "edited"
+          editLogs: []
+        });
+        uid += 1;
+      });
+    });
+
+    return blocks;
+  }
+
+  /* Compute simple inline word-level diff HTML between original and suggested text for visual comparison */
+  function buildInlineDiffHtml(originalText, suggestedText, escapeFn) {
+    var esc = escapeFn || function (s) {
+      return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    };
+    var a = String(originalText || "").trim().split(/\s+/).filter(Boolean);
+    var b = String(suggestedText || "").trim().split(/\s+/).filter(Boolean);
+
+    if (a.join(" ") === b.join(" ")) {
+      return '<span class="diff-same">' + esc(suggestedText) + '</span>';
+    }
+
+    /* Lightweight LCS for clean paragraph comparison */
+    var m = a.length;
+    var n = b.length;
+    if (m * n > 25000) {
+      return '<span class="diff-add">' + esc(suggestedText) + '</span>';
+    }
+
+    var dp = [];
+    for (var i = 0; i <= m; i++) {
+      dp[i] = new Array(n + 1).fill(0);
+    }
+    for (var i2 = m - 1; i2 >= 0; i2--) {
+      for (var j2 = n - 1; j2 >= 0; j2--) {
+        if (a[i2] === b[j2]) dp[i2][j2] = dp[i2 + 1][j2 + 1] + 1;
+        else dp[i2][j2] = Math.max(dp[i2 + 1][j2], dp[i2][j2 + 1]);
+      }
+    }
+
+    var parts = [];
+    var x = 0;
+    var y = 0;
+    while (x < m && y < n) {
+      if (a[x] === b[y]) {
+        parts.push('<span class="diff-same">' + esc(b[y]) + '</span>');
+        x += 1;
+        y += 1;
+      } else if (dp[x + 1][y] >= dp[x][y + 1]) {
+        parts.push('<del class="diff-del">' + esc(a[x]) + '</del>');
+        x += 1;
+      } else {
+        parts.push('<ins class="diff-ins">' + esc(b[y]) + '</ins>');
+        y += 1;
+      }
+    }
+    while (x < m) {
+      parts.push('<del class="diff-del">' + esc(a[x]) + '</del>');
+      x += 1;
+    }
+    while (y < n) {
+      parts.push('<ins class="diff-ins">' + esc(b[y]) + '</ins>');
+      y += 1;
+    }
+
+    return parts.join(" ");
+  }
+
+  /* Highlight ONLY changed/inserted words of suggestedText (no <del> tags) so contenteditable stays 100% clean */
+  function buildSuggestionHighlightHtml(originalText, suggestedText, escapeFn) {
+    var esc = escapeFn || function (s) {
+      return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    };
+    var a = String(originalText || "").trim().split(/\s+/).filter(Boolean);
+    var b = String(suggestedText || "").trim().split(/\s+/).filter(Boolean);
+
+    if (a.join(" ") === b.join(" ")) {
+      return esc(suggestedText);
+    }
+
+    var m = a.length;
+    var n = b.length;
+    if (m * n > 25000) {
+      return esc(suggestedText);
+    }
+
+    var dp = [];
+    for (var i = 0; i <= m; i++) {
+      dp[i] = new Array(n + 1).fill(0);
+    }
+    for (var i2 = m - 1; i2 >= 0; i2--) {
+      for (var j2 = n - 1; j2 >= 0; j2--) {
+        if (a[i2] === b[j2]) dp[i2][j2] = dp[i2 + 1][j2 + 1] + 1;
+        else dp[i2][j2] = Math.max(dp[i2 + 1][j2], dp[i2][j2 + 1]);
+      }
+    }
+
+    var parts = [];
+    var x = 0;
+    var y = 0;
+    while (x < m && y < n) {
+      if (a[x] === b[y]) {
+        parts.push(esc(b[y]));
+        x += 1;
+        y += 1;
+      } else if (dp[x + 1][y] >= dp[x][y + 1]) {
+        x += 1;
+      } else {
+        parts.push('<span class="sugg-changed">' + esc(b[y]) + '</span>');
+        y += 1;
+      }
+    }
+    while (y < n) {
+      parts.push('<span class="sugg-changed">' + esc(b[y]) + '</span>');
+      y += 1;
+    }
+
+    return parts.join(" ");
+  }
+
+  /* Extract real keywords, sensory words & a resonant spoken quote strictly from user text (zero fabrication) */
+  function extractContentSignals(text) {
+    var cleaned = preprocessDictation(text).cleaned || String(text || "").trim();
+    var sentences = splitSentences(cleaned);
+    var stopWords = {
+      "그리고": 1, "그래서": 1, "그런데": 1, "하지만": 1, "그러나": 1, "정말": 1, "너무": 1, "아주": 1,
+      "그때": 1, "그날": 1, "오늘": 1, "지금": 1, "이제": 1, "다시": 1, "항상": 1, "아직": 1, "아직도": 1,
+      "나는": 1, "내가": 1, "나의": 1, "우리": 1, "제가": 1, "저는": 1, "것이": 1, "것을": 1, "것은": 1,
+      "수": 1, "때": 1, "것": 1, "거": 1, "참": 1, "많이": 1, "조금": 1, "가장": 1, "제일": 1, "함께": 1,
+      "했다": 1, "했어요": 1, "있었다": 1, "있었어요": 1, "없었다": 1, "같다": 1, "같아요": 1, "된다": 1
+    };
+
+    var priorityThemes = [
+      "어머니", "아버지", "할머니", "할아버지", "부모님", "가족", "남편", "아내", "자식", "손주", "친구",
+      "이름", "별명", "부엌", "마당", "고향", "시골", "옛집", "학교", "공장", "시장", "기차", "바다",
+      "월급봉투", "월급", "통닭", "내복", "된장찌개", "팥죽", "보리밥", "도마", "무릎", "허리", "손등",
+      "주름", "흉터", "사진", "라일락", "노래", "편지", "좌우명", "양심", "신용", "약속", "자서전", "책"
+    ];
+
+    var foundKeywords = [];
+    priorityThemes.forEach(function (kw) {
+      if (cleaned.indexOf(kw) !== -1 && foundKeywords.indexOf(kw) === -1) {
+        foundKeywords.push(kw);
+      }
+    });
+
+    /* Supplement with top meaningful Korean words (2+ chars) from user's own sentences */
+    var rawWords = cleaned.replace(/[.,?!“”"'()~…]/g, " ").split(/\s+/).filter(Boolean);
+    rawWords.forEach(function (w) {
+      var stem = w.replace(/(에서|에게|으로|부터|까지|처럼|보다|하고|이나|라도|은|는|이|가|을|를|의|에|도|로|와|과)$/, "");
+      if (/^[가-힣]{2,6}$/.test(stem) && !stopWords[stem] && !stopWords[w] && foundKeywords.indexOf(stem) === -1) {
+        foundKeywords.push(stem);
+      }
+    });
+
+    var emotions = [
+      { kw: "고맙", label: "고마움" }, { kw: "감사", label: "감사" }, { kw: "미안", label: "미안함" },
+      { kw: "그립", label: "그리움" }, { kw: "뿌듯", label: "뿌듯함" }, { kw: "뭉클", label: "뭉클한 기억" },
+      { kw: "눈물", label: "눈물과 온기" }, { kw: "설레", label: "설렘" }, { kw: "행복", label: "행복" },
+      { kw: "떳떳", label: "떳떳한 발걸음" }, { kw: "축복", label: "축복" }, { kw: "위로", label: "따뜻한 위로" },
+      { kw: "자랑", label: "자긍심" }, { kw: "버텼", label: "버텨 낸 힘" }, { kw: "버텨", label: "버텨 낸 힘" }
+    ];
+    var matchedEmotion = "";
+    for (var i = 0; i < emotions.length; i++) {
+      if (cleaned.indexOf(emotions[i].kw) !== -1) {
+        matchedEmotion = emotions[i].label;
+        break;
+      }
+    }
+
+    /* Pick a vivid short phrase verbatim from the user's own text */
+    var rawPhrase = "";
+    for (var s = 0; s < sentences.length; s++) {
+      var sent = sentences[s].replace(/[.?!]+$/, "").trim();
+      if (sent.length >= 8 && sent.length <= 24) {
+        rawPhrase = sent;
+        break;
+      }
+      if (sent.length > 24) {
+        var clauses = sent.split(/,\s*/);
+        for (var c = 0; c < clauses.length; c++) {
+          var cl = clauses[c].trim();
+          if (cl.length >= 8 && cl.length <= 22) {
+            rawPhrase = cl;
+            break;
+          }
+        }
+        if (rawPhrase) break;
+      }
+    }
+    if (!rawPhrase && sentences.length > 0) {
+      var words = sentences[0].replace(/[.?!]+$/, "").split(/\s+/);
+      rawPhrase = words.slice(0, Math.min(5, words.length)).join(" ").slice(0, 22).trim();
+    }
+
+    return {
+      cleaned: cleaned,
+      keywords: foundKeywords.slice(0, 5),
+      emotion: matchedEmotion,
+      rawPhrase: rawPhrase
+    };
+  }
+
+  function josaGwaWa(word) {
+    var s = String(word || "").trim();
+    if (!s) return "과";
+    var code = s.charCodeAt(s.length - 1) - 0xAC00;
+    if (code >= 0 && code <= 11171) {
+      return (code % 28) !== 0 ? "과" : "와";
+    }
+    return "과";
+  }
+
+  /* Generate 3 distinct title styles strictly grounded in the user's actual text */
+  function generateTitlesFromContent(weekObj, fullText) {
+    var sig = extractContentSignals(fullText);
+    var k1 = sig.keywords[0] || "";
+    var k2 = sig.keywords[1] || "";
+    var shortWeekTheme = (weekObj && weekObj.title ? weekObj.title.split(":")[0].trim() : "내 삶의 기록");
+
+    /* Style 1: 감성 에세이형 */
+    var essayTitle = "";
+    if (k1 && k2) {
+      essayTitle = k1 + " 너머로 피어난 " + k2 + "의 기억";
+    } else if (k1 && sig.emotion) {
+      essayTitle = k1 + " 속에 머문 " + sig.emotion;
+    } else if (k1) {
+      essayTitle = "세월이 흘러도 선명한 " + k1 + "의 온기";
+    } else {
+      essayTitle = shortWeekTheme + ", 내 마음에 남은 따뜻한 온기";
+    }
+
+    /* Style 2: 구술 원석 인용형 */
+    var quoteTitle = sig.rawPhrase
+      ? "“" + sig.rawPhrase + "” — 그날의 내 목소리"
+      : "“" + (k1 || shortWeekTheme) + "”의 기억을 꺼내어 놓다";
+
+    /* Style 3: 담백한 기록형 */
+    var recordTitle = "";
+    if (k1 && k2) {
+      recordTitle = k1 + josaGwaWa(k1) + " " + k2 + ": " + shortWeekTheme + "의 기록";
+    } else if (k1) {
+      recordTitle = k1 + "으로 돌아본 나의 " + shortWeekTheme;
+    } else {
+      recordTitle = (weekObj ? weekObj.week + "주차 " : "") + shortWeekTheme + " 생애 기록";
+    }
+
+    return [
+      { id: "essay", badge: "① 감성 에세이형", desc: "여운과 상징을 살린 제목", title: essayTitle },
+      { id: "quote", badge: "② 구술 원석 인용형", desc: "작가가 직접 말한 핵심 문구 활용", title: quoteTitle },
+      { id: "record", badge: "③ 담백한 기록형", desc: "주제와 의미를 분명히 드러내는 제목", title: recordTitle }
+    ];
+  }
+
+  /* Expand user paragraphs toward 1,200~1,500 chars WITHOUT inventing fake facts
+   * Supports multi-stage expansion:
+   *  - stage 1 (initial): preserves user paragraphs + builds balanced 기승전결 structure (can reach 700~1,100 or 1,200+ depending on input length)
+   *  - stage 2+ (deepenExistingParagraphs): adds missing sensory/reflection/meaning layers so even short input reaches >= 1,200 chars cleanly (target 1,250~1,450)
+   */
+  function makeGeneratedBlock(idSuffix, label, text, reason, slotType) {
+    return {
+      id: "rp-para-" + Date.now() + "-" + idSuffix + "-" + Math.floor(Math.random() * 1000),
+      sourceLabel: label,
+      slotType: slotType || "generated",
+      rawBeforeClean: text,
+      originalText: text,
+      suggestedText: text,
+      currentText: text,
+      lastProofreadText: text,
+      needsProofread: false,
+      cleaningStats: { fillersRemoved: 0, repeatsCollapsed: 0, typosFixed: 0, totalChanges: 0 },
+      cleaningLogs: [],
+      diffReasons: [reason],
+      styleMode: "memoir",
+      status: "pending",
+      userEdited: false,
+      suggestionEdited: false,
+      editLogs: []
+    };
+  }
+
+  function expandToAutobiography(weekObj, sourceEntries) {
+    var baseBlocks = createParagraphBlocks(weekObj, sourceEntries);
+    if (baseBlocks.length === 0) return [];
+
+    baseBlocks.forEach(function (b) {
+      var res = polishTextBlock(b.originalText, "memoir");
+      b.styleMode = "memoir";
+      b.slotType = "user";
+      b.suggestedText = res.text;
+      b.currentText = res.text;
+      b.lastProofreadText = res.text;
+      b.needsProofread = false;
+      b.diffReasons = res.changes.concat(["자서전 문단 다듬기 반영"]);
+      b.status = "accepted";
+      b.userEdited = false;
+      b.suggestionEdited = false;
+    });
+
+    /* Automatically deepen to target 1,200~1,500 chars in one clean 기승전결 4~5 paragraph flow */
+    return deepenParagraphsToTarget(weekObj, baseBlocks, { targetMin: 1220, targetMax: 1480 });
+  }
+
+  /* Multi-stage deep expansion: preserves ALL existing user/edited paragraphs and fills missing 기·전·결 layers to reach 1,200~1,500 chars */
+  function deepenParagraphsToTarget(weekObj, existingBlocks, opts) {
+    var options = opts || {};
+    var targetMin = options.targetMin || 1220;
+    var blocks = (existingBlocks || []).map(function (b) { return b; });
+    if (blocks.length === 0) return blocks;
+
+    var combinedText = blocks.map(function (b) { return (b.currentText || "").trim(); }).filter(Boolean).join("\n\n");
+    var sig = extractContentSignals(combinedText);
+    var shortTheme = (weekObj && weekObj.title ? weekObj.title.split(":")[0].trim() : "내 삶의 기록");
+    var fullTheme = (weekObj && weekObj.title ? weekObj.title : shortTheme);
+    var k1 = sig.keywords[0] || shortTheme;
+    var k2 = sig.keywords[1] || "그 시절의 기억";
+    var k3 = sig.keywords[2] || "지나온 하루하루";
+    var emotionLabel = sig.emotion || "잔잔한 울림";
+    var quoteSnippet = sig.rawPhrase || (k1 + "의 장면");
+
+    function totalChars(list) {
+      return list.map(function (b) { return (b.currentText || "").trim(); }).filter(Boolean).join("").length;
+    }
+
+    function hasSlot(slotName) {
+      return blocks.some(function (b) { return b.slotType === slotName; });
+    }
+
+    /* Stage A (기 · 도입 장면): add reflective opening if not present and under target */
+    if (totalChars(blocks) < targetMin && !hasSlot("intro")) {
+      var introText =
+        "세월의 언덕을 건너온 지금, ‘" + fullTheme + "’이라는 주제로 내 삶의 한 페이지를 조용히 펼쳐 본다. " +
+        "바쁘게 살아가던 날들 속에서는 미처 오래 붙잡아 두지 못했던 " + k1 + "의 기억이 오늘따라 유난히 또렷하게 마음에 닿는다. " +
+        "거창한 꾸밈말을 보태지 않아도, 내가 직접 겪고 온몸으로 통과해 온 시간은 그 자체로 누구와도 바꿀 수 없는 귀한 생활사이자 나만의 역사다. " +
+        "마음을 차분히 가라앉히고 그날의 숨결을 천천히 불러내어 첫 문장을 적어 내려간다.";
+      blocks.unshift(
+        makeGeneratedBlock(
+          "intro",
+          "기(起) · 도입 장면 (자유 편집 가능)",
+          introText,
+          "기승전결 도입 확장 (사실 왜곡 금지 원칙 준수)",
+          "intro"
+        )
+      );
+    }
+
+    /* Stage B (전 · 감각과 여운 심화): insert right after user paragraphs before outro */
+    if (totalChars(blocks) < targetMin && !hasSlot("sensory")) {
+      var sensoryText =
+        "“" + quoteSnippet + "”라는 기억을 입 밖으로 꺼내어 다시 들여다보니, 머릿속에만 희미하게 남아 있던 풍경이 온몸의 감각으로 선명하게 되살아난다. " +
+        k1 + josaGwaWa(k1) + " " + k2 + "을 떠올릴 때마다 마음 깊은 곳에서 올라오는 " + emotionLabel + "은 세월이 아무리 흘러도 쉽게 바래지 않는다. " +
+        "그 시절에는 하루하루를 버텨 내느라 그 순간이 얼마나 소중한 무늬로 새겨지고 있는지 미처 알지 못했다. " +
+        "이제야 비로소 멈춰 서서 그 장면을 정성껏 어루만지듯 문장으로 옮겨 적으며, 그때의 나를 따뜻하게 안아 주고 싶어진다.";
+      var insertAt = blocks.findIndex(function (b) { return b.slotType === "meaning" || b.slotType === "outro"; });
+      var sensoryBlock = makeGeneratedBlock(
+        "sensory",
+        "전(轉) · 감각·내면 성찰 심화 (자유 편집 가능)",
+        sensoryText,
+        "오감·정서 여운 심화 확장 (원저자 키워드 기반 · 사실 왜곡 없음)",
+        "sensory"
+      );
+      if (insertAt === -1) blocks.push(sensoryBlock);
+      else blocks.splice(insertAt, 0, sensoryBlock);
+    }
+
+    /* Stage C (결-1 · 세월의 해석과 현재의 의미) */
+    if (totalChars(blocks) < targetMin && !hasSlot("meaning")) {
+      var meaningText =
+        "돌이켜 보면 " + k3 + "은 결코 스쳐 지나간 옛이야기만으로 끝나지 않았다. " +
+        "그때 겪었던 작은 기쁨과 고단함, 그리고 " + k1 + "을 통과하며 마음속에 쌓아 온 단단한 태도가 모여 오늘 이 자리에 선 나를 빚어냈다. " +
+        "누군가의 눈에는 평범해 보일지 몰라도, 묵묵히 제 몫의 하루를 지켜 낸 보통 사람의 기록이야말로 교과서에도 다 담기지 않는 가장 진실한 삶의 증언이다. " +
+        "지나온 날을 원망하거나 미화하지 않고 있는 그대로 마주하는 이 시간이, 남은 세월을 더 당당하고 편안하게 살아갈 든든한 밑거름이 되어 준다.";
+      var outroIdx = blocks.findIndex(function (b) { return b.slotType === "outro"; });
+      var meaningBlock = makeGeneratedBlock(
+        "meaning",
+        "결(結) · 현재의 의미와 해석 (자유 편집 가능)",
+        meaningText,
+        "현재적 의미·자아통합 성찰 확장 (사실 왜곡 없음)",
+        "meaning"
+      );
+      if (outroIdx === -1) blocks.push(meaningBlock);
+      else blocks.splice(outroIdx, 0, meaningBlock);
+    }
+
+    /* Stage D (결-2 · 후손과 나에게 남기는 마무리) */
+    if (totalChars(blocks) < targetMin && !hasSlot("outro")) {
+      var outroText =
+        "오늘 " + k1 + josaGwaWa(k1) + " " + k2 + "에 대한 이야기를 내 목소리로 정직하게 갈무리하며, 오랜 세월 묵묵히 걸어와 준 나 자신에게 고맙다는 인사를 건넨다. " +
+        "기억을 글로 남기는 일은 과거를 붙잡아 두기 위함이 아니라, 지나온 삶의 체온을 오늘의 감사와 내일의 희망으로 이어 주는 따뜻한 다리 놓기다. " +
+        "훗날 이 한 편의 글을 펼칠 사랑하는 가족과 후손들이, 문장 행간에 스며 있는 나의 진심과 이 시대를 살아 낸 평범한 어른의 온기를 고스란히 느껴 주기를 소망하며 오늘의 기록을 정성껏 마무리한다.";
+      blocks.push(
+        makeGeneratedBlock(
+          "outro",
+          "결(結) · 마무리와 남기는 말 (자유 편집 가능)",
+          outroText,
+          "1,200~1,500자 출판 규격 마무리 확장 (사실 왜곡 없음)",
+          "outro"
+        )
+      );
+    }
+
+    /* Stage E (Final gentle top-up if user's initial sentence was extremely brief < 60 chars and still slightly under 1,200) */
+    if (totalChars(blocks) < targetMin && !hasSlot("legacy")) {
+      var legacyText =
+        "한 줄 한 줄 적어 내려간 이 원고는 아직 완벽하게 다듬어진 문학 작품이 아닐지라도, 오직 나만이 쓸 수 있는 단 하나의 진실한 이야기다. " +
+        "소그룹 자리에서 한 장면을 소리 내어 읽고 서로의 이야기에 귀 기울이며 떠오른 작은 기억들을 덧붙여 가는 동안, 내 삶의 퍼즐 조각들은 더욱 선명한 한 폭의 그림으로 완성되어 갈 것이다. " +
+        "오늘 적어 둔 이 귀한 기록이 내 자서전의 든든한 한 장으로 오래도록 빛나기를 바란다.";
+      blocks.push(
+        makeGeneratedBlock(
+          "legacy",
+          "덧붙임 · 자서전 기록의 여운 (자유 편집 가능)",
+          legacyText,
+          "출판 표준 분량(1,200~1,500자) 충족 보강 문단",
+          "legacy"
+        )
+      );
+    }
+
+    return blocks;
+  }
+
+  /* Supplementary 1-click question suggestions tailored to the week & current draft */
+  function getSupplementaryQuestions(weekObj, currentText) {
+    var base = [];
+    if (weekObj && Array.isArray(weekObj.questions)) {
+      weekObj.questions.forEach(function (q, i) {
+        base.push({
+          id: "sup-wk-" + i,
+          tag: weekObj.week + "주차 심화 질문",
+          question: q
+        });
+      });
+    }
+    var universal = [
+      {
+        id: "sup-sense",
+        tag: "오감 장면 보태기",
+        question: "그때 곁에 있던 냄새·소리·날씨·손끝의 촉감 중 지금도 가장 선명한 한 장면은 무엇인가요?"
+      },
+      {
+        id: "sup-heart",
+        tag: "속마음 보태기",
+        question: "그 순간에는 차마 입 밖으로 내지 못했지만, 지금 돌아보며 꼭 전하고 싶은 한마디는 무엇인가요?"
+      },
+      {
+        id: "sup-today",
+        tag: "현재의 의미 보태기",
+        question: "그 시절을 지나온 경험이 오늘의 나에게 남겨 준 가장 소중한 힘이나 지혜는 무엇인가요?"
+      }
+    ];
+    /* Prioritize sensory/heart/today + 1 week question not yet overly long */
+    return [universal[0], universal[1], universal[2], base[base.length - 1]].filter(Boolean).slice(0, 3);
+  }
+
+  /* Merge a supplementary 1-line user answer cleanly into existing paragraphs & re-expand toward 1,250~1,450 chars */
+  function integrateSupplementAndExpand(weekObj, existingBlocks, questionText, userAnswerText) {
+    var cleanAns = preprocessDictation(userAnswerText);
+    var polished = polishTextBlock(cleanAns.cleaned || userAnswerText, "memoir");
+    var newBlock = {
+      id: "rp-para-" + Date.now() + "-sup",
+      sourceLabel: "보충 질문 답변 · 추가 장면",
+      slotType: "user-supplement",
+      rawBeforeClean: userAnswerText,
+      originalText: cleanAns.cleaned || userAnswerText,
+      suggestedText: polished.text,
+      currentText: polished.text,
+      lastProofreadText: polished.text,
+      needsProofread: false,
+      cleaningStats: cleanAns.stats,
+      cleaningLogs: cleanAns.logs,
+      diffReasons: ["보충 질문 답변 반영: “" + questionText.slice(0, 22) + "...”"].concat(polished.changes),
+      styleMode: "memoir",
+      status: "accepted",
+      userEdited: false,
+      suggestionEdited: false,
+      editLogs: []
+    };
+
+    var updated = existingBlocks.slice();
+    /* Insert right after existing user blocks (before outro/meaning/legacy) for natural narrative flow */
+    var insertIdx = updated.findIndex(function (b) {
+      return b.slotType === "meaning" || b.slotType === "outro" || b.slotType === "legacy";
+    });
+    if (insertIdx === -1) updated.push(newBlock);
+    else updated.splice(insertIdx, 0, newBlock);
+
+    return deepenParagraphsToTarget(weekObj, updated, { targetMin: 1250, targetMax: 1480 });
+  }
+
+  /* Optional Gemini API Integration with Automatic Local Fallback (Zero-Data-Retention / Fact-Faithful Prompt) */
+  function expandWithGeminiOrLocal(weekObj, existingBlocks, apiKey) {
+    var key = String(apiKey || "").trim();
+    var userOnlyText = (existingBlocks || [])
+      .filter(function (b) { return !b.slotType || b.slotType === "user" || b.slotType === "user-supplement" || b.userEdited; })
+      .map(function (b) { return (b.currentText || "").trim(); })
+      .filter(Boolean)
+      .join("\n\n");
+    if (!userOnlyText) {
+      userOnlyText = (existingBlocks || []).map(function (b) { return (b.currentText || "").trim(); }).filter(Boolean).join("\n\n");
+    }
+
+    if (!key || typeof fetch !== "function") {
+      return Promise.resolve({
+        usedGemini: false,
+        blocks: deepenParagraphsToTarget(weekObj, existingBlocks, { targetMin: 1240, targetMax: 1480 }),
+        note: "로컬 심화 확장 엔진 적용"
+      });
+    }
+
+    var prompt = [
+      "당신은 K-GAB 한국형 지시적 자서전 ‘지능형 서기(Intelligent Scribe)’입니다.",
+      "아래 화자의 실제 구술 원문만을 바탕으로 공백 포함 1,250~1,450자 분량의 자서전 수필을 기승전결 4~5개 문단으로 확장해 주세요.",
+      "[절대 원칙]",
+      "1. 화자가 말하지 않은 새로운 사건·인물·연도·지명을 절대 지어내지 말 것(사실 왜곡 금지).",
+      "2. 화자의 실제 경험과 감각·감정을 중심에 두고, 도입·장면 여운·현재의 의미·마무리로 자연스럽게 호흡을 확장할 것.",
+      "3. 간투사(어~, 음~), 반복어, 오탈자를 깨끗이 정돈하고 담백한 1인칭 ‘나’의 문체로 쓸 것.",
+      "4. 제목이나 마크다운 기호 없이 문단 본문만 빈 줄로 구분해 출력할 것.",
+      "주제: " + (weekObj ? weekObj.week + "주차 " + weekObj.title : "생애 회고"),
+      "",
+      "[화자의 실제 구술 원문]",
+      userOnlyText
+    ].join("\n");
+
+    var endpoint = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + encodeURIComponent(key);
+
+    return fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 0.45, maxOutputTokens: 2048 }
+      })
+    })
+      .then(function (resp) {
+        if (!resp.ok) throw new Error("HTTP " + resp.status);
+        return resp.json();
+      })
+      .then(function (data) {
+        var text =
+          data &&
+          data.candidates &&
+          data.candidates[0] &&
+          data.candidates[0].content &&
+          data.candidates[0].content.parts &&
+          data.candidates[0].content.parts.map(function (p) { return p.text || ""; }).join("\n").trim();
+        var paras = splitParagraphs(text || "");
+        if (paras.length < 2 || paras.join("").length < 900) {
+          throw new Error("Gemini output shorter than expected");
+        }
+        var labels = ["기(起) · 도입", "승(承) · 핵심 기억", "전(轉) · 감각과 여운", "결(結) · 현재의 의미", "결(結) · 마무리"];
+        var blocks = paras.map(function (p, idx) {
+          return makeGeneratedBlock(
+            "gem-" + idx,
+            (labels[idx] || (idx + 1) + "문단") + " (Gemini 맞춤 확장)",
+            p,
+            "Gemini API 기반 1,200~1,500자 맞춤형 산문 확장 (사실 왜곡 금지 프롬프트 적용)",
+            idx === 0 ? "intro" : (idx === paras.length - 1 ? "outro" : "user")
+          );
+        });
+        return { usedGemini: true, blocks: blocks, note: "Gemini API 1,200~1,500자 맞춤 확장 완료" };
+      })
+      .catch(function () {
+        return {
+          usedGemini: false,
+          blocks: deepenParagraphsToTarget(weekObj, existingBlocks, { targetMin: 1240, targetMax: 1480 }),
+          note: "Gemini API 응답 지연/오류로 로컬 심화 폴백 엔진을 안전하게 적용했습니다."
+        };
+      });
+  }
+
+  /* Proofread & inspect newly added/edited user text across paragraphs (Pre-Save & Manual Trigger) */
+  function proofreadParagraphs(blocks) {
+    var items = [];
+    var totalFillers = 0;
+    var totalRepeats = 0;
+    var totalTypos = 0;
+    var totalFlow = 0;
+
+    (blocks || []).forEach(function (b, idx) {
+      var cur = String(b.currentText || "").trim();
+      if (!cur) return;
+      var clean = preprocessDictation(cur);
+      var corrected = clean.cleaned || cur;
+
+      /* Extra context punctuation & spacing polish for newly typed/pasted text */
+      var flowChanged = false;
+      var prev = corrected;
+      corrected = corrected
+        .replace(/([가-힣])([.?!])([가-힣])/g, "$1$2 $3")
+        .replace(/\s{2,}/g, " ")
+        .trim();
+      if (corrected && !/[.?!…"”]$/.test(corrected)) {
+        corrected += ".";
+      }
+      if (corrected !== prev) flowChanged = true;
+
+      var hasTextDiff = corrected !== cur;
+      var flowCount = flowChanged || (hasTextDiff && clean.stats.totalChanges === 0) ? 1 : 0;
+
+      totalFillers += clean.stats.fillersRemoved;
+      totalRepeats += clean.stats.repeatsCollapsed;
+      totalTypos += clean.stats.typosFixed;
+      totalFlow += flowCount;
+
+      if (hasTextDiff) {
+        items.push({
+          paraId: b.id,
+          paraNum: idx + 1,
+          sourceLabel: b.sourceLabel,
+          before: cur,
+          after: corrected,
+          stats: {
+            fillersRemoved: clean.stats.fillersRemoved,
+            repeatsCollapsed: clean.stats.repeatsCollapsed,
+            typosFixed: clean.stats.typosFixed,
+            flowFixed: flowCount,
+            totalChanges: clean.stats.totalChanges + flowCount
+          },
+          logs: clean.logs
+        });
+      }
+    });
+
+    return {
+      hasIssues: items.length > 0,
+      items: items,
+      summary: {
+        fillersRemoved: totalFillers,
+        repeatsCollapsed: totalRepeats,
+        typosFixed: totalTypos,
+        flowFixed: totalFlow,
+        totalChanges: totalFillers + totalRepeats + totalTypos + totalFlow
+      }
+    };
+  }
+
+  /* Polish user paragraphs while keeping their warm spoken voice intact */
+  function polishKeepingVoice(weekObj, sourceEntries) {
+    var baseBlocks = createParagraphBlocks(weekObj, sourceEntries);
+    baseBlocks.forEach(function (b) {
+      var res = polishTextBlock(b.originalText, "warm");
+      b.styleMode = "warm";
+      b.slotType = "user";
+      b.suggestedText = res.text;
+      b.lastProofreadText = b.currentText;
+      b.needsProofread = false;
+      b.diffReasons = res.changes;
+      b.status = "pending";
+      b.userEdited = false;
+      b.suggestionEdited = false;
+    });
+    return baseBlocks;
+  }
+
+  /* Build K-GAB Red Pen AI Prompt reflecting 1st-pass cleaning + paragraph editing rules */
+  function buildRedPenPrompt(weekObj, userText) {
+    return [
+      "[역할 정의]",
+      "당신은 화자의 구술을 존중하여 받아 적고 문단 단위로 정돈하는 K-GAB ‘지능형 서기(Intelligent Scribe)’입니다.",
+      "",
+      "[1차 구술 자동 정제 원칙]",
+      "1. 간투사(어벽) 제거: '어~', '음~', '그~', '저기~', '뭐랄까' 등 의미 없는 습관어를 제거한다.",
+      "2. 반복어 통합: 생각 과정에서 연속 반복된 단어·어절(예: '학교에 학교에 갔는데')을 자연스럽게 1회로 통합한다.",
+      "3. 문맥 기반 오탈자·띄어쓰기 보정: 음성 인식(STT) 오인식 단어와 맞춤법을 문맥에 맞게 교정한다.",
+      "",
+      "[문단 단위 Red Pen 교정 원칙]",
+      "1. 화자가 말하지 않은 사건·인물·감정을 지어내지 않는다(환각 절대 금지).",
+      "2. 단어 하나씩 파편화하지 말고, 문단(또는 의미 단위 문장)별로 [원문]과 [교정 제안]을 나란히 제시한다.",
+      "3. 화자의 구수한 입말과 고유한 기억 표현은 최대한 살리되, 문장 호흡과 호응만 정갈하게 다듬는다.",
+      "4. 주차 주제: " + weekObj.week + "주차 " + weekObj.title + " (목표 분량: 공백 포함 1,200~1,500자 권장)",
+      "",
+      "[화자의 실제 구술 원문]",
+      String(userText || "").trim()
+    ].join("\n");
+  }
+
+  return {
+    preprocessDictation: preprocessDictation,
+    polishTextBlock: polishTextBlock,
+    createParagraphBlocks: createParagraphBlocks,
+    expandToAutobiography: expandToAutobiography,
+    deepenParagraphsToTarget: deepenParagraphsToTarget,
+    expandWithGeminiOrLocal: expandWithGeminiOrLocal,
+    getSupplementaryQuestions: getSupplementaryQuestions,
+    integrateSupplementAndExpand: integrateSupplementAndExpand,
+    proofreadParagraphs: proofreadParagraphs,
+    polishKeepingVoice: polishKeepingVoice,
+    generateTitlesFromContent: generateTitlesFromContent,
+    buildInlineDiffHtml: buildInlineDiffHtml,
+    buildSuggestionHighlightHtml: buildSuggestionHighlightHtml,
+    buildRedPenPrompt: buildRedPenPrompt,
+    splitSentences: splitSentences,
+    splitParagraphs: splitParagraphs
+  };
+})();

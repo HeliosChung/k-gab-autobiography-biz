@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>K-GAB | 한국형 지시적 자서전 AI 아카이빙 & 강사 양성 플랫폼 MVP</title>
+  <meta name="description" content="제임스 비렌(Birren)의 GAB 이론과 스마트폰 음성 구술(STT)·생성형 AI 지능형 서기를 결합한 K-GAB 인류생애사 아카이빙 및 전문 강사 양성 통합 플랫폼 MVP">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800;900&family=Noto+Serif+KR:wght@500;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/base.css">
+  <link rel="stylesheet" href="styles/views.css">
+</head>
+<body>
+  <!-- Sticky Top Navigation -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <button class="brand-logo" id="brand-home-btn" aria-label="K-GAB 메인으로 이동">
+        <div class="brand-mark">GAB</div>
+        <div class="brand-text">
+          <strong>K-GAB 플랫폼 MVP</strong>
+          <span>시니어리부트팩토리 · K-GAB 인생회고인증원 · 리부터스 클럽</span>
+        </div>
+      </button>
+
+      <nav class="main-nav" aria-label="주요 화면 전환">
+        <button class="nav-tab active" data-route="landing">🏛️ K-GAB 소개</button>
+        <button class="nav-tab" data-route="studio">🎙️ AI 자서전 체험관</button>
+        <button class="nav-tab" data-route="dashboard">⏱️ 강사 120분 대시보드</button>
+      </nav>
+
+      <div class="header-actions">
+        <span class="privacy-pill" title="AI 학습 데이터 비학습 설정 전수 점검 적용">
+          <span class="privacy-dot"></span> AI 비학습(ZDR) 보호
+        </span>
+        <button class="btn btn-ghost btn-sm" id="large-text-toggle" title="시니어 가독성 큰 글씨 전환">가+ 큰 글씨</button>
+        <button class="btn btn-gold btn-sm" id="header-apply-btn">1기 신청</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- SPA 3 Core Views -->
+  <main class="app-main">
+    <div id="view-landing" class="view-panel active" role="region" aria-label="메인 랜딩 페이지"></div>
+    <div id="view-studio" class="view-panel" role="region" aria-label="수강생 AI 자서전 체험관"></div>
+    <div id="view-dashboard" class="view-panel" role="region" aria-label="강사 120분 관제 대시보드"></div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div class="footer-title">K-GAB (Korean Guided Autobiography)</div>
+          <p style="font-size:0.86rem; line-height:1.7; margin:0;">
+            제임스 비렌(James E. Birren)의 GAB 이론과 스마트폰 음성 구술(STT)·생성형 AI ‘지능형 서기(Intelligent Scribe)’를 결합해, 평범한 개인의 생애를 역사적·심리적 자산으로 아카이빙하고 전문 강사를 양성하는 플랫폼입니다.
+          </p>
+        </div>
+        <div>
+          <div class="footer-title">트라이앵글 사업 주체</div>
+          <ul class="footer-list">
+            <li>• 시니어리부트팩토리 (이비씨에듀 · 도서출판 리부트북스 신고 예정)</li>
+            <li>• K-GAB 인생회고인증원 (설립 추진 중 · 학술 연구 · 자격 설계)</li>
+            <li>• 리부터스 클럽 (Rebooters Club · 사후 자조 동문회)</li>
+          </ul>
+        </div>
+        <div>
+          <div class="footer-title">출판 2권 우선 분권 체계 (+워크북 확장)</div>
+          <ul class="footer-list">
+            <li>• 제1권 [강사용] 『누구나 쉽게 쓰는 AI 자서전 수업: 강사 가이드』</li>
+            <li>• 제2권 [실전용] 『누구나 쉽게 쓰는 AI 자서전 수업』 (활동 서식 포함)</li>
+            <li>• 제3권 [워크북] 과정 개설 후 별책 확장 예정</li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 K-GAB Project (시니어리부트팩토리 · K-GAB 인생회고인증원 설립 추진 중). All rights reserved.</span>
+        <span>표준 규격 준수: 120분 표준 시간표 · 1분 원석 낭독 · 당일 소재 보태기 · AI 비학습 전수 점검 · 7대 영역 21점 루브릭</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Global Modal -->
+  <div class="modal-backdrop" id="global-modal" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="modal-box" id="global-modal-box">
+      <div class="modal-header">
+        <h3 id="global-modal-title" style="margin:0; font-size:1.22rem;"></h3>
+        <button class="modal-close" id="global-modal-close" aria-label="닫기">×</button>
+      </div>
+      <div id="global-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast Host -->
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <!-- Zero-Build Modular Scripts (file:// & HTTPS 100% Compatible) -->
+  <script defer src="js/data/platformData.js"></script>
+  <script defer src="js/data/curriculumData.js"></script>
+  <script defer src="js/engine/redPenEngine.js"></script>
+  <script defer src="js/views/landingView.js"></script>
+  <script defer src="js/views/studioView.js"></script>
+  <script defer src="js/views/dashboardView.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>K-GAB 특허청 제출용 도면 시트 (도 1 ~ 도 4 · 보강 최종본)</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px 16px 60px;
+      background: #E8E8E8;
+      font-family: "Malgun Gothic", "Noto Sans KR", "Apple SD Gothic Neo", sans-serif;
+      color: #000000;
+    }
+    .toolbar {
+      max-width: 820px;
+      margin: 0 auto 24px;
+      background: #FFFFFF;
+      border: 1.5px solid #000000;
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .toolbar-title strong {
+      display: block;
+      font-size: 16px;
+    }
+    .toolbar-title span {
+      font-size: 12px;
+      color: #333333;
+    }
+    .toolbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .btn {
+      padding: 8px 14px;
+      background: #FFFFFF;
+      color: #000000;
+      border: 1.5px solid #000000;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn:hover {
+      background: #000000;
+      color: #FFFFFF;
+    }
+    .btn-dark {
+      background: #000000;
+      color: #FFFFFF;
+    }
+    .btn-dark:hover {
+      background: #333333;
+    }
+    .sheet-wrapper {
+      max-width: 820px;
+      margin: 0 auto 36px;
+    }
+    .sheet-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      padding: 0 4px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .sheet-page {
+      background: #FFFFFF;
+      border: 1px solid #999999;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+      width: 100%;
+      aspect-ratio: 794 / 1123;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .sheet-page svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      background: #FFFFFF;
+    }
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 0;
+      }
+      body {
+        background: #FFFFFF;
+        padding: 0;
+      }
+      .toolbar, .sheet-bar {
+        display: none !important;
+      }
+      .sheet-wrapper {
+        max-width: none;
+        margin: 0;
+        page-break-after: always;
+      }
+      .sheet-wrapper:last-child {
+        page-break-after: auto;
+      }
+      .sheet-page {
+        border: none;
+        box-shadow: none;
+        width: 210mm;
+        height: 297mm;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Export Toolbar (Excluded from Print & PNG Export) -->
+  <div class="toolbar">
+    <div class="toolbar-title">
+      <strong>K-GAB 특허청(특허로) 전자출원용 흑백 벡터 도면 시트 (도 1 ~ 도 4 · 13청구항 최종본)</strong>
+      <span>방식심사 규격 100% 준수: 순수 흰 배경(#FFFFFF) · 순수 흑색 선(#000000) · 부호 118·158 및 세대 협업 승인 루프 포함</span>
+    </div>
+    <div class="toolbar-actions">
+      <button class="btn btn-dark" onclick="downloadAllPngs()">4장 전체 PNG 일괄 저장</button>
+      <button class="btn" onclick="window.print()">A4 인쇄 / PDF 저장</button>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       도 1 : 전체 시스템 블록도 (부호 100 ~ 175, 118·158 포함)
+       ========================================================================= -->
+  <div class="sheet-wrapper">
+    <div class="sheet-bar">
+      <span>도 1 : 전체 시스템 블록도 (부호 100 ~ 175 · 118 · 158 포함)</span>
+      <button class="btn" onclick="exportSvgToPng('svg-fig1', 'K-GAB_도1_전체시스템블록도.png')">도 1 PNG 저장</button>
+    </div>
+    <div class="sheet-page">
+      <svg id="svg-fig1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 794 1123">
+        <defs>
+          <marker id="arr1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#000000"/>
+          </marker>
+          <style>
+            .fig-title { font-family: "Malgun Gothic", "Noto Sans KR", sans-serif; font-size: 20px; font-weight: 700; fill: #000000; text-anchor: middle; }
+            .box-title { font-family: "Malgun Gothic", "Noto Sans KR", sans-serif; font-size: 13.5px; font-weight: 700; fill: #000000; text-anchor: middle; }
+            .box-sub   { font-family: "Malgun Gothic", "Noto Sans KR", sans-serif; font-size: 11.5px; font-weight: 400; fill: #000000; text-anchor: middle; }
+            .lbl       { font-family: "Malgun Gothic", "Noto Sans KR", sans-serif; font-size: 10.5px; font-weight: 400; fill: #000000; text-anchor: middle; }
+            .sys-rect  { fill: #FFFFFF; stroke: #000000; stroke-width: 1.8; }
+            .sub-rect  { fill: #FFFFFF; stroke: #000000; stroke-width: 1.3; }
+            .dash-rect { fill: #FFFFFF; stroke: #000000; stroke-width: 1.6; stroke-dasharray: 8,5; }
+            .conn      { fill: none; stroke: #000000; stroke-width: 1.6; }
+          </style>
+        </defs>
+        <rect x="0" y="0" width="794" height="1123" fill="#FFFFFF"/>
+
+        <text x="397" y="52" class="fig-title">도 1</text>
+
+        <!-- Outer System Boundary (100) -->
+        <rect x="42" y="72" width="710" height="1016" class="dash-rect"/>
+        <text x="397" y="96" class="box-title">K-GAB 통합 생애사 아카이빙 및 강사 관제 시스템 (100)</text>
+
+        <!-- 110: User Terminal (with 112, 114, 116, 118) -->
+        <rect x="64" y="112" width="298" height="172" class="sys-rect"/>
+        <text x="213" y="134" class="box-title">사용자 단말부 (110)</text>
+        <rect x="80" y="144" width="266" height="28" class="sub-rect"/>
+        <text x="213" y="163" class="box-sub">핑퐁 구술 제어부 (112)</text>
+        <rect x="80" y="178" width="266" height="28" class="sub-rect"/>
+        <text x="213" y="197" class="box-sub">음성 인식부 (114)</text>
+        <rect x="80" y="212" width="266" height="28" class="sub-rect"/>
+        <text x="213" y="231" class="box-sub">빨간 펜 퇴고 인터페이스 (116)</text>
+        <rect x="80" y="246" width="266" height="28" class="sub-rect"/>
+        <text x="213" y="265" class="box-sub">이종 메신저·통화 브릿지 및 화자 분리부 (118)</text>
+
+        <!-- 120: Instructor Command Terminal -->
+        <rect x="434" y="112" width="296" height="172" class="sys-rect"/>
+        <text x="582" y="134" class="box-title">강사 관제 단말부 (120)</text>
+        <rect x="452" y="150" width="260" height="34" class="sub-rect"/>
+        <text x="582" y="172" class="box-sub">3대 7 황금률 120분 타이머 (122)</text>
+        <rect x="452" y="194" width="260" height="34" class="sub-rect"/>
+        <text x="582" y="216" class="box-sub">30초 원석 낭독 타이머 (124)</text>
+        <rect x="452" y="238" width="260" height="34" class="sub-rect"/>
+        <text x="582" y="260" class="box-sub">7대 영역 21점 자격 심사 모듈 (126)</text>
+
+        <!-- Bidirectional Sync Arrow 110 <-> 120 -->
+        <line x1="362" y1="198" x2="434" y2="198" class="conn" marker-start="url(#arr1)" marker-end="url(#arr1)"/>
+        <text x="398" y="186" class="lbl">핑퐁 교대</text>
+        <text x="398" y="215" class="lbl">시계열 동기화</text>
+
+        <!-- Arrow 110 -> 130 -->
+        <line x1="213" y1="284" x2="213" y2="316" class="conn" marker-end="url(#arr1)"/>
+        <text x="348" y="305" class="lbl">구술·화자분리 텍스트 / 전자 동의서</text>
+
+        <!-- 130: Privacy & AI Non-Training Gateway -->
+        <rect x="64" y="318" width="666" height="96" class="sys-rect"/>
+        <text x="397" y="340" class="box-title">프라이버시 및 인공지능 비학습 게이트웨이 (130)</text>
+        <rect x="82" y="354" width="200" height="46" class="sub-rect"/>
+        <text x="182" y="374" class="box-sub">비학습 전수 점검부</text>
+        <text x="182" y="391" class="lbl">(132)</text>
+        <rect x="298" y="354" width="198" height="46" class="sub-rect"/>
+        <text x="397" y="374" class="box-sub">개인식별정보 탐지·가명화</text>
+        <text x="397" y="391" class="lbl">필터 (134)</text>
+        <rect x="512" y="354" width="200" height="46" class="sub-rect"/>
+        <text x="612" y="374" class="box-sub">180일 자동 파기</text>
+        <text x="612" y="391" class="lbl">스케줄러 (136)</text>
+        <line x1="282" y1="377" x2="298" y2="377" class="conn" marker-end="url(#arr1)"/>
+        <line x1="496" y1="377" x2="512" y2="377" class="conn" marker-end="url(#arr1)"/>
+
+        <!-- Arrow 130 -> 140 -->
+        <line x1="397" y1="414" x2="397" y2="446" class="conn" marker-end="url(#arr1)"/>
+        <text x="512" y="435" class="lbl">비학습 검증·가명화 통과 원문</text>
+
+        <!-- 140: Intelligent Scribe Normalization Engine -->
+        <rect x="64" y="448" width="666" height="96" class="sys-rect"/>
+        <text x="397" y="470" class="box-title">지능형 서기 서사 평준화 엔진 (140)</text>
+        <rect x="82" y="484" width="200" height="46" class="sub-rect"/>
+        <text x="182" y="504" class="box-sub">최소 데이터 3요소 추출부</text>
+        <text x="182" y="521" class="lbl">(142)</text>
+        <rect x="298" y="484" width="198" height="46" class="sub-rect"/>
+        <text x="397" y="504" class="box-sub">환각 차단 프롬프트</text>
+        <text x="397" y="521" class="lbl">생성부 (144)</text>
+        <rect x="512" y="484" width="200" height="46" class="sub-rect"/>
+        <text x="612" y="504" class="box-sub">분량 평준화 제어부 (146)</text>
+        <text x="612" y="521" class="lbl">(1,200~1,500자)</text>
+        <line x1="282" y1="507" x2="298" y2="507" class="conn" marker-end="url(#arr1)"/>
+        <line x1="496" y1="507" x2="512" y2="507" class="conn" marker-end="url(#arr1)"/>
+
+        <!-- Arrow 140 -> 150 -->
+        <line x1="397" y1="544" x2="397" y2="576" class="conn" marker-end="url(#arr1)"/>
+        <text x="510" y="565" class="lbl">공백 포함 1,200~1,500자 초고</text>
+
+        <!-- 150: Mastery Auth, Co-Editing Voice PIN & POD Module (with 152, 154, 156, 158) -->
+        <rect x="64" y="578" width="666" height="142" class="sys-rect"/>
+        <text x="397" y="600" class="box-title">주체적 편집권 인증 및 주문형 인쇄 자동 조판 모듈 (150)</text>
+
+        <!-- Row 1 inside 150: 152 -> 154 -->
+        <rect x="82" y="612" width="298" height="44" class="sub-rect"/>
+        <text x="231" y="631" class="box-sub">어절 토큰화·빨간 펜 편집 이력 추적부</text>
+        <text x="231" y="647" class="lbl">(152)</text>
+
+        <rect x="414" y="612" width="298" height="44" class="sub-rect"/>
+        <text x="563" y="631" class="box-sub">소유권 승인 게이트 (154)</text>
+        <text x="563" y="647" class="lbl">(육성 치환 3회 이상 · 대리 시 음성 승인 검증)</text>
+
+        <line x1="380" y1="634" x2="414" y2="634" class="conn" marker-end="url(#arr1)"/>
+
+        <!-- Row 2 inside 150: 158 -> 154 & 154 -> 156 -->
+        <rect x="82" y="666" width="298" height="44" class="sub-rect"/>
+        <text x="231" y="685" class="box-sub">세대 협업 대리 편집·원저자 음성 승인부</text>
+        <text x="231" y="701" class="lbl">(158 · TTS 청취 후 음성 PIN/성문 승인)</text>
+
+        <rect x="414" y="666" width="298" height="44" class="sub-rect"/>
+        <text x="563" y="685" class="box-sub">주문형 인쇄 자동 조판부 (156)</text>
+        <text x="563" y="701" class="lbl">(신국판 POD · ePub3 · 30초 원석 발췌)</text>
+
+        <line x1="380" y1="688" x2="414" y2="646" class="conn" marker-end="url(#arr1)"/>
+        <line x1="563" y1="656" x2="563" y2="666" class="conn" marker-end="url(#arr1)"/>
+
+        <!-- Arrow 150 -> 160 -->
+        <line x1="397" y1="720" x2="397" y2="752" class="conn" marker-end="url(#arr1)"/>
+        <text x="516" y="741" class="lbl">주체적 소유권 확정 및 동의 검증 원고</text>
+
+        <!-- 160: 5D Ontology Tagging Engine -->
+        <rect x="64" y="754" width="666" height="94" class="sys-rect"/>
+        <text x="397" y="776" class="box-title">5차원 온톨로지 태깅 및 비식별 아카이빙 엔진 (160)</text>
+        <rect x="82" y="790" width="200" height="44" class="sub-rect"/>
+        <text x="182" y="810" class="box-sub">거시 맥락 매핑부</text>
+        <text x="182" y="826" class="lbl">(162)</text>
+        <rect x="298" y="790" width="198" height="44" class="sub-rect"/>
+        <text x="397" y="810" class="box-sub">5차원 벡터 추출부</text>
+        <text x="397" y="826" class="lbl">(164)</text>
+        <rect x="512" y="790" width="200" height="44" class="sub-rect"/>
+        <text x="612" y="810" class="box-sub">오감 앵커 추출부</text>
+        <text x="612" y="826" class="lbl">(166)</text>
+
+        <!-- Arrow 160 -> 170 -->
+        <line x1="397" y1="848" x2="397" y2="880" class="conn" marker-end="url(#arr1)"/>
+        <text x="514" y="869" class="lbl">DB 트리거 4중 요건 검증 후 적재</text>
+
+        <!-- 170: 5D De-identified DB -->
+        <rect x="64" y="882" width="666" height="186" class="sys-rect"/>
+        <text x="397" y="906" class="box-title">5차원 비식별 인류생애사 데이터베이스 (170)</text>
+
+        <rect x="82" y="922" width="200" height="58" class="sub-rect"/>
+        <text x="182" y="946" class="box-sub">동의 원장 테이블</text>
+        <text x="182" y="966" class="lbl">(171)</text>
+
+        <rect x="298" y="922" width="198" height="58" class="sub-rect"/>
+        <text x="397" y="946" class="box-sub">거시 맥락 마스터 테이블</text>
+        <text x="397" y="966" class="lbl">(172)</text>
+
+        <rect x="512" y="922" width="200" height="58" class="sub-rect"/>
+        <text x="612" y="946" class="box-sub">생애사 본문 테이블</text>
+        <text x="612" y="966" class="lbl">(173)</text>
+
+        <rect x="168" y="994" width="214" height="58" class="sub-rect"/>
+        <text x="275" y="1018" class="box-sub">5차원 벡터 테이블</text>
+        <text x="275" y="1038" class="lbl">(174)</text>
+
+        <rect x="412" y="994" width="214" height="58" class="sub-rect"/>
+        <text x="519" y="1018" class="box-sub">오감 앵커 테이블</text>
+        <text x="519" y="1038" class="lbl">(175)</text>
+      </svg>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       도 2 : 구술 편차 보정 및 1,200~1,500자 서사 평준화 흐름도 (S210 ~ S260)
+       ========================================================================= -->
+  <div class="sheet-wrapper">
+    <div class="sheet-bar">
+      <span>도 2 : 구술 편차 보정 및 공백 포함 1,200~1,500자 서사 평준화 흐름도 (S210 ~ S260)</span>
+      <button class="btn" onclick="exportSvgToPng('svg-fig2', 'K-GAB_도2_서사평준화흐름도.png')">도 2 PNG 저장</button>
+    </div>
+    <div class="sheet-page">
+      <svg id="svg-fig2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 794 1123">
+        <defs>
+          <marker id="arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#000000"/>
+          </marker>
+          <style>
+            .fig-title { font-family: "Malgun Gothic", "Noto Sans KR", sans-serif; font-size: 20px; font-weight: 700; fill: #000000; text-anchor: middle; }
+            .st-text   { font-family: "Malgun Gothic", "Noto Sans KR", sans-serif; font-size: 13px; font-weight: 700; fill: #000000; text-anchor: middle; }
+            .st-sub    { font-family: "Malgun Gothic", "Noto Sans KR", sans-serif; font-size: 11.5px; font-weight: 400; fill: #000000; text-anchor: middle; }
+            .st-num    { font-family: "Malgun Gothic", "Noto Sans KR", sans-serif; font-size: 12px; font-weight: 700; fill: #000000; text-anchor: start; }
+            .shape     { fill: #FFFFFF; stroke: #000000; stroke-width: 1.7; }
+            .conn      { fill: none; stroke: #000000; stroke-width: 1.6; }
+          </style>
+        </defs>
+        <rect x="0" y="0" width="794" height="1123" fill="#FFFFFF"/>
+
+        <text x="397" y="64" class="fig-title">도 2</text>
+
+        <rect x="317" y="92" width="160" height="44" rx="22" ry="22" class="shape"/>
+        <text x="397" y="119" class="st-text">시작</text>
+        <line x1="397" y1="136" x2="397" y2="168" class="conn" marker-end="url(#arr2)"/>
+
+        <!-- S210 -->
+        <rect x="172" y="170" width="450" height="60" class="shape"/>
+        <text x="397" y="196" class="st-text">10주 생애 테마 선택 및</text>
+        <text x="397" y="216" class="st-sub">인공지능 학습 데이터 비학습 설정 전수 점검 완료</text>
+        <text x="632" y="205" class="st-num">S210</text>
+        <line x1="397" y1="230" x2="397" y2="262" class="conn" marker-end="url(#arr2)"/>
+
+        <!-- S220 -->
+        <rect x="172" y="264" width="450" height="60" class="shape"/>
+        <text x="397" y="290" class="st-text">핑퐁 구술 또는 이종 메신저·통화 화자 분리 기반</text>
+        <text x="397" y="310" class="st-sub">음성 인식(STT) 구술 원문 수신</text>
+        <text x="632" y="299" class="st-num">S220</text>
+        <line x1="397" y1="324" x2="397" y2="358" class="conn" marker-end="url(#arr2)"/>
+
+        <!-- S230 Decision -->
+        <polygon points="397,360 552,418 397,476 242,418" class="shape"/>
+        <text x="397" y="411" class="st-text">최소 데이터 3요소</text>
+        <text x="397" y="431" class="st-sub">(사건·감각·감정) 충족 여부?</text>
+        <text x="562" y="423" class="st-num">S230</text>
+
+        <!-- S230 No -> S235 -> S220 -->
+        <polyline points="242,418 91,418 91,362" class="conn" marker-end="url(#arr2)"/>
+        <text x="172" y="408" class="st-sub">아니오(누락)</text>
+        <rect x="28" y="264" width="126" height="96" class="shape"/>
+        <text x="91" y="292" class="st-text">누락 요소 대응</text>
+        <text x="91" y="311" class="st-sub">오감 보완 질문</text>
+        <text x="91" y="329" class="st-sub">자동 출력 및</text>
+        <text x="91" y="347" class="st-sub">재구술 유도</text>
+        <text x="30" y="256" class="st-num">S235</text>
+        <line x1="154" y1="294" x2="170" y2="294" class="conn" marker-end="url(#arr2)"/>
+
+        <!-- S230 Yes -> S240 -->
+        <line x1="397" y1="476" x2="397" y2="518" class="conn" marker-end="url(#arr2)"/>
+        <text x="415" y="502" class="st-sub">예(충족)</text>
+
+        <!-- S240 -->
+        <rect x="172" y="520" width="450" height="64" class="shape"/>
+        <text x="397" y="546" class="st-text">개인식별정보(PII) 가명화 필터링 및</text>
+        <text x="397" y="566" class="st-sub">환각 차단 제약 프롬프트 기반 비학습 AI 수필 초고 생성</text>
+        <text x="632" y="557" class="st-num">S240</text>
+        <line x1="397" y1="584" x2="397" y2="620" class="conn" marker-end="url(#arr2)"/>
+
+        <!-- S250 Decision -->
+        <polygon points="397,622 556,682 397,742 238,682" class="shape"/>
+        <text x="397" y="675" class="st-text">초고 공백 포함</text>
+        <text x="397" y="695" class="st-sub">글자 수 범위 판정</text>
+        <text x="566" y="687" class="st-num">S250</text>
+
+        <!-- Left Branch: < 1,200 -> S252 -->
+        <polyline points="238,682 140,682 140,762" class="conn" marker-end="url(#arr2)"/>
+        <text x="182" y="672" class="st-sub">1,200자 미만</text>
+        <rect x="44" y="764" width="194" height="86" class="shape"/>
+        <text x="141" y="792" class="st-text">원천 맥락 성찰 문단 보강</text>
+        <text x="141" y="812" class="st-sub">(임의 허구 사실 창작 금지)</text>
+        <text x="141" y="832" class="st-sub">S252</text>
+        <polyline points="140,850 140,896 395,896" class="conn"/>
+
+        <!-- Right Branch: > 1,500 -> S254 -->
+        <polyline points="556,682 654,682 654,762" class="conn" marker-end="url(#arr2)"/>
+        <text x="610" y="672" class="st-sub">1,500자 초과</text>
+        <rect x="556" y="764" width="194" height="86" class="shape"/>
+        <text x="653" y="792" class="st-text">구어체 중복 압축 정규화</text>
+        <text x="653" y="812" class="st-sub">(최소 데이터 3요소 보존)</text>
+        <text x="653" y="832" class="st-sub">S254</text>
+        <polyline points="654,850 654,896 399,896" class="conn"/>
+
+        <!-- Center Branch -->
+        <line x1="397" y1="742" x2="397" y2="928" class="conn" marker-end="url(#arr2)"/>
+        <rect x="307" y="790" width="180" height="30" fill="#FFFFFF" stroke="none"/>
+        <text x="397" y="810" class="st-sub">1,200 ~ 1,500자 충족</text>
+
+        <!-- S260 -->
+        <rect x="172" y="930" width="450" height="62" class="shape"/>
+        <text x="397" y="956" class="st-text">표준 분량(공백 포함 1,200~1,500자) 확정 및</text>
+        <text x="397" y="976" class="st-sub">생애사 본문 테이블 저장 · 어절 토큰화 출력</text>
+        <text x="632" y="966" class="st-num">S260</text>
+        <line x1="397" y1="992" x2="397" y2="1028" class="conn" marker-end="url(#arr2)"/>
+
+        <rect x="317" y="1030" width="160" height="44" rx="22" ry="22" class="shape"/>
+        <text x="397" y="1057" class="st-text">종료</text>
+      </svg>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       도 3 : 빨간 펜 3단어 및 세대 협업 대리 편집 원저자 음성 승인 루프 (S310 ~ S360)
+       ========================================================================= -->
+  <div class="sheet-wrapper">
+    <div class="sheet-bar">
+      <span>도 3 : 빨간 펜 3단어 및 세대 협업 대리 편집 원저자 음성 승인 루프 (S310 ~ S360)</span>
+      <button class="btn" onclick="exportSvgToPng('svg-fig3', 'K-GAB_도3_빨간펜_세대협업승인루프.png')">도 3 PNG 저장</button>
+    </div>
+    <div class="sheet-page">
+      <svg id="svg-fig3" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 794 1123">
+        <defs>
+          <marker id="arr3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#000000"/>
+          </marker>
+          <style>
+            .fig-title { font-family: "Malgun Gothic", "Noto Sans KR", sans-serif; font-size: 20px; font-weight: 700; fill: #000000; text-anchor: middle; }
+            .st-text   { font-family: "Malgun Gothic", "Noto Sans KR", sans-serif; font-size: 12.5px; font-weight: 700; fill: #000000; text-anchor: middle; }
+            .st-sub    { font-family: "Malgun Gothic", "Noto Sans KR", sans-serif; font-size: 11px; font-weight: 400; fill: #000000; text-anchor: middle; }
+            .st-num    { font-family: "Malgun Gothic", "Noto Sans KR", sans-serif; font-size: 12px; font-weight: 700; fill: #000000; text-anchor: start; }
+            .shape     { fill: #FFFFFF; stroke: #000000; stroke-width: 1.7; }
+            .conn      { fill: none; stroke: #000000; stroke-width: 1.6; }
+          </style>
+        </defs>
+        <rect x="0" y="0" width="794" height="1123" fill="#FFFFFF"/>
+
+        <text x="397" y="56" class="fig-title">도 3</text>
+
+        <!-- Start -->
+        <rect x="317" y="82" width="160" height="40" rx="20" ry="20" class="shape"/>
+        <text x="397" y="107" class="st-text">시작</text>
+        <line x1="397" y1="122" x2="397" y2="148" class="conn" marker-end="url(#arr3)"/>
+
+        <!-- S310 -->
+        <rect x="180" y="150" width="434" height="56" class="shape"/>
+        <text x="397" y="174" class="st-text">1,200~1,500자 평준화 수필 본문 수신 및</text>
+        <text x="397" y="193" class="st-sub">문단별 어절 단위 선택 가능 토큰 분해</text>
+        <text x="624" y="183" class="st-num">S310</text>
+        <line x1="397" y1="206" x2="397" y2="230" class="conn" marker-end="url(#arr3)"/>
+
+        <!-- S320 -->
+        <rect x="180" y="232" width="434" height="56" class="shape"/>
+        <text x="397" y="256" class="st-text">인공지능 문어체 후보 어휘 강조 표시 및</text>
+        <text x="397" y="275" class="st-sub">본인 직접 퇴고 · 세대 협업 대리 편집 인터페이스 렌더링</text>
+        <text x="624" y="265" class="st-num">S320</text>
+        <line x1="397" y1="288" x2="397" y2="312" class="conn" marker-end="url(#arr3)"/>
+
+        <!-- S330 -->
+        <rect x="180" y="314" width="434" height="62" class="shape"/>
+        <text x="397" y="339" class="st-text">어절 선택 · 빨간 취소선 표시 및 육성 단어 치환</text>
+        <text x="397" y="359" class="st-sub">(본인 터치/음성 지시 또는 가족·보호자·강사 대리 입력)</text>
+        <text x="624" y="350" class="st-num">S330</text>
+        <line x1="397" y1="376" x2="397" y2="400" class="conn" marker-end="url(#arr3)"/>
+
+        <!-- S340 -->
+        <rect x="180" y="402" width="434" height="56" class="shape"/>
+        <text x="397" y="426" class="st-text">원본·육성 단어 쌍 수정 이력 누적 기록 및</text>
+        <text x="397" y="445" class="st-sub">누적 치환 횟수(+1) · 편집 주체 정보 갱신</text>
+        <text x="624" y="435" class="st-num">S340</text>
+        <line x1="397" y1="458" x2="397" y2="484" class="conn" marker-end="url(#arr3)"/>
+
+        <!-- S350 Decision Diamond -->
+        <polygon points="397,486 537,540 397,594 257,540" class="shape"/>
+        <text x="397" y="534" class="st-text">육성 단어 누적 치환</text>
+        <text x="397" y="553" class="st-sub">3회 이상 도달 여부?</text>
+        <text x="546" y="545" class="st-num">S350</text>
+
+        <!-- S350 No -> S355 -> S330 -->
+        <polyline points="257,540 90,540 90,494" class="conn" marker-end="url(#arr3)"/>
+        <text x="176" y="530" class="st-sub">아니오 (3회 미만)</text>
+
+        <rect x="24" y="396" width="132" height="96" class="shape"/>
+        <text x="90" y="424" class="st-text">출판 승인 잠금</text>
+        <text x="90" y="443" class="st-sub">잔여 퇴고 횟수</text>
+        <text x="90" y="461" class="st-sub">단말 안내</text>
+        <text x="90" y="479" class="st-sub">(소유권 미확정)</text>
+        <text x="26" y="388" class="st-num">S355</text>
+
+        <polyline points="90,396 90,345 178,345" class="conn" marker-end="url(#arr3)"/>
+
+        <!-- S350 Yes -> S356 -->
+        <line x1="397" y1="594" x2="397" y2="630" class="conn" marker-end="url(#arr3)"/>
+        <text x="454" y="617" class="st-sub">예 (3회 이상 충족)</text>
+
+        <!-- S356 Decision Diamond: Co-editing check -->
+        <polygon points="397,632 533,686 397,740 261,686" class="shape"/>
+        <text x="397" y="680" class="st-text">세대 협업 대리 편집</text>
+        <text x="397" y="699" class="st-sub">포함 여부?</text>
+        <text x="218" y="690" class="st-num">S356</text>
+
+        <!-- S356 Yes -> S358 (Right Branch: Voice PIN Approval) -->
+        <line x1="533" y1="686" x2="574" y2="686" class="conn" marker-end="url(#arr3)"/>
+        <text x="553" y="676" class="st-sub">예</text>
+
+        <rect x="576" y="622" width="192" height="126" class="shape"/>
+        <text x="672" y="648" class="st-text">원저자 음성 최종 승인</text>
+        <text x="672" y="668" class="st-sub">수정 본문 TTS 낭독 청취</text>
+        <text x="672" y="688" class="st-sub">음성 개인식별번호(PIN)</text>
+        <text x="672" y="706" class="st-sub">또는 성문 일치 기반</text>
+        <text x="672" y="724" class="st-sub">육성 최종 승인 로그 기록</text>
+        <text x="578" y="613" class="st-num">S358</text>
+
+        <polyline points="672,748 672,796 399,796" class="conn"/>
+
+        <!-- S356 No -> S360 -->
+        <line x1="397" y1="740" x2="397" y2="830" class="conn" marker-end="url(#arr3)"/>
+        <text x="342" y="776" class="st-sub">아니오 (본인 직접)</text>
+
+        <!-- S360 -->
+        <rect x="148" y="832" width="498" height="96" class="shape"/>
+        <text x="397" y="860" class="st-text">저자 주체적 소유권(Mastery) 인증 플래그 활성화</text>
+        <text x="397" y="883" class="st-sub">① 30초 원석 낭독 핵심 문장 자동 발췌</text>
+        <text x="397" y="905" class="st-sub">② 신국판(152×225mm) 주문형 인쇄(POD) 및 전자책(ePub3) 조판 승인 해제</text>
+        <text x="656" y="885" class="st-num">S360</text>
+        <line x1="397" y1="928" x2="397" y2="966" class="conn" marker-end="url(#arr3)"/>
+
+        <!-- End -->
+        <rect x="317" y="968" width="160" height="42" rx="21" ry="21" class="shape"/>
+        <text x="397" y="994" class="st-text">종료</text>
+      </svg>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       도 4 : 동의 게이트 기반 5차원 비식별 생애사 DB 적재 및 180일 파기 흐름도 (S410 ~ S450)
+       ========================================================================= -->
+  <div class="sheet-wrapper">
+    <div class="sheet-bar">
+      <span>도 4 : 동의 게이트 기반 5차원 비식별 생애사 DB 적재 흐름도 (S410 ~ S450)</span>
+      <button class="btn" onclick="exportSvgToPng('svg-fig4', 'K-GAB_도4_동의게이트_5차원DB적재흐름도.png')">도 4 PNG 저장</button>
+    </div>
+    <div class="sheet-page">
+      <svg id="svg-fig4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 794 1123">
+        <defs>
+          <marker id="arr4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#000000"/>
+          </marker>
+          <style>
+            .fig-title { font-family: "Malgun Gothic", "Noto Sans KR", sans-serif; font-size: 20px; font-weight: 700; fill: #000000; text-anchor: middle; }
+            .st-text   { font-family: "Malgun Gothic", "Noto Sans KR", sans-serif; font-size: 13px; font-weight: 700; fill: #000000; text-anchor: middle; }
+            .st-sub    { font-family: "Malgun Gothic", "Noto Sans KR", sans-serif; font-size: 11.5px; font-weight: 400; fill: #000000; text-anchor: middle; }
+            .st-num    { font-family: "Malgun Gothic", "Noto Sans KR", sans-serif; font-size: 12px; font-weight: 700; fill: #000000; text-anchor: start; }
+            .shape     { fill: #FFFFFF; stroke: #000000; stroke-width: 1.7; }
+            .sub-shape { fill: #FFFFFF; stroke: #000000; stroke-width: 1.3; }
+            .conn      { fill: none; stroke: #000000; stroke-width: 1.6; }
+          </style>
+        </defs>
+        <rect x="0" y="0" width="794" height="1123" fill="#FFFFFF"/>
+
+        <text x="397" y="64" class="fig-title">도 4</text>
+
+        <rect x="317" y="92" width="160" height="44" rx="22" ry="22" class="shape"/>
+        <text x="397" y="119" class="st-text">시작</text>
+        <line x1="397" y1="136" x2="397" y2="172" class="conn" marker-end="url(#arr4)"/>
+
+        <!-- S410 -->
+        <rect x="148" y="174" width="498" height="68" class="shape"/>
+        <text x="397" y="202" class="st-text">주체적 소유권 확정 원고 및</text>
+        <text x="397" y="224" class="st-sub">전자 동의서(부록 B-2 4대 선택 동의) · 최종 공개 범위 확인(부록 B-3) 수신</text>
+        <text x="656" y="213" class="st-num">S410</text>
+        <line x1="397" y1="242" x2="397" y2="282" class="conn" marker-end="url(#arr4)"/>
+
+        <!-- S420 Decision -->
+        <polygon points="397,284 618,382 397,480 176,382" class="shape"/>
+        <text x="397" y="346" class="st-text">데이터베이스 트리거 4중 요건 검증</text>
+        <text x="397" y="368" class="st-sub">① 비학습 전수 점검 완료</text>
+        <text x="397" y="386" class="st-sub">② 동의 미철회 및 선택 동의 일치</text>
+        <text x="397" y="404" class="st-sub">③ 출판 전 최종 공개 범위 확인 완료</text>
+        <text x="397" y="422" class="st-sub">④ 개인식별정보(PII) 비식별 완료</text>
+        <text x="628" y="387" class="st-num">S420</text>
+
+        <!-- Left Branch: No -> S430 -->
+        <polyline points="176,382 131,382 131,544" class="conn" marker-end="url(#arr4)"/>
+        <text x="112" y="370" class="st-sub">미동의 · 철회</text>
+
+        <rect x="34" y="546" width="194" height="156" class="shape"/>
+        <text x="131" y="576" class="st-text">아카이브 승격 차단</text>
+        <text x="131" y="600" class="st-sub">개인·가족 POD 한정 보관</text>
+        <text x="131" y="624" class="st-sub">동의일 + 180일 경과 시</text>
+        <text x="131" y="644" class="st-sub">원천 구술 및 초고</text>
+        <text x="131" y="664" class="st-sub">자동 영구 파기 및</text>
+        <text x="131" y="684" class="st-sub">파기 감사 시각 기록</text>
+        <text x="38" y="536" class="st-num">S430</text>
+
+        <polyline points="131,702 131,1048 315,1048" class="conn" marker-end="url(#arr4)"/>
+
+        <!-- Yes Branch -> S440 -->
+        <line x1="397" y1="480" x2="397" y2="544" class="conn" marker-end="url(#arr4)"/>
+        <text x="470" y="518" class="st-sub">예 (4중 요건 모두 충족)</text>
+
+        <!-- S440 -->
+        <rect x="262" y="546" width="492" height="266" class="shape"/>
+        <text x="508" y="574" class="st-text">5차원 온톨로지 태깅 및 5대 테이블 비식별 적재 (S440)</text>
+        <text x="508" y="594" class="st-sub">(5년 단위 출생 코호트 · 광역 행정 코드 일반화 완료)</text>
+
+        <rect x="284" y="610" width="214" height="52" class="sub-shape"/>
+        <text x="391" y="632" class="st-sub">동의 원장 테이블 (171)</text>
+        <text x="391" y="650" class="st-sub">가명 ID · 4대 선택 동의 기록</text>
+
+        <rect x="518" y="610" width="214" height="52" class="sub-shape"/>
+        <text x="625" y="632" class="st-sub">거시 맥락 마스터 테이블 (172)</text>
+        <text x="625" y="650" class="st-sub">근현대사 시대 사건 코드 매핑</text>
+
+        <rect x="284" y="676" width="448" height="52" class="sub-shape"/>
+        <text x="508" y="698" class="st-sub">생애사 본문 테이블 (173)</text>
+        <text x="508" y="716" class="st-sub">비식별 1,200~1,500자 수필 · 빨간 펜 수정 이력 · 30초 원석 발췌</text>
+
+        <rect x="284" y="742" width="214" height="54" class="sub-shape"/>
+        <text x="391" y="764" class="st-sub">5차원 벡터 테이블 (174)</text>
+        <text x="391" y="782" class="st-sub">활동·사고·행동·심리·시대 + 효·정·한</text>
+
+        <rect x="518" y="742" width="214" height="54" class="sub-shape"/>
+        <text x="625" y="764" class="st-sub">오감 앵커 테이블 (175)</text>
+        <text x="625" y="782" class="st-sub">5대 감각 채널 · 최소 데이터 3요소</text>
+
+        <line x1="508" y1="812" x2="508" y2="862" class="conn" marker-end="url(#arr4)"/>
+
+        <!-- S450 -->
+        <rect x="262" y="864" width="492" height="72" class="shape"/>
+        <text x="508" y="892" class="st-text">행 수준 보안(RLS) 기반 공익·학술 아카이브 뷰 개방 (S450)</text>
+        <text x="508" y="914" class="st-sub">공공도서관 향토 생활사 기증 · 세대 코호트 심리방역 및 정서 분석 제공</text>
+
+        <polyline points="508,936 508,988 397,988 397,1024" class="conn" marker-end="url(#arr4)"/>
+
+        <rect x="317" y="1026" width="160" height="44" rx="22" ry="22" class="shape"/>
+        <text x="397" y="1053" class="st-text">종료</text>
+      </svg>
+    </div>
+  </div>
+
+  <script>
+    function exportSvgToPng(svgId, filename) {
+      var svgEl = document.getElementById(svgId);
+      if (!svgEl) return;
+      var serializer = new XMLSerializer();
+      var svgStr = serializer.serializeToString(svgEl);
+      var blob = new Blob([svgStr], { type: "image/svg+xml;charset=utf-8" });
+      var url = URL.createObjectURL(blob);
+      var img = new Image();
+      img.onload = function () {
+        var scale = 2; // 1588 x 2246 px high-DPI KIPO pure B&W PNG
+        var canvas = document.createElement("canvas");
+        canvas.width = 794 * scale;
+        canvas.height = 1123 * scale;
+        var ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+        var a = document.createElement("a");
+        a.download = filename;
+        a.href = canvas.toDataURL("image/png");
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      };
+      img.src = url;
+    }
+
+    function downloadAllPngs() {
+      var items = [
+        ["svg-fig1", "K-GAB_도1_전체시스템블록도.png"],
+        ["svg-fig2", "K-GAB_도2_서사평준화흐름도.png"],
+        ["svg-fig3", "K-GAB_도3_빨간펜_세대협업승인루프.png"],
+        ["svg-fig4", "K-GAB_도4_동의게이트_5차원DB적재흐름도.png"]
+      ];
+      items.forEach(function (pair, idx) {
+        setTimeout(function () {
+          exportSvgToPng(pair[0], pair[1]);
+        }, idx * 450);
+      });
+    }
+  </script>
+</body>
+</html>

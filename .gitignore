@@ -1,0 +1,82 @@
+# =========================================================
+# K-GAB Autobiography Biz - .gitignore
+# =========================================================
+# 핵심 보존 대상(추적 유지):
+#   - 03_플랫폼_MVP/
+#   - .agents/
+#   - WORK_LOG.md
+#   - 01_기존원고_교안/, 02_정부지원_사업계획서/, 04_인류생애사_DB설계/ 및 주요 .md 설계 문서
+# =========================================================
+
+# 1. OS 시스템 및 임시 파일 (Windows / macOS / Linux)
+desktop.ini
+Desktop.ini
+Thumbs.db
+ehthumbs.db
+ehthumbs_vista.db
+*.stackdump
+$RECYCLE.BIN/
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+*~
+
+# 2. 클라우드 동기화 임시 폴더 (Google Drive / OneDrive 등)
+.tmp.driveupload/
+.tmp.drivedownload/
+.goutputstream-*
+
+# 3. 오피스·문서 편집 백업 및 잠금 임시 파일
+~$*
+~$*.docx
+~$*.doc
+~$*.xlsx
+~$*.xls
+~$*.pptx
+~$*.ppt
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+.~lock.*
+
+# 4. 대용량 의존성·빌드·캐시 파일
+node_modules/
+.npm/
+.yarn/
+.pnpm-store/
+.cache/
+.parcel-cache/
+.vite/
+.turbo/
+dist/
+build/
+coverage/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# 5. 민감 정보 및 로컬 환경 설정
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# 6. 에디터 임시 설정 (단, .agents/ 는 반드시 추적 유지)
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
