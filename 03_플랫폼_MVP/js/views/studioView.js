@@ -1,10 +1,11 @@
-/* View 2: Student AI Autobiography Studio
+/* View 2: Student AI Autobiography Studio (v1.1 Living Studio)
  * Upgraded Architecture (Design Council Consensus):
- * 1. Read-Only Reference Example Panel (completely separated from user input/storage)
- * 2. Pre-Dictation Question Checklist & Per-Question Voice/Text Answer Guide -> Auto-Integrated Draft
- * 3. Editable Content-Based Manuscript Title + 3-Style Auto Title Generator & Overwrite Protection
- * 4. Multi-Stage 1,200~1,500-Char Deep Expansion (Gemini API + Local Fallback) + 1-Click Supplement Question Cards
- * 5. Added-Text Auto-Proofread Detection Banner + Pre-Save Auto-Proofread Gate on Final Save
+ * 1. Living Studio Co-Evolution Banner (v1.1)
+ * 2. Read-Only Reference Example Panel (completely separated from user input/storage)
+ * 3. 5+ Questions per Week + Hybrid Checkbox & [질문 바꾸기] Pool Dropdown + Per-Question Completion Checklist
+ * 4. Custom Question Proposal -> AI Open-Question Polish & Auto Week Routing -> Direct Registration into Target Week
+ * 5. Spontaneous Story ("💡 떠오른 다른 이야기 즉시 기록") -> AI Chapter Classification -> Auto-Registered in Target Week & Step 4 Red Pen
+ * 6. Step 4 Source Attribution Badges + Immediate Red Pen Recheck on Added Sentences + Pre-Save Auto-Proofread Gate
  */
 window.KGAB = window.KGAB || {};
 
@@ -12,10 +13,59 @@ window.KGAB.studioView = (function () {
   var STORAGE_KEY = "KGAB_STUDIO_AUTOSAVE_V2";
   var GEMINI_KEY_STORAGE = "KGAB_GEMINI_API_KEY";
 
-  function createDefaultQuestionState() {
+  function getWeekObjByNum(weekNum) {
+    var list = window.KGAB.curriculumData || [];
+    return list.find(function (w) { return w.week === Number(weekNum); }) || list[0];
+  }
+
+  function createDefaultQuestionState(weekObj) {
+    var w = weekObj || getWeekObjByNum(1);
+    var baseQs = (w && Array.isArray(w.questions) ? w.questions.slice(0, 5) : []);
+    while (baseQs.length < 5) baseQs.push("");
     return {
-      selected: [true, false, false],
-      answers: ["", "", ""]
+      activeQuestions: baseQs,
+      selected: baseQs.map(function (_, i) { return i === 0; }),
+      answers: baseQs.map(function () { return ""; }),
+      customQuestions: []
+    };
+  }
+
+  function normalizeQuestionState(savedQa, weekObj) {
+    var w = weekObj || getWeekObjByNum(1);
+    var baseQs = (w && Array.isArray(w.questions) ? w.questions.slice(0, 5) : []);
+    var qa = savedQa && typeof savedQa === "object" ? savedQa : {};
+    var customQuestions = Array.isArray(qa.customQuestions) ? qa.customQuestions.slice() : [];
+
+    var activeQuestions;
+    if (Array.isArray(qa.activeQuestions) && qa.activeQuestions.length >= 5) {
+      activeQuestions = qa.activeQuestions.slice();
+    } else if (Array.isArray(qa.activeQuestions) && qa.activeQuestions.length > 0) {
+      activeQuestions = qa.activeQuestions.slice();
+      for (var k = activeQuestions.length; k < baseQs.length; k++) {
+        activeQuestions.push(baseQs[k]);
+      }
+    } else {
+      activeQuestions = baseQs.slice();
+      customQuestions.forEach(function (cq) {
+        if (cq && cq.text && activeQuestions.indexOf(cq.text) === -1) {
+          activeQuestions.push(cq.text);
+        }
+      });
+    }
+
+    var selected = Array.isArray(qa.selected) ? qa.selected.slice() : [true];
+    var answers = Array.isArray(qa.answers) ? qa.answers.slice() : [""];
+
+    while (selected.length < activeQuestions.length) selected.push(false);
+    while (answers.length < activeQuestions.length) answers.push("");
+    if (selected.length > activeQuestions.length) selected = selected.slice(0, activeQuestions.length);
+    if (answers.length > activeQuestions.length) answers = answers.slice(0, activeQuestions.length);
+
+    return {
+      activeQuestions: activeQuestions,
+      selected: selected,
+      answers: answers,
+      customQuestions: customQuestions
     };
   }
 
@@ -24,14 +74,20 @@ window.KGAB.studioView = (function () {
     selectedWeek: 1,
     privacyChecked: true,
     showReferencePanel: false,
-    qa: createDefaultQuestionState(),
+    qa: createDefaultQuestionState(null),
+    extraStories: [],
     extraFreeText: "",
+    checklistManualDone: {},
+    customQuestionDraft: "",
+    customQuestionReview: null,
+    sparkStoryDraft: "",
+    sparkStoryResult: null,
     integratedDraftText: "",
     integratedManualOverride: false,
     lastCleanReport: null,
     showCleanDetails: false,
     isRecording: false,
-    recordingTarget: null, // { type: 'question', index } | { type: 'integrated' } | { type: 'para-insert', paraId, offset } | { type: 'supplement' }
+    recordingTarget: null, // { type: 'question', index } | { type: 'integrated' } | { type: 'para-insert', paraId, offset } | { type: 'supplement' } | { type: 'spark' }
     recognition: null,
     isNormalizing: false,
     processingMode: "polish", // "expand" | "polish" | "deepen"
@@ -62,9 +118,7 @@ window.KGAB.studioView = (function () {
   }
 
   function getWeekObj() {
-    return window.KGAB.curriculumData.find(function (w) {
-      return w.week === state.selectedWeek;
-    }) || window.KGAB.curriculumData[0];
+    return getWeekObjByNum(state.selectedWeek);
   }
 
   function getEngine() {
@@ -109,6 +163,65 @@ window.KGAB.studioView = (function () {
     }
   }
 
+  function readWeekRecord(weekNum) {
+    var wObj = getWeekObjByNum(weekNum);
+    var store = readAllStorage();
+    var saved = store.byWeek && store.byWeek[String(weekNum)];
+    if (saved && typeof saved === "object") {
+      return {
+        qa: normalizeQuestionState(saved.qa, wObj),
+        extraStories: Array.isArray(saved.extraStories) ? saved.extraStories : [],
+        extraFreeText: saved.extraFreeText || "",
+        checklistManualDone: saved.checklistManualDone && typeof saved.checklistManualDone === "object" ? saved.checklistManualDone : {},
+        integratedDraftText: saved.integratedDraftText || "",
+        integratedManualOverride: Boolean(saved.integratedManualOverride),
+        lastCleanReport: saved.lastCleanReport || null,
+        essayTitle: saved.essayTitle || "",
+        titleUserEdited: Boolean(saved.titleUserEdited),
+        titleCandidates: Array.isArray(saved.titleCandidates) ? saved.titleCandidates : [],
+        showTitleSuggestions: Boolean(saved.showTitleSuggestions),
+        paragraphs: Array.isArray(saved.paragraphs) ? saved.paragraphs : [],
+        selectedParaId: saved.selectedParaId || null,
+        paraViewMode: saved.paraViewMode || "side",
+        editHistory: Array.isArray(saved.editHistory) ? saved.editHistory : [],
+        lastSavedAt: saved.lastSavedAt || null,
+        finalSavedAt: saved.finalSavedAt || null
+      };
+    }
+    return {
+      qa: createDefaultQuestionState(wObj),
+      extraStories: [],
+      extraFreeText: "",
+      checklistManualDone: {},
+      integratedDraftText: "",
+      integratedManualOverride: false,
+      lastCleanReport: null,
+      essayTitle: "",
+      titleUserEdited: false,
+      titleCandidates: [],
+      showTitleSuggestions: false,
+      paragraphs: [],
+      selectedParaId: null,
+      paraViewMode: "side",
+      editHistory: [],
+      lastSavedAt: null,
+      finalSavedAt: null
+    };
+  }
+
+  function writeWeekRecord(weekNum, record) {
+    var now = Date.now();
+    record.lastSavedAt = now;
+    try {
+      if (typeof window === "undefined" || !window.localStorage) return now;
+      var store = readAllStorage();
+      if (!store.byWeek) store.byWeek = {};
+      store.byWeek[String(weekNum)] = record;
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+    } catch (e) {}
+    return now;
+  }
+
   function persistState() {
     var now = Date.now();
     state.lastSavedAt = now;
@@ -120,7 +233,9 @@ window.KGAB.studioView = (function () {
       store.authorName = state.authorName;
       store.byWeek[String(state.selectedWeek)] = {
         qa: state.qa,
+        extraStories: state.extraStories,
         extraFreeText: state.extraFreeText,
+        checklistManualDone: state.checklistManualDone,
         integratedDraftText: state.integratedDraftText,
         integratedManualOverride: state.integratedManualOverride,
         lastCleanReport: state.lastCleanReport,
@@ -143,39 +258,25 @@ window.KGAB.studioView = (function () {
   function loadWeekState(weekNum) {
     var store = readAllStorage();
     if (store.authorName) state.authorName = store.authorName;
-    var saved = store.byWeek && store.byWeek[String(weekNum)];
-    if (saved) {
-      state.qa = saved.qa || createDefaultQuestionState();
-      state.extraFreeText = saved.extraFreeText || "";
-      state.integratedDraftText = saved.integratedDraftText || "";
-      state.integratedManualOverride = Boolean(saved.integratedManualOverride);
-      state.lastCleanReport = saved.lastCleanReport || null;
-      state.essayTitle = saved.essayTitle || "";
-      state.titleUserEdited = Boolean(saved.titleUserEdited);
-      state.titleCandidates = Array.isArray(saved.titleCandidates) ? saved.titleCandidates : [];
-      state.showTitleSuggestions = Boolean(saved.showTitleSuggestions);
-      state.paragraphs = Array.isArray(saved.paragraphs) ? saved.paragraphs : [];
-      state.selectedParaId = saved.selectedParaId || (state.paragraphs[0] ? state.paragraphs[0].id : null);
-      state.paraViewMode = saved.paraViewMode || "side";
-      state.editHistory = Array.isArray(saved.editHistory) ? saved.editHistory : [];
-      state.lastSavedAt = saved.lastSavedAt || null;
-      state.finalSavedAt = saved.finalSavedAt || null;
-    } else {
-      state.qa = createDefaultQuestionState();
-      state.extraFreeText = "";
-      state.integratedDraftText = "";
-      state.integratedManualOverride = false;
-      state.lastCleanReport = null;
-      state.essayTitle = "";
-      state.titleUserEdited = false;
-      state.titleCandidates = [];
-      state.showTitleSuggestions = false;
-      state.paragraphs = [];
-      state.selectedParaId = null;
-      state.editHistory = [];
-      state.lastSavedAt = null;
-      state.finalSavedAt = null;
-    }
+    var rec = readWeekRecord(weekNum);
+    state.qa = rec.qa;
+    state.extraStories = rec.extraStories;
+    state.extraFreeText = rec.extraFreeText;
+    state.checklistManualDone = rec.checklistManualDone;
+    state.integratedDraftText = rec.integratedDraftText;
+    state.integratedManualOverride = rec.integratedManualOverride;
+    state.lastCleanReport = rec.lastCleanReport;
+    state.essayTitle = rec.essayTitle;
+    state.titleUserEdited = rec.titleUserEdited;
+    state.titleCandidates = rec.titleCandidates;
+    state.showTitleSuggestions = rec.showTitleSuggestions;
+    state.paragraphs = rec.paragraphs;
+    state.selectedParaId = rec.selectedParaId || (state.paragraphs[0] ? state.paragraphs[0].id : null);
+    state.paraViewMode = rec.paraViewMode || "side";
+    state.editHistory = rec.editHistory;
+    state.lastSavedAt = rec.lastSavedAt;
+    state.finalSavedAt = rec.finalSavedAt;
+
     state.showReferencePanel = false;
     state.showCleanDetails = false;
     state.activeSentenceEdit = null;
@@ -244,6 +345,11 @@ window.KGAB.studioView = (function () {
         if (ans) parts.push(ans);
       }
     }
+    (state.extraStories || []).forEach(function (st) {
+      if (st && st.included !== false && String(st.text || "").trim()) {
+        parts.push(String(st.text).trim());
+      }
+    });
     var extra = String(state.extraFreeText || "").trim();
     if (extra) parts.push(extra);
     return parts.join("\n\n");
@@ -270,23 +376,176 @@ window.KGAB.studioView = (function () {
           if (ans) {
             entries.push({
               label: "질문 " + (i + 1) + " 답변",
+              sourceKey: "q-" + i,
+              sourceBadgeType: "question",
               text: ans
             });
           }
         }
       }
+      (state.extraStories || []).forEach(function (st, sIdx) {
+        if (st && st.included !== false && String(st.text || "").trim()) {
+          entries.push({
+            label: state.extraStories.length > 1 ? "추가 이야기 " + (sIdx + 1) : "추가 이야기",
+            sourceKey: st.id || ("extra-story-" + sIdx),
+            sourceBadgeType: "extra",
+            text: String(st.text).trim()
+          });
+        }
+      });
       var extra = String(state.extraFreeText || "").trim();
       if (extra) {
-        entries.push({ label: "추가 자유 구술", text: extra });
+        entries.push({
+          label: "추가 이야기",
+          sourceKey: "extra-free",
+          sourceBadgeType: "extra",
+          text: extra
+        });
       }
     }
     if (entries.length === 0 && state.integratedDraftText.trim()) {
       var paras = getEngine().splitParagraphs(state.integratedDraftText);
       paras.forEach(function (p, idx) {
-        entries.push({ label: (idx + 1) + "문단", text: p });
+        entries.push({
+          label: (idx + 1) + "문단",
+          sourceKey: "manual-" + idx,
+          sourceBadgeType: "manual",
+          text: p
+        });
       });
     }
     return entries;
+  }
+
+  function getAvailableSwapQuestions(weekObj, slotIdx) {
+    var w = weekObj || getWeekObj();
+    var allCandidates = [];
+    var seen = {};
+
+    function pushCandidate(text, tag) {
+      var clean = String(text || "").trim();
+      if (!clean || seen[clean]) return;
+      seen[clean] = true;
+      allCandidates.push({ text: clean, tag: tag });
+    }
+
+    (w.questionPool || []).forEach(function (q) { pushCandidate(q, "예비"); });
+    (state.qa.customQuestions || []).forEach(function (cq) {
+      if (cq && cq.text) pushCandidate(cq.text, "내 제안");
+    });
+    (w.questions || []).forEach(function (q) { pushCandidate(q, "기본"); });
+
+    /* Exclude questions currently displayed in OTHER slots so slots stay distinct */
+    var active = state.qa.activeQuestions || [];
+    return allCandidates.filter(function (cand) {
+      for (var i = 0; i < active.length; i++) {
+        if (i !== slotIdx && active[i] === cand.text) return false;
+      }
+      return cand.text !== active[slotIdx];
+    });
+  }
+
+  function isCustomQuestionText(text) {
+    return (state.qa.customQuestions || []).some(function (cq) {
+      return cq && cq.text === text;
+    });
+  }
+
+  function getLinkedParagraphsForChecklistKey(itemKey, labelPrefix) {
+    return (state.paragraphs || []).filter(function (p) {
+      if (p.sourceKey && p.sourceKey === itemKey) return true;
+      if (labelPrefix && p.sourceLabel && p.sourceLabel.indexOf(labelPrefix) === 0) return true;
+      return false;
+    });
+  }
+
+  function buildCompletionChecklistItems() {
+    var items = [];
+    var activeQs = state.qa.activeQuestions || [];
+
+    for (var i = 0; i < activeQs.length; i++) {
+      if (!state.qa.selected[i]) continue;
+      var qKey = "q-" + i;
+      var ans = String(state.qa.answers[i] || "").trim();
+      var linked = getLinkedParagraphsForChecklistKey(qKey, "질문 " + (i + 1) + " 답변");
+      var hasRedPen = linked.length > 0;
+      var allConfirmed = hasRedPen && linked.every(function (p) {
+        return p.status === "accepted" || p.status === "kept" || p.status === "edited";
+      });
+      var manual = state.checklistManualDone && state.checklistManualDone[qKey];
+
+      var statusKey = "empty";
+      var statusLabel = "미작성";
+      if (allConfirmed) {
+        statusKey = "redpen";
+        statusLabel = "Red Pen 확정";
+      } else if (ans.length > 0 || hasRedPen) {
+        statusKey = "written";
+        statusLabel = "작성완료";
+      }
+
+      items.push({
+        key: qKey,
+        type: "question",
+        qIndex: i,
+        label: "질문 " + (i + 1),
+        shortText: activeQs[i] || "",
+        statusKey: statusKey,
+        statusLabel: statusLabel,
+        linkedParaId: linked[0] ? linked[0].id : null,
+        linkedCount: linked.length,
+        checkedStep2: manual !== undefined ? Boolean(manual) : (statusKey === "written" || statusKey === "redpen"),
+        checkedStep4: allConfirmed
+      });
+    }
+
+    (state.extraStories || []).forEach(function (st, sIdx) {
+      if (!st || st.included === false) return;
+      var sKey = st.id || ("extra-story-" + sIdx);
+      var linkedExtra = getLinkedParagraphsForChecklistKey(sKey, "추가 이야기");
+      var allExtraConfirmed = linkedExtra.length > 0 && linkedExtra.every(function (p) {
+        return p.status === "accepted" || p.status === "kept" || p.status === "edited";
+      });
+      var manualEx = state.checklistManualDone && state.checklistManualDone[sKey];
+
+      var stStatusKey = allExtraConfirmed ? "redpen" : (String(st.text || "").trim() ? "written" : "empty");
+      var stStatusLabel = allExtraConfirmed ? "Red Pen 확정" : (String(st.text || "").trim() ? "작성완료" : "미작성");
+
+      items.push({
+        key: sKey,
+        type: "extra",
+        extraIndex: sIdx,
+        label: state.extraStories.length > 1 ? "추가 이야기 " + (sIdx + 1) : "추가 이야기",
+        shortText: String(st.text || "").slice(0, 42),
+        statusKey: stStatusKey,
+        statusLabel: stStatusLabel,
+        linkedParaId: linkedExtra[0] ? linkedExtra[0].id : null,
+        linkedCount: linkedExtra.length,
+        checkedStep2: manualEx !== undefined ? Boolean(manualEx) : (stStatusKey === "written" || stStatusKey === "redpen"),
+        checkedStep4: allExtraConfirmed
+      });
+    });
+
+    /* Include any extra-story paragraphs that exist directly in Step 4 even if not in extraStories */
+    (state.paragraphs || []).forEach(function (p) {
+      if ((p.sourceBadgeType === "extra" || p.slotType === "extra-story") && !items.some(function (it) { return it.key === p.sourceKey; })) {
+        var isConf = p.status === "accepted" || p.status === "kept" || p.status === "edited";
+        items.push({
+          key: p.sourceKey || p.id,
+          type: "extra",
+          label: p.sourceLabel || "추가 이야기",
+          shortText: String(p.currentText || "").slice(0, 42),
+          statusKey: isConf ? "redpen" : "written",
+          statusLabel: isConf ? "Red Pen 확정" : "작성완료",
+          linkedParaId: p.id,
+          linkedCount: 1,
+          checkedStep2: true,
+          checkedStep4: isConf
+        });
+      }
+    });
+
+    return items;
   }
 
   function getTotalManuscriptChars() {
@@ -613,41 +872,239 @@ window.KGAB.studioView = (function () {
     );
   }
 
+  function renderCoEvolutionBannerHtml() {
+    return (
+      '<div class="co-evolve-banner" id="living-studio-banner" role="note" aria-label="함께 만들어 가는 K-GAB 스튜디오 안내">' +
+      '  <div class="co-evolve-banner-main">' +
+      '    <span class="co-evolve-icon" aria-hidden="true">🌱</span>' +
+      '    <div class="co-evolve-text">' +
+      '      <strong>함께 만들어 가는 K-GAB 스튜디오 (v1.1)</strong> — 본 과정과 시스템은 현장의 아이디어를 반영해 지속적으로 보완·업그레이드됩니다.' +
+      '    </div>' +
+      '  </div>' +
+      '  <span class="badge badge-emerald">LIVING STUDIO · v1.1</span>' +
+      '</div>'
+    );
+  }
+
+  function renderQuestionCompletionChecklistHtml(weekObj, context) {
+    var items = buildCompletionChecklistItems();
+    var isStep4 = context === "step4";
+    var doneCount = items.filter(function (it) {
+      return isStep4 ? it.checkedStep4 : (it.statusKey === "written" || it.statusKey === "redpen" || it.checkedStep2);
+    }).length;
+    var redPenCount = items.filter(function (it) { return it.statusKey === "redpen"; }).length;
+
+    return (
+      '<div class="q-completion-checklist" id="question-completion-checklist-' + context + '">' +
+      '  <div class="q-completion-head">' +
+      '    <div>' +
+      '      <strong style="font-size:0.94rem; color:var(--navy-900);">☑ 질문별 완료 체크리스트</strong>' +
+      '      <span style="font-size:0.8rem; color:var(--ink-500); margin-left:8px;">' +
+      (isStep4
+        ? "선택한 질문·추가 이야기별 Red Pen 확정 상태를 한눈에 확인하고 개별 체크할 수 있습니다."
+        : "선택한 질문과 추가 이야기의 작성·교정 상태를 실시간으로 확인하고 개별 체크할 수 있습니다.") +
+      '      </span>' +
+      '    </div>' +
+      '    <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">' +
+      '      <span class="badge badge-navy">' + doneCount + ' / ' + items.length + ' 완료</span>' +
+      '      <span class="badge badge-emerald">Red Pen 확정 ' + redPenCount + '건</span>' +
+      '    </div>' +
+      '  </div>' +
+      (items.length === 0
+        ? '<p style="margin:0; font-size:0.84rem; color:var(--ink-500);">아래에서 이야기하고 싶은 질문을 1개 이상 체크하면 이곳에 항목별 진행 체크리스트가 표시됩니다.</p>'
+        : '<div class="q-completion-grid">' +
+          items.map(function (it) {
+            var isChecked = isStep4 ? it.checkedStep4 : it.checkedStep2;
+            var tagClass = it.statusKey === "redpen" ? "redpen" : (it.statusKey === "written" ? "written" : "empty");
+            return (
+              '<div class="q-check-pill st-' + it.statusKey + '">' +
+              '  <input type="checkbox" data-cl-check="' + escapeHtml(it.key) + '" data-cl-context="' + context + '" ' + (isChecked ? "checked" : "") + ' aria-label="' + escapeHtml(it.label) + ' 완료 체크">' +
+              '  <button type="button" class="q-check-jump" data-cl-jump="' + escapeHtml(it.key) + '" data-cl-context="' + context + '" data-cl-para="' + escapeHtml(it.linkedParaId || "") + '" title="' + escapeHtml(it.shortText) + '">' +
+              escapeHtml(it.label) +
+              '  </button>' +
+              '  <span class="q-state-tag ' + tagClass + '">' + escapeHtml(it.statusLabel) + '</span>' +
+              '</div>'
+            );
+          }).join("") +
+          '</div>') +
+      '</div>'
+    );
+  }
+
+  function renderCustomQuestionPanelHtml(weekObj) {
+    var rev = state.customQuestionReview;
+    return (
+      '<div class="custom-question-panel" id="custom-question-panel">' +
+      '  <div class="custom-question-header">' +
+      '    <div>' +
+      '      <strong style="font-size:0.98rem; color:var(--navy-900); display:block;">➕ 나만의 새 질문 제안하기</strong>' +
+      '      <span style="font-size:0.82rem; color:var(--ink-500);">쓰고 싶은 주제를 자유롭게 적어 보세요. AI가 열린 구술 질문으로 다듬고 10주 중 가장 어울리는 주차에 자동 배치해 드립니다.</span>' +
+      '    </div>' +
+      '    <span class="badge badge-navy">AI 질문 점검 · 적합 주차 자동 이동</span>' +
+      '  </div>' +
+      '  <div class="custom-question-input-row">' +
+      '    <input type="text" id="custom-question-input" class="form-control" placeholder="예: 첫 월급으로 부모님께 빨간 내복 사 드렸던 이야기 / 비 오는 날 생각나는 어릴 적 기억" value="' + escapeHtml(state.customQuestionDraft) + '">' +
+      '    <button type="button" class="btn btn-primary" id="analyze-custom-question-btn">✨ AI 질문 점검 및 적합 주차 배치</button>' +
+      '  </div>' +
+      (rev
+        ? '<div class="custom-question-review-card" id="custom-question-review-card">' +
+          '  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">' +
+          '    <span class="badge badge-gold">✓ AI 질문 점검 및 적합 주차 판별 완료</span>' +
+          '    <span style="font-size:0.8rem; color:var(--ink-500);">신뢰도: <strong>' + escapeHtml(rev.confidence) + '</strong></span>' +
+          '  </div>' +
+          '  <div class="custom-question-review-grid">' +
+          '    <div class="cq-refined-box">' +
+          '      <label for="cq-refined-input" style="display:block; font-size:0.82rem; font-weight:800; color:var(--navy-800); margin-bottom:6px;">📝 보완 추천 질문 (필요하면 직접 수정 가능)</label>' +
+          '      <textarea id="cq-refined-input" class="form-control" rows="2" style="width:100%; font-size:0.93rem;">' + escapeHtml(rev.refinedQuestion) + '</textarea>' +
+          '      <div style="font-size:0.78rem; color:var(--emerald-700); margin-top:6px;">• ' + escapeHtml((rev.improvements || []).join(" · ")) + '</div>' +
+          '    </div>' +
+          '    <div class="cq-route-box">' +
+          '      <div style="flex:1; min-width:220px;">' +
+          '        <strong style="font-size:0.88rem; color:var(--emerald-700); display:block;">🎯 추천 배치 주차: ' + rev.targetWeek + '주차 · ' + escapeHtml(getWeekObjByNum(rev.targetWeek).title) + '</strong>' +
+          '        <span style="font-size:0.8rem; color:var(--ink-700);">' + escapeHtml(rev.reason) + '</span>' +
+          '      </div>' +
+          '      <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">' +
+          '        <label for="cq-target-week-select" style="font-size:0.78rem; font-weight:700; color:var(--navy-800);">주차 선택:</label>' +
+          '        <select id="cq-target-week-select" class="qa-swap-select" style="max-width:200px;">' +
+          window.KGAB.curriculumData.map(function (w) {
+            return '<option value="' + w.week + '" ' + (w.week === rev.targetWeek ? "selected" : "") + '>' + w.week + '주차 · ' + escapeHtml(w.title.split(":")[0].trim()) + '</option>';
+          }).join("") +
+          '        </select>' +
+          '      </div>' +
+          '    </div>' +
+          '  </div>' +
+          '  <div style="display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap;">' +
+          '    <button type="button" class="btn btn-ghost btn-sm" id="cancel-custom-question-btn">닫기</button>' +
+          '    <button type="button" class="btn btn-emerald" id="confirm-custom-question-btn">✓ 확인 및 해당 주차로 이동 등록</button>' +
+          '  </div>' +
+          '</div>'
+        : "") +
+      '</div>'
+    );
+  }
+
+  function renderExtraStoriesBoxHtml() {
+    var list = state.extraStories || [];
+    if (list.length === 0) return "";
+    return (
+      '<div class="extra-stories-box" id="extra-stories-box">' +
+      '  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">' +
+      '    <strong style="font-size:0.95rem; color:var(--navy-900);">💡 이 주차에 편입된 ‘추가 자유 구술 이야기’ (' + list.length + '건)</strong>' +
+      '    <span class="badge badge-gold">4단계 Red Pen 자동 연동됨</span>' +
+      '  </div>' +
+      list.map(function (st, idx) {
+        return (
+          '<div class="extra-story-item">' +
+          '  <div style="flex:1; min-width:200px;">' +
+          '    <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:4px;">' +
+          '      <span class="source-origin-badge origin-extra">💡 추가 이야기 ' + (list.length > 1 ? (idx + 1) : "") + '</span>' +
+          '      <span style="font-size:0.76rem; color:var(--ink-500);">' + escapeHtml(st.reason || (st.fromWeek + "주차 집필 중 자동 분류됨")) + '</span>' +
+          '    </div>' +
+          '    <div style="font-size:0.9rem; color:var(--ink-900); line-height:1.6;">' + escapeHtml(st.text) + '</div>' +
+          '  </div>' +
+          '  <button type="button" class="btn btn-ghost btn-sm" data-extra-story-del="' + escapeHtml(st.id) + '">삭제</button>' +
+          '</div>'
+        );
+      }).join("") +
+      '</div>'
+    );
+  }
+
+  function renderSparkStoryWidgetHtml() {
+    var isRecSpark = state.isRecording && state.recordingTarget && state.recordingTarget.type === "spark";
+    var res = state.sparkStoryResult;
+    return (
+      '<div class="card spark-story-card" id="spark-story-widget">' +
+      '  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">' +
+      '    <span class="badge badge-gold">✨ 번뜩이는 기억 즉시 캡처</span>' +
+      '    <button type="button" class="mic-btn mic-btn-xs ' + (isRecSpark ? "recording" : "") + '" id="spark-mic-btn">' +
+      (isRecSpark ? "⏹️ 중지" : "🎙️ 말로 기록") +
+      '    </button>' +
+      '  </div>' +
+      '  <h3 style="margin-top:8px; font-size:1.05rem; color:var(--navy-900);">💡 떠오른 다른 이야기 즉시 기록</h3>' +
+      '  <p style="margin:4px 0 0; font-size:0.81rem; color:var(--ink-600); line-height:1.55;">지금 주차와 다른 기억이 갑자기 떠올라도 놓치지 마세요. AI가 10개 챕터 중 알맞은 주차의 <strong>추가 자유 구술 이야기</strong>와 <strong>4단계 Red Pen 교정 목록</strong>에 자동 등록합니다.</p>' +
+      '  <textarea id="spark-story-input" class="spark-story-textarea" placeholder="예: 비 오는 날이면 무릎이 시큰거려서 어머니 파스를 붙여 드리던 기억이 갑자기 떠올랐어요...">' + escapeHtml(state.sparkStoryDraft) + '</textarea>' +
+      '  <button type="button" class="btn btn-primary" id="submit-spark-story-btn" style="width:100%; margin-top:10px;">✨ AI 챕터 자동 분류 및 Red Pen 등록</button>' +
+      (res
+        ? '<div class="spark-result-box" id="spark-result-box">' +
+          '  <strong style="display:block; color:var(--emerald-700); margin-bottom:4px;">✓ ' + res.targetWeek + '주차 ‘' + escapeHtml(res.weekTitle) + '’에 자동 편입 완료!</strong>' +
+          '  <div style="font-size:0.8rem; color:var(--ink-700); margin-bottom:8px;">' + escapeHtml(res.reason) + ' 해당 주차의 <strong>추가 자유 구술 이야기</strong> 및 <strong>4단계 문단 Red Pen 교정</strong> 목록에 바로 추가되었습니다.</div>' +
+          '  <button type="button" class="btn btn-emerald btn-sm" id="goto-spark-week-btn" data-target-week="' + res.targetWeek + '" data-target-para="' + escapeHtml(res.paraId || "") + '" style="width:100%;">' +
+          (res.targetWeek === state.selectedWeek
+            ? "🖍️ 4단계 Red Pen 카드로 바로 이동"
+            : "👉 " + res.targetWeek + "주차로 이동해 Red Pen 교정 보기") +
+          '  </button>' +
+          '</div>'
+        : "") +
+      '</div>'
+    );
+  }
+
+  function renderSourceOriginBadgeHtml(block) {
+    var label = String((block && block.sourceLabel) || "문단");
+    var type = (block && block.sourceBadgeType) || "";
+    if (!type) {
+      if (label.indexOf("추가") !== -1 || (block && block.slotType === "extra-story")) type = "extra";
+      else if (label.indexOf("질문") !== -1) type = "question";
+      else if (block && ["intro", "sensory", "meaning", "outro", "legacy"].indexOf(block.slotType) !== -1) type = "generated";
+      else type = "manual";
+    }
+    var icon = type === "question" ? "📌" : (type === "extra" ? "💡" : (type === "generated" ? "✨" : "✍️"));
+    return '<span class="source-origin-badge origin-' + type + '">' + icon + " " + escapeHtml(label) + '</span>';
+  }
+
   function renderQuestionChecklistHtml(weekObj) {
+    var activeQs = state.qa.activeQuestions || [];
     var checkedCount = state.qa.selected.filter(Boolean).length;
     var answeredCount = state.qa.selected.filter(function (sel, idx) {
       return sel && String(state.qa.answers[idx] || "").trim().length > 0;
     }).length;
+    var totalPoolCount = (weekObj.questions ? weekObj.questions.length : 0) + (weekObj.questionPool ? weekObj.questionPool.length : 0) + (state.qa.customQuestions ? state.qa.customQuestions.length : 0);
 
     return (
       '<div class="qa-guide-section">' +
+      renderQuestionCompletionChecklistHtml(weekObj, "step2") +
       '  <div class="qa-guide-header">' +
       '    <div>' +
-      '      <strong style="font-size:1.05rem; color:var(--navy-900); display:block;">📋 구술 전 질문 선택 & 항목별 답변 가이드</strong>' +
-      '      <span style="font-size:0.86rem; color:var(--ink-500);">이야기하고 싶은 질문을 체크하세요. 선택한 질문별로 말하거나 적으면 아래 <strong>‘나의 초고 통합 본문’</strong>에 순서대로 자동 취합됩니다.</span>' +
+      '      <strong style="font-size:1.05rem; color:var(--navy-900); display:block;">📋 구술 전 질문 선택 & 교체 가이드 (기본 5종 + 예비 풀 총 ' + totalPoolCount + '종)</strong>' +
+      '      <span style="font-size:0.86rem; color:var(--ink-500);">원하는 질문 <strong>1~2개만 체크</strong>하거나 <strong>전체 체크</strong>해 답할 수 있으며, 우측 <strong>[질문 바꾸기 ▾]</strong>로 예비 질문과 즉시 교체할 수 있습니다.</span>' +
       '    </div>' +
       '    <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">' +
-      '      <span class="badge badge-navy">' + checkedCount + '개 선택 · ' + answeredCount + '개 답변</span>' +
-      '      <button type="button" class="btn btn-ghost btn-sm" id="qa-select-all-btn">' + (checkedCount === weekObj.questions.length ? "전체 해제" : "전체 선택") + '</button>' +
+      '      <span class="badge badge-navy">' + checkedCount + '/' + activeQs.length + '개 선택 · ' + answeredCount + '개 답변</span>' +
+      '      <button type="button" class="btn btn-ghost btn-sm" id="qa-select-all-btn">' + (checkedCount === activeQs.length ? "전체 해제" : "전체 선택 (" + activeQs.length + "개)") + '</button>' +
       '    </div>' +
       '  </div>' +
       '  <div class="qa-list">' +
-      weekObj.questions.map(function (q, idx) {
+      activeQs.map(function (q, idx) {
         var isChecked = Boolean(state.qa.selected[idx]);
         var ans = state.qa.answers[idx] || "";
         var isRecThis = state.isRecording && state.recordingTarget && state.recordingTarget.type === "question" && state.recordingTarget.index === idx;
+        var swapOptions = getAvailableSwapQuestions(weekObj, idx);
+        var isCustom = isCustomQuestionText(q);
         return (
-          '<div class="qa-card ' + (isChecked ? "checked" : "") + (ans.trim() ? " answered" : "") + '">' +
-          '  <label class="qa-check-row">' +
-          '    <input type="checkbox" class="qa-checkbox" data-q-idx="' + idx + '" ' + (isChecked ? "checked" : "") + '>' +
-          '    <div class="qa-question-meta">' +
-          '      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:2px;">' +
-          '        <span class="qa-q-num">질문 ' + (idx + 1) + '</span>' +
-          (ans.trim() ? '<span class="badge badge-emerald">✓ 답변 작성됨 (' + ans.trim().length + '자)</span>' : (isChecked ? '<span class="badge badge-gold">답변 입력 가능</span>' : '<span style="font-size:0.78rem; color:var(--ink-400);">체크하면 답변 입력창이 열립니다</span>')) +
+          '<div class="qa-card ' + (isChecked ? "checked" : "") + (ans.trim() ? " answered" : "") + '" id="qa-card-' + idx + '">' +
+          '  <div class="qa-card-top-bar">' +
+          '    <label class="qa-check-row">' +
+          '      <input type="checkbox" class="qa-checkbox" data-q-idx="' + idx + '" ' + (isChecked ? "checked" : "") + '>' +
+          '      <div class="qa-question-meta">' +
+          '        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:3px;">' +
+          '          <span class="qa-q-num">질문 ' + (idx + 1) + '</span>' +
+          (isCustom ? '<span class="qa-custom-pill">✨ 내 제안 질문</span>' : "") +
+          (ans.trim() ? '<span class="badge badge-emerald">✓ 작성완료 (' + ans.trim().length + '자)</span>' : (isChecked ? '<span class="badge badge-gold">답변 입력 가능</span>' : '<span style="font-size:0.78rem; color:var(--ink-400);">체크하면 답변 입력창이 열립니다</span>')) +
+          '        </div>' +
+          '        <span class="qa-q-text">' + escapeHtml(q) + '</span>' +
           '      </div>' +
-          '      <span class="qa-q-text">' + escapeHtml(q) + '</span>' +
+          '    </label>' +
+          '    <div class="qa-swap-wrap">' +
+          '      <select class="qa-swap-select" data-q-swap="' + idx + '" aria-label="질문 ' + (idx + 1) + ' 다른 질문으로 바꾸기">' +
+          '        <option value="">질문 바꾸기 ▾</option>' +
+          swapOptions.map(function (opt) {
+            var preview = opt.text.length > 34 ? opt.text.slice(0, 34) + "..." : opt.text;
+            return '<option value="' + escapeHtml(opt.text) + '">[' + opt.tag + '] ' + escapeHtml(preview) + '</option>';
+          }).join("") +
+          '      </select>' +
           '    </div>' +
-          '  </label>' +
+          '  </div>' +
           (isChecked
             ? '<div class="qa-answer-box">' +
               '  <div class="qa-answer-toolbar">' +
@@ -663,6 +1120,8 @@ window.KGAB.studioView = (function () {
         );
       }).join("") +
       '  </div>' +
+      renderCustomQuestionPanelHtml(weekObj) +
+      renderExtraStoriesBoxHtml() +
       '</div>'
     );
   }
@@ -745,7 +1204,7 @@ window.KGAB.studioView = (function () {
       '      <button type="button" class="para-select-pill ' + (isSelected ? "active" : "") + '" data-select-para="' + block.id + '">' +
       (isSelected ? "✓ 선택됨 · " : "") + (idx + 1) + '문단' +
       '      </button>' +
-      '      <span style="font-size:0.84rem; font-weight:700; color:var(--ink-500);">' + escapeHtml(block.sourceLabel) + '</span>' +
+      renderSourceOriginBadgeHtml(block) +
       statusBadge +
       cleanBadge +
       (block.needsProofread ? '<span class="badge badge-gold">🔍 교정 검토 대기</span>' : "") +
@@ -823,6 +1282,7 @@ window.KGAB.studioView = (function () {
       '      </div>' +
       '      <div class="inline-save-controls">' +
       '        <span class="save-status-badge" data-save-badge="' + block.id + '">' + escapeHtml(saveBadgeText) + '</span>' +
+      '        <button type="button" class="btn btn-instant-recheck btn-sm" data-para-instant-recheck="' + block.id + '">🔍 추가 문장 Red Pen 즉시 점검</button>' +
       '        <button type="button" class="btn btn-emerald btn-sm" data-para-save="' + block.id + '">💾 수정 내용 저장</button>' +
       '      </div>' +
       '    </div>' +
@@ -896,13 +1356,14 @@ window.KGAB.studioView = (function () {
     container.innerHTML =
       '<div class="studio-hero">' +
       '  <div class="container">' +
-      '    <span class="badge badge-gold" style="margin-bottom:8px;">K-GAB STUDIO · MULTI-STAGE EXPANSION & AUTO-PROOFREAD</span>' +
+      '    <span class="badge badge-gold" style="margin-bottom:8px;">K-GAB STUDIO v1.1 · CO-EVOLVING LIVING AUTOBIOGRAPHY STUDIO</span>' +
       '    <h1>🎙️ 수강생 AI 자서전 체험관</h1>' +
-      '    <p>질문 선택 구술 ➔ 1차 자동 정제 ➔ 1,200~1,500자 다단계 확장·맞춤 제목 3종 ➔ 추가 입력 자동 오탈자·문맥 검토 및 최종 저장까지 막힘없이 완성합니다.</p>' +
+      '    <p>질문 5종 선택·교체 & 새 질문 제안 ➔ 떠오른 기억 자동 챕터 분류 ➔ 1,200~1,500자 확장·맞춤 제목 ➔ 추가 문장 Red Pen 즉시 점검 및 최종 저장까지 한 번에 완성합니다.</p>' +
       '  </div>' +
       '</div>' +
 
       '<div class="container">' +
+      renderCoEvolutionBannerHtml() +
       '  <div class="wizard-steps">' +
       '    <div class="wizard-step ' + (step > 1 ? "done" : "active") + '"><div class="wizard-step-num">' + (step > 1 ? "✓" : "1") + '</div><div><strong style="font-size:0.88rem; display:block;">10주 테마 & 비학습 점검</strong><span style="font-size:0.75rem; color:var(--ink-500);">테마 선택 · ZDR 보호</span></div></div>' +
       '    <div class="wizard-step ' + (step > 2 ? "done" : (step === 2 ? "active" : "")) + '"><div class="wizard-step-num">' + (step > 2 ? "✓" : "2") + '</div><div><strong style="font-size:0.88rem; display:block;">질문 체크 & 구술 취합</strong><span style="font-size:0.75rem; color:var(--ink-500);">예시 분리 · 질문별 STT</span></div></div>' +
@@ -1027,6 +1488,9 @@ window.KGAB.studioView = (function () {
           '    <div class="mastery-progress-track"><div class="mastery-progress-fill" style="width:' + masteryPct + '%;"></div></div>' +
           '  </div>' +
 
+          /* Per-Question Completion Checklist at top of Step 4 */
+          renderQuestionCompletionChecklistHtml(weekObj, "step4") +
+
           /* 1,200~1,500 Multi-Stage Expansion Loop Banner */
           renderExpandLoopBannerHtml(chars) +
 
@@ -1042,6 +1506,7 @@ window.KGAB.studioView = (function () {
           '      <button type="button" class="vm-btn ' + (state.paraViewMode === "inline" ? "active" : "") + '" data-view-mode="inline">인라인 비교</button>' +
           '    </div>' +
           '    <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">' +
+          '      <button type="button" class="btn btn-instant-recheck btn-sm" id="instant-recheck-all-btn">🔍 추가 문장 Red Pen 즉시 점검</button>' +
           '      <button type="button" class="btn btn-emerald btn-sm" id="accept-all-paras-btn">✓ 모든 문단 수락</button>' +
           '      <button type="button" class="btn btn-outline btn-sm" id="add-new-para-btn">+ 새 문단 추가</button>' +
           '    </div>' +
@@ -1068,6 +1533,7 @@ window.KGAB.studioView = (function () {
 
       /* RIGHT SIDEBAR */
       '    <aside class="sidebar-stack">' +
+      renderSparkStoryWidgetHtml() +
       '      <div class="card">' +
       '        <span class="badge badge-navy">LIVE METRICS · 10주 규격</span>' +
       '        <h3 style="margin-top:8px; font-size:1.05rem;">내 원고 현황 & 소유권 상태</h3>' +
@@ -1651,8 +2117,10 @@ window.KGAB.studioView = (function () {
       confirmBtn.addEventListener("click", function () {
         window.KGAB.app.closeModal();
         stopRecording();
-        state.qa.answers = ["", "", ""];
+        state.qa.answers = state.qa.activeQuestions.map(function () { return ""; });
+        state.extraStories = [];
         state.extraFreeText = "";
+        state.checklistManualDone = {};
         state.integratedDraftText = "";
         state.integratedManualOverride = false;
         state.lastCleanReport = null;
@@ -1774,6 +2242,342 @@ window.KGAB.studioView = (function () {
       });
     });
 
+    /* 5-A. Question Swap Dropdown (Combobox) */
+    container.querySelectorAll("[data-q-swap]").forEach(function (sel) {
+      sel.addEventListener("change", function () {
+        var idx = parseInt(sel.getAttribute("data-q-swap"), 10);
+        var nextQuestion = String(sel.value || "").trim();
+        if (!nextQuestion) return;
+        state.qa.activeQuestions[idx] = nextQuestion;
+        state.qa.selected[idx] = true;
+        addEditLog("question-swap", "질문 " + (idx + 1) + " 교체 (“" + nextQuestion.slice(0, 22) + "...”)");
+        persistState();
+        render(container);
+        window.KGAB.app.toast(
+          state.qa.answers[idx] && state.qa.answers[idx].trim()
+            ? "🔄 질문 " + (idx + 1) + "을 교체했습니다. 기존에 적으신 답변 내용은 안전하게 유지되었습니다."
+            : "🔄 질문 " + (idx + 1) + "을 예비 질문으로 교체했습니다.",
+          "emerald"
+        );
+      });
+    });
+
+    /* 5-B. Per-Question Completion Checklist (Step 2 & Step 4) */
+    container.querySelectorAll("[data-cl-check]").forEach(function (chk) {
+      chk.addEventListener("change", function () {
+        var itemKey = chk.getAttribute("data-cl-check");
+        var ctx = chk.getAttribute("data-cl-context");
+        var checked = chk.checked;
+        if (!state.checklistManualDone) state.checklistManualDone = {};
+        state.checklistManualDone[itemKey] = checked;
+
+        if (ctx === "step4") {
+          var labelPrefix = "";
+          if (itemKey.indexOf("q-") === 0) {
+            var qNum = parseInt(itemKey.slice(2), 10) + 1;
+            labelPrefix = "질문 " + qNum + " 답변";
+          } else if (itemKey.indexOf("extra") === 0) {
+            labelPrefix = "추가 이야기";
+          }
+          var linked = getLinkedParagraphsForChecklistKey(itemKey, labelPrefix);
+          if (linked.length > 0) {
+            pushUndoSnapshot("질문별 Red Pen 확정 체크");
+            var now = Date.now();
+            linked.forEach(function (p) {
+              if (checked) {
+                if (p.status === "pending") {
+                  p.currentText = p.suggestedText || p.currentText;
+                  p.status = "accepted";
+                }
+                p.lastProofreadText = p.currentText;
+                p.needsProofread = false;
+                p.savedAt = now;
+              } else {
+                p.status = "pending";
+              }
+            });
+            addEditLog("checklist", itemKey + (checked ? " Red Pen 확정 체크" : " 검토 대기로 전환"));
+          }
+        }
+        persistState();
+        render(container);
+      });
+    });
+
+    container.querySelectorAll("[data-cl-jump]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var itemKey = btn.getAttribute("data-cl-jump");
+        var ctx = btn.getAttribute("data-cl-context");
+        var paraId = btn.getAttribute("data-cl-para");
+        if (ctx === "step4" && paraId) {
+          state.selectedParaId = paraId;
+          persistState();
+          render(container);
+          var card = container.querySelector('.rp-para-card[data-para-id="' + paraId + '"]');
+          if (card && card.scrollIntoView) card.scrollIntoView({ behavior: "smooth", block: "center" });
+        } else if (itemKey && itemKey.indexOf("q-") === 0) {
+          var qIdx = parseInt(itemKey.slice(2), 10);
+          var qCard = document.getElementById("qa-card-" + qIdx);
+          if (qCard && qCard.scrollIntoView) qCard.scrollIntoView({ behavior: "smooth", block: "center" });
+        } else {
+          var exBox = document.getElementById("extra-stories-box");
+          if (exBox && exBox.scrollIntoView) exBox.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      });
+    });
+
+    /* 5-C. Custom Question Proposal -> AI Polish -> Route & Register into Target Week */
+    var customQInp = document.getElementById("custom-question-input");
+    if (customQInp) {
+      customQInp.addEventListener("input", function () {
+        state.customQuestionDraft = customQInp.value;
+      });
+      customQInp.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          var analyzeBtnEl = document.getElementById("analyze-custom-question-btn");
+          if (analyzeBtnEl) analyzeBtnEl.click();
+        }
+      });
+    }
+
+    var analyzeCustomQBtn = document.getElementById("analyze-custom-question-btn");
+    if (analyzeCustomQBtn) {
+      analyzeCustomQBtn.addEventListener("click", function () {
+        var raw = String(state.customQuestionDraft || (customQInp ? customQInp.value : "") || "").trim();
+        if (raw.length < 3) {
+          window.KGAB.app.toast("제안하실 질문이나 주제를 3글자 이상 입력해 주세요.", "red");
+          if (customQInp) customQInp.focus();
+          return;
+        }
+        var res = getEngine().evaluateAndRouteCustomQuestion(raw, window.KGAB.curriculumData, state.selectedWeek);
+        if (!res) return;
+        state.customQuestionReview = {
+          originalQuestion: res.originalQuestion,
+          refinedQuestion: res.refinedQuestion,
+          targetWeek: res.recommendedWeek,
+          improvements: res.improvements,
+          matchedKeywords: res.matchedKeywords,
+          reason: res.reason,
+          confidence: res.confidence
+        };
+        render(container);
+        window.KGAB.app.toast("✨ AI가 열린 구술 질문으로 다듬고 " + res.recommendedWeek + "주차를 최적 주차로 판별했습니다.", "emerald");
+      });
+    }
+
+    var cqRefinedInp = document.getElementById("cq-refined-input");
+    if (cqRefinedInp) {
+      cqRefinedInp.addEventListener("input", function () {
+        if (state.customQuestionReview) {
+          state.customQuestionReview.refinedQuestion = cqRefinedInp.value;
+        }
+      });
+    }
+
+    var cqTargetSel = document.getElementById("cq-target-week-select");
+    if (cqTargetSel) {
+      cqTargetSel.addEventListener("change", function () {
+        if (state.customQuestionReview) {
+          state.customQuestionReview.targetWeek = parseInt(cqTargetSel.value, 10) || state.selectedWeek;
+          render(container);
+        }
+      });
+    }
+
+    var cancelCustomQBtn = document.getElementById("cancel-custom-question-btn");
+    if (cancelCustomQBtn) {
+      cancelCustomQBtn.addEventListener("click", function () {
+        state.customQuestionReview = null;
+        render(container);
+      });
+    }
+
+    var confirmCustomQBtn = document.getElementById("confirm-custom-question-btn");
+    if (confirmCustomQBtn) {
+      confirmCustomQBtn.addEventListener("click", function () {
+        if (!state.customQuestionReview) return;
+        var finalQ = String((cqRefinedInp ? cqRefinedInp.value : state.customQuestionReview.refinedQuestion) || "").trim();
+        var targetWeek = parseInt((cqTargetSel ? cqTargetSel.value : state.customQuestionReview.targetWeek), 10) || state.selectedWeek;
+        if (!finalQ) {
+          window.KGAB.app.toast("등록할 질문 문장을 입력해 주세요.", "red");
+          return;
+        }
+
+        stopRecording();
+        persistState();
+
+        var rec = readWeekRecord(targetWeek);
+        if (!Array.isArray(rec.qa.customQuestions)) rec.qa.customQuestions = [];
+        var alreadyInCustom = rec.qa.customQuestions.some(function (item) { return item && item.text === finalQ; });
+        if (!alreadyInCustom) {
+          rec.qa.customQuestions.push({
+            id: "cq-" + Date.now(),
+            text: finalQ,
+            originalPrompt: state.customQuestionReview.originalQuestion,
+            createdAt: Date.now()
+          });
+        }
+        var existingSlot = rec.qa.activeQuestions.indexOf(finalQ);
+        var newSlotIdx;
+        if (existingSlot === -1) {
+          rec.qa.activeQuestions.push(finalQ);
+          rec.qa.selected.push(true);
+          rec.qa.answers.push("");
+          newSlotIdx = rec.qa.activeQuestions.length - 1;
+        } else {
+          rec.qa.selected[existingSlot] = true;
+          newSlotIdx = existingSlot;
+        }
+        rec.editHistory = rec.editHistory || [];
+        var now = new Date();
+        rec.editHistory.unshift({
+          time: String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0"),
+          type: "custom-question",
+          summary: "나만의 새 질문 등록 (" + targetWeek + "주차 질문 " + (newSlotIdx + 1) + ")"
+        });
+
+        writeWeekRecord(targetWeek, rec);
+        state.selectedWeek = targetWeek;
+        state.customQuestionDraft = "";
+        state.customQuestionReview = null;
+        loadWeekState(targetWeek);
+        persistState();
+        render(container);
+
+        var targetCard = document.getElementById("qa-card-" + newSlotIdx);
+        if (targetCard && targetCard.scrollIntoView) {
+          targetCard.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+        window.KGAB.app.toast("✓ " + targetWeek + "주차 질문 목록(체크리스트·드롭다운)에 추가하고 이동했습니다! 바로 답변해 보세요.", "emerald");
+      });
+    }
+
+    /* 5-D. Spontaneous Spark Story Widget -> Auto Chapter Routing + Auto Red Pen Registration */
+    var sparkInp = document.getElementById("spark-story-input");
+    if (sparkInp) {
+      sparkInp.addEventListener("input", function () {
+        state.sparkStoryDraft = sparkInp.value;
+      });
+    }
+
+    var sparkMicBtn = document.getElementById("spark-mic-btn");
+    if (sparkMicBtn) {
+      sparkMicBtn.addEventListener("click", function () {
+        if (state.isRecording && state.recordingTarget && state.recordingTarget.type === "spark") {
+          stopRecording();
+          render(container);
+        } else {
+          stopRecording();
+          startRecording(container, { type: "spark" });
+        }
+      });
+    }
+
+    var submitSparkBtn = document.getElementById("submit-spark-story-btn");
+    if (submitSparkBtn) {
+      submitSparkBtn.addEventListener("click", function () {
+        var rawStory = String(state.sparkStoryDraft || (sparkInp ? sparkInp.value : "") || "").trim();
+        if (rawStory.length < 5) {
+          window.KGAB.app.toast("떠오른 이야기를 한 문장(5자) 이상 입력하거나 말씀해 주세요.", "red");
+          if (sparkInp) sparkInp.focus();
+          return;
+        }
+        stopRecording();
+        syncLiveEditorsFromDom(container);
+        persistState();
+
+        var res = getEngine().classifyFreeStoryToChapter(rawStory, window.KGAB.curriculumData, state.selectedWeek);
+        if (!res) return;
+
+        var targetWeek = res.targetWeek;
+        var rec = readWeekRecord(targetWeek);
+        if (!Array.isArray(rec.extraStories)) rec.extraStories = [];
+        rec.extraStories.push({
+          id: res.storyId,
+          text: res.cleanedText,
+          rawText: rawStory,
+          fromWeek: state.selectedWeek,
+          targetWeek: targetWeek,
+          reason: res.reason,
+          createdAt: Date.now(),
+          included: true
+        });
+        if (!Array.isArray(rec.paragraphs)) rec.paragraphs = [];
+        rec.paragraphs.push(res.redPenBlock);
+        rec.selectedParaId = res.redPenBlock.id;
+
+        if (!rec.integratedManualOverride) {
+          rec.integratedDraftText = rec.integratedDraftText
+            ? (rec.integratedDraftText + "\n\n" + res.cleanedText)
+            : res.cleanedText;
+        }
+
+        rec.editHistory = rec.editHistory || [];
+        var now = new Date();
+        rec.editHistory.unshift({
+          time: String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0"),
+          type: "spark-story",
+          summary: "떠오른 추가 이야기 자동 분류·Red Pen 등록 (" + targetWeek + "주차)"
+        });
+
+        writeWeekRecord(targetWeek, rec);
+
+        if (targetWeek === state.selectedWeek) {
+          loadWeekState(targetWeek);
+          persistState();
+        }
+
+        state.sparkStoryDraft = "";
+        state.sparkStoryResult = {
+          targetWeek: targetWeek,
+          weekTitle: res.weekObj ? res.weekObj.title.split(":")[0].trim() : (targetWeek + "주차"),
+          reason: res.reason,
+          matchedKeywords: res.matchedKeywords,
+          storyId: res.storyId,
+          paraId: res.redPenBlock.id
+        };
+        render(container);
+        window.KGAB.app.toast(
+          "💡 " + targetWeek + "주차 ‘" + state.sparkStoryResult.weekTitle + "’의 추가 자유 구술 이야기 & 4단계 Red Pen 교정 목록에 자동 등록되었습니다!",
+          "emerald"
+        );
+      });
+    }
+
+    var gotoSparkBtn = document.getElementById("goto-spark-week-btn");
+    if (gotoSparkBtn) {
+      gotoSparkBtn.addEventListener("click", function () {
+        var tw = parseInt(gotoSparkBtn.getAttribute("data-target-week"), 10);
+        var pid = gotoSparkBtn.getAttribute("data-target-para");
+        if (!tw) return;
+        stopRecording();
+        persistState();
+        if (tw !== state.selectedWeek) {
+          state.selectedWeek = tw;
+          loadWeekState(tw);
+        }
+        if (pid) state.selectedParaId = pid;
+        persistState();
+        render(container);
+        var card = pid ? container.querySelector('.rp-para-card[data-para-id="' + pid + '"]') : document.getElementById("mastery-section");
+        if (card && card.scrollIntoView) card.scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+    }
+
+    container.querySelectorAll("[data-extra-story-del]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var sid = btn.getAttribute("data-extra-story-del");
+        state.extraStories = (state.extraStories || []).filter(function (st) { return st.id !== sid; });
+        state.paragraphs = (state.paragraphs || []).filter(function (p) { return p.sourceKey !== sid; });
+        syncIntegratedDraft(false);
+        addEditLog("delete", "추가 자유 구술 이야기 삭제");
+        persistState();
+        render(container);
+        window.KGAB.app.toast("추가 자유 구술 이야기를 목록에서 제거했습니다.", "emerald");
+      });
+    });
+
     container.querySelectorAll(".qa-textarea").forEach(function (ta) {
       ta.addEventListener("input", function () {
         var idx = parseInt(ta.getAttribute("data-q-input"), 10);
@@ -1789,6 +2593,23 @@ window.KGAB.studioView = (function () {
         if (det) det.innerHTML = renderElementDetectorHtml(getActiveUserDraftText());
         var preBtn = document.getElementById("run-preclean-btn");
         if (preBtn) preBtn.disabled = !getActiveUserDraftText().trim();
+
+        /* Live-sync Step 2 per-question completion checklist pill without losing textarea focus */
+        var hasVal = ta.value.trim().length > 0;
+        var clStep2Chk = container.querySelector('[data-cl-check="q-' + idx + '"][data-cl-context="step2"]');
+        if (clStep2Chk) {
+          var pill = clStep2Chk.closest(".q-check-pill");
+          if (pill && !pill.classList.contains("st-redpen")) {
+            pill.classList.toggle("st-written", hasVal);
+            pill.classList.toggle("st-empty", !hasVal);
+            clStep2Chk.checked = hasVal;
+            var tag = pill.querySelector(".q-state-tag");
+            if (tag) {
+              tag.className = "q-state-tag " + (hasVal ? "written" : "empty");
+              tag.textContent = hasVal ? "작성완료" : "미작성";
+            }
+          }
+        }
         updateLiveMetricsDom(container);
       });
     });
@@ -2034,6 +2855,43 @@ window.KGAB.studioView = (function () {
       });
     });
 
+    var instantRecheckAllBtn = document.getElementById("instant-recheck-all-btn");
+    if (instantRecheckAllBtn) {
+      instantRecheckAllBtn.addEventListener("click", function () {
+        syncLiveEditorsFromDom(container);
+        if (state.paragraphs.length === 0) return;
+        pushUndoSnapshot("추가 문장 Red Pen 즉시 점검");
+        var engine = getEngine();
+        var updatedCount = 0;
+        var now = Date.now();
+        state.paragraphs.forEach(function (blk) {
+          var rec = engine.recheckParagraphRedPen(blk);
+          blk.originalText = rec.originalText || blk.currentText;
+          blk.suggestedText = rec.suggestedText || blk.currentText;
+          blk.diffReasons = rec.diffReasons;
+          blk.cleaningStats = rec.cleaningStats;
+          blk.cleaningLogs = rec.cleaningLogs;
+          blk.suggestionEdited = false;
+          blk.needsProofread = false;
+          blk.lastProofreadText = blk.currentText;
+          blk.savedAt = now;
+          if (rec.hasChanges) {
+            blk.status = "pending";
+            updatedCount += 1;
+          }
+        });
+        addEditLog("instant-recheck", "전체 문단 추가 문장 Red Pen 즉시 점검 (" + updatedCount + "개 문단 교정 제안 갱신)");
+        persistState();
+        render(container);
+        window.KGAB.app.toast(
+          updatedCount > 0
+            ? "🔍 추가 입력된 문장을 포함해 " + updatedCount + "개 문단의 새 Red Pen 교정 제안을 즉시 생성했습니다! 위 제안 박스를 확인해 주세요."
+            : "✓ 모든 문단의 추가 문장을 점검했습니다. 오탈자·문맥 이상이 없습니다!",
+          "emerald"
+        );
+      });
+    }
+
     var acceptAllBtn = document.getElementById("accept-all-paras-btn");
     if (acceptAllBtn) {
       acceptAllBtn.addEventListener("click", function () {
@@ -2202,6 +3060,40 @@ window.KGAB.studioView = (function () {
         persistState();
         render(container);
         window.KGAB.app.toast("↩ " + block.sourceLabel + " 원문을 그대로 유지하고 저장했습니다.", "emerald");
+      });
+    });
+
+    container.querySelectorAll("[data-para-instant-recheck]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var pid = btn.getAttribute("data-para-instant-recheck");
+        var block = findParaById(pid);
+        if (!block) return;
+        var editor = container.querySelector('[data-inline-editor="' + pid + '"]');
+        if (editor) {
+          block.currentText = editor.innerText.replace(/\r/g, "").replace(/\n+/g, " ").trim();
+        }
+        pushUndoSnapshot(block.sourceLabel + " 추가 문장 Red Pen 즉시 점검");
+        var rec = getEngine().recheckParagraphRedPen(block);
+        block.originalText = rec.originalText || block.currentText;
+        block.suggestedText = rec.suggestedText || block.currentText;
+        block.diffReasons = rec.diffReasons;
+        block.cleaningStats = rec.cleaningStats;
+        block.cleaningLogs = rec.cleaningLogs;
+        block.suggestionEdited = false;
+        block.needsProofread = false;
+        block.lastProofreadText = block.currentText;
+        block.status = rec.hasChanges ? "pending" : "edited";
+        block.savedAt = persistState();
+        state.selectedParaId = pid;
+        addEditLog("instant-recheck", block.sourceLabel + " — 추가 문장 Red Pen 즉시 점검");
+        persistState();
+        render(container);
+        window.KGAB.app.toast(
+          rec.hasChanges
+            ? "🔍 " + block.sourceLabel + " 추가 문장의 Red Pen 교정 제안을 즉시 생성했습니다! 위 제안 박스에서 확인 후 [✓ 문단 전체 수락]을 누르세요."
+            : "✓ " + block.sourceLabel + " 추가 문장 점검 완료 — 오탈자와 문맥이 깔끔합니다!",
+          "emerald"
+        );
       });
     });
 
@@ -2650,6 +3542,8 @@ window.KGAB.studioView = (function () {
         baseText = getActiveUserDraftText().trim();
       } else if (target.type === "supplement") {
         baseText = (state.supplementAnswer || "").trim();
+      } else if (target.type === "spark") {
+        baseText = (state.sparkStoryDraft || "").trim();
       } else if (target.type === "para-insert") {
         var blk = findParaById(target.paraId);
         if (!blk) return;
@@ -2691,6 +3585,10 @@ window.KGAB.studioView = (function () {
           state.supplementAnswer = (baseText ? baseText + " " : "") + transcript;
           var sTa = document.getElementById("supplement-answer-input");
           if (sTa) sTa.value = state.supplementAnswer;
+        } else if (target.type === "spark") {
+          state.sparkStoryDraft = (baseText ? baseText + " " : "") + transcript;
+          var spTa = document.getElementById("spark-story-input");
+          if (spTa) spTa.value = state.sparkStoryDraft;
         } else if (target.type === "para-insert") {
           var targetBlk = findParaById(target.paraId);
           if (!targetBlk) return;
@@ -2737,9 +3635,11 @@ window.KGAB.studioView = (function () {
           ? "🎙️ 질문 " + (target.index + 1) + " 음성 답변을 시작했습니다. 편하게 말씀해 주세요!"
           : target.type === "supplement"
             ? "🎙️ 보충 질문 음성 답변을 시작했습니다!"
-            : target.type === "para-insert"
-              ? "🎙️ 선택한 문단의 커서 위치에 음성 이어 말하기를 시작했습니다!"
-              : "🎙️ 통합 본문 음성 구술을 시작했습니다. 참고 예시를 보며 편하게 말씀해 주세요!";
+            : target.type === "spark"
+              ? "🎙️ 떠오른 다른 이야기 음성 기록을 시작했습니다! 편하게 말씀해 주세요!"
+              : target.type === "para-insert"
+                ? "🎙️ 선택한 문단의 커서 위치에 음성 이어 말하기를 시작했습니다!"
+                : "🎙️ 통합 본문 음성 구술을 시작했습니다. 참고 예시를 보며 편하게 말씀해 주세요!";
       window.KGAB.app.toast(msg, "emerald");
     } catch (err) {
       state.isRecording = false;

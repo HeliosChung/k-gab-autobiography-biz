@@ -13,6 +13,13 @@ window.KGAB.redPenEngine = (function () {
     { pattern: /못햇/g, replace: "못했", desc: "STT 오인식 보정(못햇→못했)" },
     { pattern: /갓어요/g, replace: "갔어요", desc: "STT 오인식 보정(갓어요→갔어요)" },
     { pattern: /봣어요/g, replace: "봤어요", desc: "STT 오인식 보정(봣어요→봤어요)" },
+    { pattern: /좋앗/g, replace: "좋았", desc: "맞춤법 보정(좋앗→좋았)" },
+    { pattern: /많앗/g, replace: "많았", desc: "맞춤법 보정(많앗→많았)" },
+    { pattern: /남앗/g, replace: "남았", desc: "맞춤법 보정(남앗→남았)" },
+    { pattern: /살앗/g, replace: "살았", desc: "맞춤법 보정(살앗→살았)" },
+    { pattern: /울엇/g, replace: "울었", desc: "맞춤법 보정(울엇→울었)" },
+    { pattern: /웃엇/g, replace: "웃었", desc: "맞춤법 보정(웃엇→웃었)" },
+    { pattern: /먹엇/g, replace: "먹었", desc: "맞춤법 보정(먹엇→먹었)" },
     { pattern: /잇었어요/g, replace: "있었어요", desc: "STT 오인식 보정(잇었어요→있었어요)" },
     { pattern: /잇어요/g, replace: "있어요", desc: "STT 오인식 보정(잇어요→있어요)" },
     { pattern: /업었어요/g, replace: "없었어요", desc: "STT 오인식 보정(업었어요→없었어요)" },
@@ -313,6 +320,8 @@ window.KGAB.redPenEngine = (function () {
         blocks.push({
           id: "rp-para-" + Date.now() + "-" + uid,
           sourceLabel: label,
+          sourceKey: entry.sourceKey || ("entry-" + uid),
+          sourceBadgeType: entry.sourceBadgeType || (label.indexOf("추가") !== -1 ? "extra" : (label.indexOf("질문") !== -1 ? "question" : "manual")),
           rawBeforeClean: chunk,
           originalText: cleanRes.cleaned || chunk,
           suggestedText: polished.text || cleanRes.cleaned || chunk,
@@ -584,6 +593,8 @@ window.KGAB.redPenEngine = (function () {
     return {
       id: "rp-para-" + Date.now() + "-" + idSuffix + "-" + Math.floor(Math.random() * 1000),
       sourceLabel: label,
+      sourceKey: "gen-" + (slotType || idSuffix),
+      sourceBadgeType: "generated",
       slotType: slotType || "generated",
       rawBeforeClean: text,
       originalText: text,
@@ -997,6 +1008,251 @@ window.KGAB.redPenEngine = (function () {
     ].join("\n");
   }
 
+  /* Classify any user question or spontaneous story into the best-fit K-GAB chapter (1~10주차) */
+  function classifyTextToWeek(text, curriculumList, fallbackWeek) {
+    var list = Array.isArray(curriculumList) && curriculumList.length > 0
+      ? curriculumList
+      : (window.KGAB && Array.isArray(window.KGAB.curriculumData) ? window.KGAB.curriculumData : []);
+    var raw = String(text || "").trim();
+    var normalized = raw.toLowerCase();
+
+    var best = null;
+    var scores = [];
+
+    list.forEach(function (w) {
+      var score = 0;
+      var matched = [];
+
+      /* 1. Direct explicit week mention e.g. "3주차" */
+      if (normalized.indexOf(w.week + "주차") !== -1 || normalized.indexOf(w.week + "장") !== -1) {
+        score += 12;
+        matched.push(w.week + "주차 지정");
+      }
+
+      /* 2. Weighted themeKeywords matching (longest-first to avoid substring double counting) */
+      var kws = (Array.isArray(w.themeKeywords) ? w.themeKeywords.slice() : []).sort(function (a, b) {
+        return String(b || "").length - String(a || "").length;
+      });
+      kws.forEach(function (kw) {
+        if (!kw) return;
+        var lowKw = kw.toLowerCase();
+        var coveredByLonger = matched.some(function (m) { return m.toLowerCase().indexOf(lowKw) !== -1; });
+        if (coveredByLonger) return;
+        if (normalized.indexOf(lowKw) !== -1) {
+          score += kw.length >= 4 ? 7 : (kw.length >= 3 ? 5 : 3.5);
+          matched.push(kw);
+        }
+      });
+
+      /* 3. Secondary match against title / subtitle / goal tokens */
+      var metaText = [w.title || "", w.subtitle || "", w.goal || ""].join(" ");
+      var metaTokens = metaText.replace(/[^가-힣0-9a-zA-Z\s]/g, " ").split(/\s+/).filter(function (t) {
+        return t.length >= 2 && ["시간", "나의", "삶의", "이야기", "기록", "에세이", "있는", "통해", "가장", "무엇", "지금", "오늘"].indexOf(t) === -1;
+      });
+      metaTokens.forEach(function (tok) {
+        if (normalized.indexOf(tok.toLowerCase()) !== -1) {
+          score += 2;
+          if (matched.indexOf(tok) === -1) matched.push(tok);
+        }
+      });
+
+      var entry = {
+        week: w.week,
+        weekObj: w,
+        score: score,
+        matchedKeywords: matched.slice(0, 5)
+      };
+      scores.push(entry);
+      if (!best || entry.score > best.score) {
+        best = entry;
+      }
+    });
+
+    /* Fallback if zero keyword hits: route gently based on broad life-stage cues or current/default week */
+    if (!best || best.score <= 0) {
+      var fbNum = fallbackWeek || 1;
+      if (/(어릴|유년|국민학교|초등학교|고향|시골)/.test(raw)) fbNum = 2;
+      else if (/(일하|벌어|가게|장사|직장|돈)/.test(raw)) fbNum = 3;
+      else if (/(아프|병원|몸|건강|허리|무릎)/.test(raw)) fbNum = 5;
+      else if (/(청춘|스무|친구|여행|취미|연애|노래)/.test(raw)) fbNum = 6;
+      else if (/(힘들|울었|떠나|이별|고비|눈물)/.test(raw)) fbNum = 7;
+      else if (/(철학|원칙|다짐|양심|신념)/.test(raw)) fbNum = 8;
+      else if (/(앞으로|손주|미래|소망|하고 싶)/.test(raw)) fbNum = 9;
+
+      var fbObj = list.find(function (w) { return w.week === fbNum; }) || list[0];
+      return {
+        week: fbObj ? fbObj.week : 1,
+        weekObj: fbObj,
+        score: 1,
+        confidence: "보통 (맥락 추정)",
+        matchedKeywords: [],
+        reason: fbObj
+          ? "이야기의 생애 시기와 정서를 바탕으로 " + fbObj.week + "주차 ‘" + fbObj.title.split(":")[0].trim() + "’ 주제를 추천했습니다."
+          : "기본 주차로 연결했습니다.",
+        scores: scores
+      };
+    }
+
+    var confidence = best.score >= 8 ? "높음 (핵심 주제 일치)" : (best.score >= 4 ? "양호 (연관 키워드 일치)" : "보통 (부분 일치)");
+    var kwSummary = best.matchedKeywords.length > 0 ? "‘" + best.matchedKeywords.slice(0, 3).join("·") + "’" : "핵심 맥락";
+    return {
+      week: best.week,
+      weekObj: best.weekObj,
+      score: best.score,
+      confidence: confidence,
+      matchedKeywords: best.matchedKeywords,
+      reason: kwSummary + " 키워드가 " + best.week + "주차 ‘" + best.weekObj.title + "’ 테마와 가장 잘 맞습니다.",
+      scores: scores
+    };
+  }
+
+  /* Feature 3: Evaluate a user-proposed question, polish into an open GAB storytelling prompt, and route to best week */
+  function evaluateAndRouteCustomQuestion(rawQuestion, curriculumList, currentWeek) {
+    var original = String(rawQuestion || "").trim();
+    var cleaned = preprocessDictation(original).cleaned || original;
+    var core = cleaned.replace(/[.?!]+$/, "").trim();
+    var improvements = [];
+    var refined = core;
+
+    /* Detect closed yes/no patterns or bare topics and transform into open-ended sensory/narrative question */
+    var isClosedYesNo = /(있나요|있었나요|했나요|였나요|좋았나요|힘들었나요|기억나나요|기억하시나요|맞나요|인가요)$/.test(core);
+    var hasOpenCue = /(어땠나요|무엇인가요|무엇이었나요|어떤|언제|누구|들려주세요|말해 주세요)/.test(core);
+    var hasSensoryOrEmotion = /(냄새|소리|촉감|장면|풍경|기분|마음|표정|온기|목소리|느낌)/.test(core);
+
+    if (!original) {
+      return null;
+    }
+
+    if (!hasOpenCue && !/\?$/.test(original)) {
+      /* User wrote a topic phrase like "첫 월급 받아서 부모님께 내복 사드린 이야기" */
+      refined = core
+        .replace(/(에 대한 이야기|이야기|기억|추억|경험)$/, "")
+        .trim();
+      var endsWithModifier = /[가-힣]$/.test(refined) && (function () {
+        var c = refined.charCodeAt(refined.length - 1) - 0xAC00;
+        var jong = c >= 0 && c <= 11171 ? (c % 28) : 0;
+        return jong === 4 || jong === 8 || /던$|는$/.test(refined);
+      })();
+      refined = endsWithModifier
+        ? (refined + " 기억 중, 그때의 생생한 장면과 마음속 기분이 가장 또렷하게 떠오르는 순간은 언제였나요?")
+        : (refined + "에 얽힌 기억 중, 그때의 생생한 장면과 마음속 기분이 가장 또렷하게 떠오르는 순간은 언제였나요?");
+      improvements.push("주제형 문장을 사건·감각·감정을 자연스럽게 여는 열린 구술 질문으로 전환");
+    } else if (isClosedYesNo && !hasOpenCue) {
+      refined = core
+        .replace(/기억(나|하시)나요$/, "기억 중 지금도 눈앞에 선한 한 장면은 무엇인가요")
+        .replace(/있(었)?나요$/, "있었다면, 그때의 장면과 마음속 느낌을 구체적으로 들려주시겠어요")
+        .replace(/했나요$/, "했을 때 가장 잊히지 않는 순간과 감정은 어땠나요")
+        .replace(/(좋았|힘들었)나요$/, "$1던 그 순간에 곁에 있던 소리·공기와 속마음은 어땠나요");
+      if (refined === core) {
+        refined = core + " — 그 순간의 생생한 장면과 마음속 감정은 어땠나요?";
+      } else {
+        refined += "?";
+      }
+      improvements.push("단답형(예/아니오) 질문을 이야기가 길게 풀리는 열린 질문으로 보완");
+    } else if (!hasSensoryOrEmotion) {
+      refined = core + " 그때의 풍경이나 소리, 마음속 느낌까지 함께 떠올려 본다면 어땠나요?";
+      improvements.push("오감(장면·소리·냄새)과 정서 회고를 유도하는 구술 코칭 문구 보강");
+    } else {
+      refined = core + (/[?]$/.test(core) ? "" : "?");
+      improvements.push("열린 구술 질문 기준 충족 — 맞춤법·문장 호흡을 정갈하게 다듬음");
+    }
+
+    if (refined && !/[?]$/.test(refined)) {
+      refined += "?";
+    }
+
+    var routing = classifyTextToWeek(original + " " + refined, curriculumList, currentWeek || 1);
+
+    return {
+      originalQuestion: original,
+      refinedQuestion: refined,
+      improvements: improvements,
+      recommendedWeek: routing.week,
+      weekObj: routing.weekObj,
+      matchedKeywords: routing.matchedKeywords,
+      reason: routing.reason,
+      confidence: routing.confidence
+    };
+  }
+
+  /* Feature 4: Classify a spontaneous free story to the best chapter & build a ready-to-edit Red Pen paragraph block */
+  function classifyFreeStoryToChapter(storyText, curriculumList, currentWeek) {
+    var raw = String(storyText || "").trim();
+    if (!raw) return null;
+
+    var routing = classifyTextToWeek(raw, curriculumList, currentWeek || 1);
+    var cleanRes = preprocessDictation(raw);
+    var polished = polishTextBlock(raw, "memoir");
+    var now = Date.now();
+    var storyId = "extra-story-" + now + "-" + Math.floor(Math.random() * 1000);
+
+    var redPenBlock = {
+      id: "rp-para-" + now + "-extra",
+      sourceLabel: "추가 이야기",
+      sourceKey: storyId,
+      sourceBadgeType: "extra",
+      slotType: "extra-story",
+      rawBeforeClean: raw,
+      originalText: cleanRes.cleaned || raw,
+      suggestedText: polished.text || cleanRes.cleaned || raw,
+      currentText: cleanRes.cleaned || raw,
+      lastProofreadText: cleanRes.cleaned || raw,
+      needsProofread: cleanRes.stats.totalChanges > 0,
+      cleaningStats: cleanRes.stats,
+      cleaningLogs: cleanRes.logs,
+      diffReasons: ["번뜩이는 추가 이야기 자동 분류·등록 (" + routing.week + "주차)"].concat(polished.changes),
+      styleMode: "memoir",
+      status: "pending",
+      userEdited: false,
+      suggestionEdited: false,
+      savedAt: now,
+      editLogs: []
+    };
+
+    return {
+      storyId: storyId,
+      targetWeek: routing.week,
+      weekObj: routing.weekObj,
+      matchedKeywords: routing.matchedKeywords,
+      reason: routing.reason,
+      confidence: routing.confidence,
+      cleanedText: cleanRes.cleaned || raw,
+      cleanStats: cleanRes.stats,
+      redPenBlock: redPenBlock
+    };
+  }
+
+  /* Feature 5: Immediate Red Pen re-check when a user adds/edits sentences directly in Step 4 */
+  function recheckParagraphRedPen(block) {
+    var current = String((block && block.currentText) || "").trim();
+    if (!current) {
+      return {
+        originalText: "",
+        suggestedText: "",
+        diffReasons: ["문단 내용이 비어 있습니다."],
+        cleaningStats: { fillersRemoved: 0, repeatsCollapsed: 0, typosFixed: 0, totalChanges: 0 },
+        cleaningLogs: [],
+        hasChanges: false
+      };
+    }
+
+    var cleanRes = preprocessDictation(current);
+    var style = (block && block.styleMode) || "memoir";
+    var polished = polishTextBlock(current, style);
+    var baseOriginal = cleanRes.cleaned || current;
+    var suggested = polished.text || baseOriginal;
+    var hasChanges = suggested !== current || cleanRes.stats.totalChanges > 0;
+
+    return {
+      originalText: baseOriginal,
+      suggestedText: suggested,
+      diffReasons: ["추가 문장 즉시 Red Pen 재점검 완료"].concat(polished.changes),
+      cleaningStats: cleanRes.stats,
+      cleaningLogs: cleanRes.logs,
+      hasChanges: hasChanges
+    };
+  }
+
   return {
     preprocessDictation: preprocessDictation,
     polishTextBlock: polishTextBlock,
@@ -1012,6 +1268,10 @@ window.KGAB.redPenEngine = (function () {
     buildInlineDiffHtml: buildInlineDiffHtml,
     buildSuggestionHighlightHtml: buildSuggestionHighlightHtml,
     buildRedPenPrompt: buildRedPenPrompt,
+    classifyTextToWeek: classifyTextToWeek,
+    evaluateAndRouteCustomQuestion: evaluateAndRouteCustomQuestion,
+    classifyFreeStoryToChapter: classifyFreeStoryToChapter,
+    recheckParagraphRedPen: recheckParagraphRedPen,
     splitSentences: splitSentences,
     splitParagraphs: splitParagraphs
   };
