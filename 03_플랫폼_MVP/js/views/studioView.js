@@ -12,6 +12,7 @@ window.KGAB = window.KGAB || {};
 window.KGAB.studioView = (function () {
   var STORAGE_KEY = "KGAB_STUDIO_AUTOSAVE_V2";
   var GEMINI_KEY_STORAGE = "KGAB_GEMINI_API_KEY";
+  var DEFAULT_AUTHOR_FALLBACK = "홍길동";
   var mountedContainer = null;
 
   function getWeekObjByNum(weekNum) {
@@ -105,7 +106,7 @@ window.KGAB.studioView = (function () {
     cursorByPara: {},
     undoStack: [],
     editHistory: [],
-    authorName: "김영숙",
+    authorName: "",
     lastSavedAt: null,
     finalSavedAt: null,
     energyDiagnosis: {
@@ -157,6 +158,11 @@ window.KGAB.studioView = (function () {
         else window.localStorage.removeItem(GEMINI_KEY_STORAGE);
       }
     } catch (e) {}
+  }
+
+  function getEffectiveAuthorName() {
+    var trimmed = String(state.authorName || "").trim();
+    return trimmed || DEFAULT_AUTHOR_FALLBACK;
   }
 
   function getEffectiveTitle(weekObj) {
@@ -274,7 +280,9 @@ window.KGAB.studioView = (function () {
 
   function loadWeekState(weekNum) {
     var store = readAllStorage();
-    if (store.authorName) state.authorName = store.authorName;
+    if (store.authorName !== undefined) {
+      state.authorName = store.authorName === "\uAE40\uC601\uC219" ? "" : String(store.authorName || "");
+    }
     var rec = readWeekRecord(weekNum);
     state.qa = rec.qa;
     state.extraStories = rec.extraStories;
@@ -1723,7 +1731,7 @@ window.KGAB.studioView = (function () {
       '          <div class="studio-action-bar">' +
       '            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">' +
       '              <label for="studio-author-name" style="font-size:0.86rem; font-weight:700; color:var(--navy-800);">저자명(가명 가능):</label>' +
-      '              <input id="studio-author-name" class="form-control" style="padding:8px 12px; width:136px;" value="' + escapeHtml(state.authorName) + '">' +
+      '              <input id="studio-author-name" class="form-control" style="padding:8px 12px; width:150px;" value="' + escapeHtml(state.authorName) + '" placeholder="예: 홍길동">' +
       '              <button type="button" class="btn btn-ghost btn-sm" id="view-prompt-btn">📄 프롬프트 기준</button>' +
       '            </div>' +
       '            <div style="display:flex; gap:8px; flex-wrap:wrap;">' +
@@ -1796,7 +1804,7 @@ window.KGAB.studioView = (function () {
               '  </div>' +
 
               '  <div class="manuscript-meta-strip">' +
-              '    <span>' + weekObj.week + '주차 · ' + escapeHtml(weekObj.title) + ' · 저자: <strong>' + escapeHtml(state.authorName) + '</strong></span>' +
+              '    <span>' + weekObj.week + '주차 · ' + escapeHtml(weekObj.title) + ' · 저자: <strong>' + escapeHtml(getEffectiveAuthorName()) + '</strong></span>' +
               '    <span>공백 포함 <strong id="manuscript-char-count">' + chars.toLocaleString() + '자</strong> ' +
               (isOptimalRange ? '<span class="badge badge-emerald" style="margin-left:4px;">✓ 표준 분량 충족 (1,200~1,500자)</span>' : '<span class="badge badge-gold" style="margin-left:4px;">표준 범위 1,200~1,500자 권장</span>') +
               '    </span>' +
@@ -1903,6 +1911,10 @@ window.KGAB.studioView = (function () {
     if (entries.length === 0) {
       window.KGAB.app.toast("먼저 질문을 체크해 답하시거나 본문에 내 이야기를 입력해 주세요. (참고 예시는 본문에 자동 삽입되지 않습니다.)", "red");
       return;
+    }
+    if (!String(state.authorName || "").trim()) {
+      state.authorName = DEFAULT_AUTHOR_FALLBACK;
+      persistState();
     }
 
     var weekObj = getWeekObj();
@@ -2228,7 +2240,7 @@ window.KGAB.studioView = (function () {
       "K-GAB 한국형 지시적 자서전 최종 원고",
       "============================================================",
       "제목: " + title,
-      "저자: " + state.authorName,
+      "저자: " + getEffectiveAuthorName(),
       "주차: 제" + weekObj.week + "주 · " + weekObj.title,
       "분량: 공백 포함 " + totalChars.toLocaleString() + "자 (" + finalParagraphs.length + "문단)",
       "저장일시: " + new Date().toLocaleString("ko-KR"),
@@ -2245,7 +2257,7 @@ window.KGAB.studioView = (function () {
       var a = document.createElement("a");
       a.href = url;
       var safeName = title.replace(/[\\/:*?"<>|]/g, "").slice(0, 30) || ("K-GAB_" + weekObj.week + "주차");
-      a.download = safeName + "_" + state.authorName + ".txt";
+      a.download = safeName + "_" + getEffectiveAuthorName() + ".txt";
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -3165,7 +3177,7 @@ window.KGAB.studioView = (function () {
     var authorInput = document.getElementById("studio-author-name");
     if (authorInput) {
       authorInput.addEventListener("input", function () {
-        state.authorName = authorInput.value.trim() || "저자";
+        state.authorName = authorInput.value.trim();
         persistState();
       });
     }
@@ -4212,7 +4224,7 @@ window.KGAB.studioView = (function () {
       '      <p style="font-size:0.9rem; color:rgba(255,255,255,0.85);">제' + weekObj.week + '장 · ' + escapeHtml(weekObj.title) + '</p>' +
       '    </div>' +
       '    <div>' +
-      '      <div style="font-family:var(--font-serif); font-size:1.1rem; font-weight:700;">' + escapeHtml(state.authorName) + ' 지음</div>' +
+      '      <div style="font-family:var(--font-serif); font-size:1.1rem; font-weight:700;">' + escapeHtml(getEffectiveAuthorName()) + ' 지음</div>' +
       '      <div style="font-size:0.78rem; color:rgba(255,255,255,0.7); margin-top:4px;">시리즈 01 『누구나 쉽게 쓰는 AI 자서전 수업』 · 도서출판 리부트북스</div>' +
       '      <div style="font-size:0.74rem; color:#9FE2C6; margin-top:6px;">✓ 저자 원문 100% 반영 (' + totalChars.toLocaleString() + '자 · ' + finalParagraphs.length + '문단)</div>' +
       '    </div>' +
