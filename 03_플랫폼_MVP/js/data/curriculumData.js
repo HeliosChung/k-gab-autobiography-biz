@@ -1,4 +1,4 @@
-/* K-GAB 10-Week Master Curriculum, Senior STT Samples & Intelligent Scribe Normalization Engine */
+/* K-GAB 10-Week Master Curriculum, Senior STT Samples & Intelligent Transcription Assistant Engine */
 window.KGAB = window.KGAB || {};
 
 window.KGAB.curriculumData = [
@@ -433,7 +433,7 @@ window.KGAB.curriculumData = [
     goal: "10편의 원고를 한 권의 실물 종이책(POD)과 ePub3로 완성하며 자아통합의 환희를 누립니다.",
     questions: [
       "10주 만에 내 이름이 찍힌 책 표지를 두 손으로 만졌을 때 가장 먼저 떠오른 생각은 무엇인가요?",
-      "함께 울고 웃어 준 도반(동기)들과 내 이야기를 받아 적어 준 AI 지능형 서기에게 전할 마지막 인사는?",
+      "함께 울고 웃어 준 도반(동기)들과 내 이야기를 받아 적어 준 AI 지능형 필사 비서에게 전할 마지막 인사는?",
       "이 한 권의 책을 덮으며 내 삶 전체에 붙이고 싶은 단 하나의 제목은 무엇인가요?",
       "10주 전 첫날 망설이던 나와 오늘 저자가 된 나를 나란히 세워 본다면, 가장 크게 달라진 점은 무엇인가요?",
       "출판기념회 자리에서 가장 먼저 이 책을 안겨 주고 싶은 사람과, 표지 안쪽에 적어 줄 한 문장은 무엇인가요?"
@@ -444,7 +444,7 @@ window.KGAB.curriculumData = [
       "리부터스 클럽 동문들과 앞으로 이어 가고 싶은 낭독 모임이나 두 번째 책의 구상이 있나요?",
       "이 책을 우연히 펼치게 될 미래의 독자들에게 저자로서 남기고 싶은 마지막 에필로그 인사는 무엇인가요?"
     ],
-    themeKeywords: ["완성", "자서전", "책", "출판", "출간", "표지", "에필로그", "목차", "출판기념회", "도반", "동기", "리부터스", "저자", "작가", "지능형 서기", "스마트폰", "10주", "도서관", "POD", "낭독", "마침표"],
+    themeKeywords: ["완성", "자서전", "책", "출판", "출간", "표지", "에필로그", "목차", "출판기념회", "도반", "동기", "리부터스", "저자", "작가", "지능형 필사 비서", "스마트폰", "10주", "도서관", "POD", "낭독", "마침표"],
     script: "“작가님, 정말 해내셨습니다! 열 주 전 ‘내가 무슨 책을 쓰냐’고 손사래 치시던 분이 오늘 당당한 저자가 되셨습니다. 모두 일어나 서로에게 기립 박수로 축하해 드리겠습니다!”",
     minefield: "POD 실물 인쇄 발주 전 ‘부록 B-3 최종 공개 범위 자가 확인표’와 가명화 최종 확인을 반드시 징구하십시오.",
     outputSpec: "에필로그 + 목차 + 저자 프로필 · POD 소량 인쇄 발주 프로토콜",
@@ -452,7 +452,7 @@ window.KGAB.curriculumData = [
     dbTags: {
       activity: "10주 K-GAB 자서전 완주·출판기념회 및 동문 커뮤니티 진입",
       cognition: "디지털 효능감 획득 및 생애 서사 통합 완성",
-      behavior: "1인 1권 실물 출간·공개 범위 자가 확인 및 동문 활동 연계",
+      behavior: "1인 한 권 실물 출간·공개 범위 자가 확인 및 동문 활동 연계",
       psychology: "자아통합(Ego Integrity)·성취 전율·지속적 효능감"
     },
     essayTitle: "마침내 한 권의 도서관이 된 나의 평범한 생애",
@@ -466,7 +466,7 @@ window.KGAB.curriculumData = [
       return [
         "열 주 전, 낯선 교실 문을 열던 첫날의 떨림이 아직도 생생하다. 평생 남의 책만 읽거나 그마저도 바쁜 살림에 덮어 두고 살았던 내가, 과연 내 이름으로 된 책 한 권을 세상에 내놓을 수 있을까 반신반의했다. 하지만 매주 정해진 시간에 모여 서로의 이야기에 귀 기울이고 목소리를 기록하는 사이, 불가능해 보이던 기적이 현실이 되었다.",
         "“" + snippet + "” 기계가 대신 써 준 매끈한 문장이 아니라, 내 목소리와 내 빨간 펜의 숨결이 담긴 문장들이 차곡차곡 쌓여 마침내 한 권의 책으로 태어났다. 평범하기만 했던 나의 세월이 열 편의 이야기로 엮여 한 권의 책이 되자, 비로소 내 삶 전체가 고맙고 눈부셨다.",
-        "이 열 편의 기록을 완결하며 나는 깨달았다. 위대한 삶이란 뉴스에 나오는 특별한 사람의 이야기가 아니라, 주어진 하루를 포기하지 않고 사랑하며 버텨 낸 모든 보통 사람들의 역사라는 것을. 내 기억을 정중히 받아 적어 준 지능형 서기와, 3불 원칙 속에서 내 이야기를 따뜻하게 품어 준 동기들이 있었기에 가능한 여정이었다.",
+        "이 열 편의 기록을 완결하며 나는 깨달았다. 위대한 삶이란 뉴스에 나오는 특별한 사람의 이야기가 아니라, 주어진 하루를 포기하지 않고 사랑하며 버텨 낸 모든 보통 사람들의 역사라는 것을. 내 기억을 정중히 받아 적어 준 지능형 필사 비서와, 3불 원칙 속에서 내 이야기를 따뜻하게 품어 준 동기들이 있었기에 가능한 여정이었다.",
         "늦은 나이에 새로운 기술을 배우고 나만의 책을 완성해 낸 이 경험은, 내 남은 생애의 든든한 자신감이 되어 주었다. 노인 한 사람의 삶이 거대한 도서관 하나와 같다는 말처럼, 오늘 나는 내 삶의 서가에 첫 번째 책을 정성껏 꽂아 넣는다.",
         "이제 마지막 책장을 덮지만, 나의 이야기는 여기서 끝나지 않는다. 리부터스 클럽의 벗들과 함께 서로의 삶을 낭독하고 다음 세대에게 지혜를 건네며, 나는 오늘 또 한 번 힘차게 도약하는 새로운 계절을 맞이한다."
       ];
@@ -477,7 +477,7 @@ window.KGAB.curriculumData = [
 /* Standard Manuscript Length Spec: 1,200~1,500 characters including spaces (Flexible Range) */
 window.KGAB.ESSAY_RANGE = { min: 1200, max: 1500 };
 
-/* Helper: Dynamic Intelligent Scribe Normalization (Strictly Preserves Only User Voice, Never Injects Sample) */
+/* Helper: Dynamic Intelligent Transcription Assistant Normalization (Strictly Preserves Only User Voice, Never Injects Sample) */
 window.KGAB.normalizeToEssay = function (weekObj, rawVoiceText) {
   var source = String(rawVoiceText || "").trim();
   if (!source) {

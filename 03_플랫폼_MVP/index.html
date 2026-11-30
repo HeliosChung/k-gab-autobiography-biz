@@ -2,9 +2,10 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>K-GAB | 한국형 지시적 자서전 AI 아카이빙 & 강사 양성 플랫폼 MVP</title>
-  <meta name="description" content="제임스 비렌(Birren)의 GAB 이론과 스마트폰 음성 구술(STT)·생성형 AI 지능형 서기를 결합한 K-GAB 인류생애사 아카이빙 및 전문 강사 양성 통합 플랫폼 MVP">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>K-GAB | 책과 웹이 하나로 작동하는 살아있는 AI 자서전 교과서</title>
+  <meta name="description" content="제임스 비렌(James E. Birren)의 GAB 이론과 시리즈 01·02·03 도서 3부작, 스마트폰 음성 구술(STT)·AI 지능형 필사 비서·빨간 펜 3단어 수술을 하나로 결합한 K-GAB 자서전 수업 및 강사 플랫폼">
+  <meta name="format-detection" content="telephone=no">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800;900&family=Noto+Serif+KR:wght@500;700;900&display=swap" rel="stylesheet">
@@ -16,26 +17,26 @@
   <!-- Sticky Top Navigation -->
   <header class="site-header">
     <div class="container header-inner">
-      <button class="brand-logo" id="brand-home-btn" aria-label="K-GAB 메인으로 이동">
+      <button type="button" class="brand-logo" id="brand-home-btn" aria-label="K-GAB 메인으로 이동">
         <div class="brand-mark">GAB</div>
         <div class="brand-text">
-          <strong>K-GAB 플랫폼 MVP</strong>
-          <span>시니어리부트팩토리 · K-GAB 인생회고인증원 · 리부터스 클럽</span>
+          <strong>K-GAB 플랫폼</strong>
+          <span>책과 웹이 하나로 작동하는 살아있는 교과서</span>
         </div>
       </button>
 
       <nav class="main-nav" aria-label="주요 화면 전환">
-        <button class="nav-tab active" data-route="landing">🏛️ K-GAB 소개</button>
-        <button class="nav-tab" data-route="studio">🎙️ AI 자서전 체험관</button>
-        <button class="nav-tab" data-route="dashboard">⏱️ 강사 120분 대시보드</button>
+        <button type="button" class="nav-tab active" data-route="landing">🏛️ K-GAB 소개</button>
+        <button type="button" class="nav-tab" data-route="studio">🎙️ 수강생 체험관</button>
+        <button type="button" class="nav-tab" data-route="dashboard">⏱️ 강사 대시보드</button>
       </nav>
 
       <div class="header-actions">
         <span class="privacy-pill" title="AI 학습 데이터 비학습 설정 전수 점검 적용">
           <span class="privacy-dot"></span> AI 비학습(ZDR) 보호
         </span>
-        <button class="btn btn-ghost btn-sm" id="large-text-toggle" title="시니어 가독성 큰 글씨 전환">가+ 큰 글씨</button>
-        <button class="btn btn-gold btn-sm" id="header-apply-btn">1기 신청</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="large-text-toggle" title="시니어 가독성 큰 글씨 전환">가+ 큰 글씨</button>
+        <button type="button" class="btn btn-gold btn-sm" id="header-apply-btn">과정 문의</button>
       </div>
     </div>
   </header>
@@ -44,7 +45,7 @@
   <main class="app-main">
     <div id="view-landing" class="view-panel active" role="region" aria-label="메인 랜딩 페이지"></div>
     <div id="view-studio" class="view-panel" role="region" aria-label="수강생 AI 자서전 체험관"></div>
-    <div id="view-dashboard" class="view-panel" role="region" aria-label="강사 120분 관제 대시보드"></div>
+    <div id="view-dashboard" class="view-panel" role="region" aria-label="강사 120분 대시보드"></div>
   </main>
 
   <!-- Footer -->
@@ -54,29 +55,29 @@
         <div>
           <div class="footer-title">K-GAB (Korean Guided Autobiography)</div>
           <p style="font-size:0.86rem; line-height:1.7; margin:0;">
-            제임스 비렌(James E. Birren)의 GAB 이론과 스마트폰 음성 구술(STT)·생성형 AI ‘지능형 서기(Intelligent Scribe)’를 결합해, 평범한 개인의 생애를 역사적·심리적 자산으로 아카이빙하고 전문 강사를 양성하는 플랫폼입니다.
+            제임스 비렌(James E. Birren)의 GAB 이론에 출판 3부작(시리즈 01·02·03)과 스마트폰 음성 구술(STT), AI ‘지능형 필사 비서’, ‘빨간 펜 3단어 수술’을 결합해 평범한 개인의 생애를 품격 있는 한 권의 기록으로 완성하는 살아있는 교과서 플랫폼입니다.
           </p>
-        </div>
-        <div>
-          <div class="footer-title">트라이앵글 사업 주체</div>
-          <ul class="footer-list">
-            <li>• 시니어리부트팩토리 (이비씨에듀 · 도서출판 리부트북스 신고 예정)</li>
-            <li>• K-GAB 인생회고인증원 (설립 추진 중 · 학술·커리큘럼 연구)</li>
-            <li>• 리부터스 클럽 (Rebooters Club · 사후 자조 동문회)</li>
-          </ul>
         </div>
         <div>
           <div class="footer-title">출판 3부작 체계 (시리즈 01·02·03)</div>
           <ul class="footer-list">
-            <li>• 시리즈 01 [수강생용 교재] 『누구나 쉽게 쓰는 AI 자서전 수업』</li>
+            <li>• 시리즈 01 [수강생·독학용 10주 교재] 『누구나 쉽게 쓰는 AI 자서전 수업』</li>
             <li>• 시리즈 02 [강사용 이론·부록] 『누구나 쉽게 쓰는 AI 자서전 수업 — 강사용』</li>
             <li>• 시리즈 03 [강사용 10주 교안] 『누구나 쉽게 쓰는 AI 자서전 수업 — 강사용 10주 교안』</li>
           </ul>
         </div>
+        <div>
+          <div class="footer-title">운영 및 커뮤니티</div>
+          <ul class="footer-list">
+            <li>• 시니어리부트팩토리 (이비씨에듀 · 도서출판 리부트북스)</li>
+            <li>• 리부터스 클럽 (Rebooters Club · 수료생·강사 자조 동문 커뮤니티)</li>
+            <li>• 부록 E-3 7대 영역 21점 수료 평가표 · AI 비학습(ZDR) 전수 점검</li>
+          </ul>
+        </div>
       </div>
       <div class="footer-bottom">
-        <span>© 2026 K-GAB Project (시니어리부트팩토리 · K-GAB 인생회고인증원 설립 추진 중). All rights reserved.</span>
-        <span>표준 규격 준수: 120분 표준 시간표 · 1분 원석 낭독 · 당일 소재 보태기 · AI 비학습 전수 점검 · 7대 영역 21점 수료 평가표</span>
+        <span>© 2026 K-GAB Project (시니어리부트팩토리). All rights reserved.</span>
+        <span>표준 규격 준수: 3분 에너지 좌표 진단 · 지능형 필사 비서 · 빨간 펜 3단어 수술 · 120분 표준 시간표 · AI 비학습 전수 점검</span>
       </div>
     </div>
   </footer>
@@ -86,7 +87,7 @@
     <div class="modal-box" id="global-modal-box">
       <div class="modal-header">
         <h3 id="global-modal-title" style="margin:0; font-size:1.22rem;"></h3>
-        <button class="modal-close" id="global-modal-close" aria-label="닫기">×</button>
+        <button type="button" class="modal-close" id="global-modal-close" aria-label="닫기">×</button>
       </div>
       <div id="global-modal-body"></div>
     </div>

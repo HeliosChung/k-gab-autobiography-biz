@@ -842,12 +842,12 @@ window.KGAB.redPenEngine = (function () {
     }
 
     var prompt = [
-      "당신은 K-GAB 한국형 지시적 자서전 ‘지능형 서기(Intelligent Scribe)’입니다.",
+      "당신은 K-GAB 한국형 지시적 자서전 ‘지능형 필사 비서’입니다.",
       "아래 화자의 실제 구술 원문만을 바탕으로 공백 포함 1,250~1,450자 분량의 자서전 수필을 기승전결 4~5개 문단으로 확장해 주세요.",
       "[절대 원칙]",
       "1. 화자가 말하지 않은 새로운 사건·인물·연도·지명을 절대 지어내지 말 것(사실 왜곡 금지).",
       "2. 화자의 실제 경험과 감각·감정을 중심에 두고, 도입·장면 여운·현재의 의미·마무리로 자연스럽게 호흡을 확장할 것.",
-      "3. 간투사(어~, 음~), 반복어, 오탈자를 깨끗이 정돈하고 담백한 1인칭 ‘나’의 문체로 쓸 것.",
+      "3. 빨간 펜 3단어 수술 기준(상투적 미화·기계적 번역투·허구의 수식 배제)을 지키고 담백한 1인칭 ‘나’의 문체로 쓸 것.",
       "4. 제목이나 마크다운 기호 없이 문단 본문만 빈 줄로 구분해 출력할 것.",
       "주제: " + (weekObj ? weekObj.week + "주차 " + weekObj.title : "생애 회고"),
       "",
@@ -986,21 +986,21 @@ window.KGAB.redPenEngine = (function () {
     return baseBlocks;
   }
 
-  /* Build K-GAB Red Pen AI Prompt reflecting 1st-pass cleaning + paragraph editing rules */
+  /* Build K-GAB Red Pen AI Prompt reflecting 1st-pass cleaning + 3-word surgery rules */
   function buildRedPenPrompt(weekObj, userText) {
     return [
       "[역할 정의]",
-      "당신은 화자의 구술을 존중하여 받아 적고 문단 단위로 정돈하는 K-GAB ‘지능형 서기(Intelligent Scribe)’입니다.",
+      "당신은 화자의 구술을 존중하여 받아 적고 문단 단위로 정돈하는 K-GAB ‘지능형 필사 비서’입니다.",
       "",
       "[1차 구술 자동 정제 원칙]",
       "1. 간투사(어벽) 제거: '어~', '음~', '그~', '저기~', '뭐랄까' 등 의미 없는 습관어를 제거한다.",
       "2. 반복어 통합: 생각 과정에서 연속 반복된 단어·어절(예: '학교에 학교에 갔는데')을 자연스럽게 1회로 통합한다.",
       "3. 문맥 기반 오탈자·띄어쓰기 보정: 음성 인식(STT) 오인식 단어와 맞춤법을 문맥에 맞게 교정한다.",
       "",
-      "[문단 단위 Red Pen 교정 원칙]",
-      "1. 화자가 말하지 않은 사건·인물·감정을 지어내지 않는다(환각 절대 금지).",
-      "2. 단어 하나씩 파편화하지 말고, 문단(또는 의미 단위 문장)별로 [원문]과 [교정 제안]을 나란히 제시한다.",
-      "3. 화자의 구수한 입말과 고유한 기억 표현은 최대한 살리되, 문장 호흡과 호응만 정갈하게 다듬는다.",
+      "[빨간 펜 3단어 수술 원칙 — 상투적 미화 · 기계적 번역투 · 허구의 수식 제거]",
+      "1. 상투적 미화 금지: '찬란한', '숭고한', '위대한 서사', '값진 교훈' 같은 과장된 미사여구를 걷어낸다.",
+      "2. 기계적 번역투 금지: '~에 있어', '~을 통해', '~되어졌다', '정체성·헌신적' 같은 번역·보고서 어투를 화자의 입말로 고친다.",
+      "3. 허구의 수식 금지: 화자가 말하지 않은 사건·인물·감정·과잉 형용사를 절대 지어내지 않는다(사실 왜곡 금지).",
       "4. 주차 주제: " + weekObj.week + "주차 " + weekObj.title + " (목표 분량: 공백 포함 1,200~1,500자 권장)",
       "",
       "[화자의 실제 구술 원문]",
@@ -1253,6 +1253,162 @@ window.KGAB.redPenEngine = (function () {
     };
   }
 
+  /* Feature 6: Red Pen 3-Word Surgery Engine (상투적 미화 · 기계적 번역투 · 허구의 수식 제거 & 화자 사실 보존 리포트) */
+  var SURGERY_RULES = [
+    /* 1. 상투적 미화 (Cliché / Artificial Glorification) */
+    { category: "상투적 미화", pattern: /찬란한\s*/g, replacement: "환했던 ", reason: "AI 특유의 과장된 미사여구를 담백한 생활어로 교체" },
+    { category: "상투적 미화", pattern: /숭고한\s*/g, replacement: "묵묵한 ", reason: "추상적 미화 표현을 실제 삶의 태도로 정돈" },
+    { category: "상투적 미화", pattern: /위대한\s+영웅\s+서사/g, replacement: "치열하게 살아 낸 내 이야기", reason: "거창한 영웅 수식을 소박한 1인칭 기록으로 복원" },
+    { category: "상투적 미화", pattern: /위대한\s+삶/g, replacement: "성실하게 살아온 하루하루", reason: "상투적 격찬 대신 구체적 삶의 무게로 치환" },
+    { category: "상투적 미화", pattern: /눈부신\s*/g, replacement: "선명한 ", reason: "관용적 미화 형용사를 구체적 기억 표현으로 교체" },
+    { category: "상투적 미화", pattern: /아름다운\s+유산/g, replacement: "마음에 남긴 기억", reason: "추상적 미화를 실제 기억의 언어로 정돈" },
+    { category: "상투적 미화", pattern: /깊은\s+울림을\s+준다/g, replacement: "마음에 오래 남는다", reason: "AI 상투구를 화자의 솔직한 정서로 치환" },
+    { category: "상투적 미화", pattern: /감회가\s+밀려왔다/g, replacement: "가슴이 먹먹해졌다", reason: "격식적 미화를 생생한 신체 감각으로 교체" },
+    { category: "상투적 미화", pattern: /귀한\s+유산으로/g, replacement: "내 안의 힘으로", reason: "판에 박힌 미화 표현을 담백하게 다듬음" },
+    { category: "상투적 미화", pattern: /값진\s+교훈을\s+얻었다/g, replacement: "그때 배운 마음이 아직 남아 있다", reason: "억지 교훈식 결말을 자연스러운 회고로 전환" },
+    { category: "상투적 미화", pattern: /소중한\s+자산이\s+되었다/g, replacement: "내 삶을 버티게 해 주었다", reason: "상투적 가치 표현을 생활 언어로 복원" },
+    { category: "상투적 미화", pattern: /깊이\s+새겨져\s+있다/g, replacement: "아직도 눈에 선하다", reason: "AI 단골 관용구를 구체적 시각 기억으로 교체" },
+
+    /* 2. 기계적 번역투 (Mechanical Translationese / Report Style) */
+    { category: "기계적 번역투", pattern: /([가-힣]+)에\s+있어(서)?\s*/g, replacement: "$1에서 ", reason: "번역투 조사 ‘~에 있어(서)’를 자연스러운 한국어로 교정" },
+    { category: "기계적 번역투", pattern: /([가-힣]+)(?:을|를)\s+통해(서)?\s*/g, replacement: "$1 덕분에 ", reason: "기계적 번역투 ‘~을 통해’를 구술 호흡에 맞게 교정" },
+    { category: "기계적 번역투", pattern: /하는\s+것이\s+가능하다/g, replacement: "할 수 있다", reason: "영어 번역투 ‘~하는 것이 가능하다’를 간결하게 교정" },
+    { category: "기계적 번역투", pattern: /되어졌다/g, replacement: "되었다", reason: "이중 피동 번역투 ‘되어졌다’를 바른 능동·피동으로 교정" },
+    { category: "기계적 번역투", pattern: /정체성을/g, replacement: "내 본래 모습을", reason: "딱딱한 학술·번역 어휘를 화자의 생활어로 치환" },
+    { category: "기계적 번역투", pattern: /헌신적인/g, replacement: "몸이 부서져라 애쓰신", reason: "보고서식 한자 형용사를 구체적 생활 묘사로 치환" },
+    { category: "기계적 번역투", pattern: /전문성을/g, replacement: "나만의 솜씨를", reason: "추상적 보고서 용어를 화자의 생생한 말로 치환" },
+    { category: "기계적 번역투", pattern: /주체적인/g, replacement: "내 마음이 시키는", reason: "논문투 관형어를 1인칭 회고 어투로 치환" },
+    { category: "기계적 번역투", pattern: /수행하며/g, replacement: "묵묵히 해내며", reason: "기계적 한자 동사 ‘수행하며’를 자연스러운 입말로 치환" },
+    { category: "기계적 번역투", pattern: /회상하며/g, replacement: "가만히 떠올려 보니", reason: "문어체 연결어를 따뜻한 구술 호흡으로 치환" },
+    { category: "기계적 번역투", pattern: /지향하며/g, replacement: "마음에 품고", reason: "보고서 어휘 ‘지향하며’를 일상어로 교정" },
+    { category: "기계적 번역투", pattern: /전승하고/g, replacement: "고이 물려주고", reason: "학술 어휘 ‘전승하고’를 가족의 언어로 치환" },
+    { category: "기계적 번역투", pattern: /윤리적\s*/g, replacement: "양심에 걸리는 ", reason: "번역투 한자 수식을 구체적 생활 감각으로 교정" },
+    { category: "기계적 번역투", pattern: /연대감이/g, replacement: "이웃의 따뜻한 정이", reason: "개념어를 한국적 정서 어휘로 복원" },
+
+    /* 3. 허구의 수식 (Fictional / Unspoken Over-Embellishment) */
+    { category: "허구의 수식", pattern: /말로\s+다\s+설명하기\s+어려운\s*/g, replacement: "", reason: "화자가 말하지 않은 관용적 과잉 수식 제거" },
+    { category: "허구의 수식", pattern: /형언할\s+수\s+없는\s*/g, replacement: "", reason: "구술에 없는 과장된 형용구 제거" },
+    { category: "허구의 수식", pattern: /더할\s+나위\s+없이\s*/g, replacement: "", reason: "AI가 임의로 붙인 과잉 강조 부사 제거" },
+    { category: "허구의 수식", pattern: /그야말로\s+/g, replacement: "", reason: "불필요한 강조 수식어를 덜어 원문 담백함 회복" },
+    { category: "허구의 수식", pattern: /실로\s+/g, replacement: "", reason: "구술에 어울리지 않는 문어체 과장 부사 제거" },
+    { category: "허구의 수식", pattern: /마치\s+한\s+편의\s+영화처럼\s*/g, replacement: "어제 일처럼 ", reason: "화자가 언급하지 않은 AI 상투 비유를 소박하게 정돈" },
+    { category: "허구의 수식", pattern: /수많은\s+세월의\s+풍파\s+속에서\s*/g, replacement: "지나온 세월 동안 ", reason: "임의 덧붙임 수식을 사실 중심으로 간소화" },
+    { category: "허구의 수식", pattern: /온몸의\s+세포가\s+깨어나는\s*/g, replacement: "마음이 환해지는 ", reason: "과장된 허구 묘사를 담백한 정서 표현으로 교체" },
+    { category: "허구의 수식", pattern: /거친\s+시대의\s+파도를\s+견뎌\s+낼/g, replacement: "어려운 날들을 버텨 낼", reason: "추상적 과장 은유를 실제 생활 언어로 치환" },
+    { category: "허구의 수식", pattern: /기억의\s+결을\s+따라\s*/g, replacement: "그날의 기억을 떠올리며 ", reason: "AI 특유의 감성 과잉 수식 걷어내기" },
+    { category: "허구의 수식", pattern: /조용히\s+되새겨\s+보게\s+된다/g, replacement: "다시 떠올리게 된다", reason: "인공적 마무리 수식을 화자의 직설적 어투로 정리" }
+  ];
+
+  function extractSensoryFactAnchors(text, weekObj) {
+    var src = String(text || "");
+    var anchors = [];
+    var patterns = [
+      /(?:\d{4}년|\d+년|\d+살|어릴 적|새벽|겨울|봄날|여름|가을|저녁|IMF|외환위기)/g,
+      /(?:어머니|아버지|부모님|할머니|할아버지|남편|아내|손주|아들|딸|이웃|친구|동료|아주머니)/g,
+      /(?:부엌|마당|대청마루|우물|골목|시장|공장|산동네|단칸방|기차역|바다|도마|무쇠 칼|월급봉투|빨간 내복|통닭|팥죽|된장찌개|아궁이|솔가지|무릎|손등|주름|검버섯|라일락|흑백사진)/g,
+      /(?:냄새|연기|온기|목소리|손바닥|굳은살|눈물|웃음|바람|햇살|소리|촉감|무게)/g
+    ];
+    patterns.forEach(function (re) {
+      var m = src.match(re);
+      if (m) {
+        m.forEach(function (tok) {
+          if (anchors.indexOf(tok) === -1) anchors.push(tok);
+        });
+      }
+    });
+    if (weekObj && Array.isArray(weekObj.themeKeywords)) {
+      weekObj.themeKeywords.forEach(function (kw) {
+        if (kw && src.indexOf(kw) !== -1 && anchors.indexOf(kw) === -1) {
+          anchors.push(kw);
+        }
+      });
+    }
+    return anchors.slice(0, 8);
+  }
+
+  function runThreeWordSurgery(block, weekObj) {
+    var beforeText = String((block && (block.currentText || block.suggestedText || block.originalText)) || "").trim();
+    if (!beforeText) {
+      return {
+        beforeText: "",
+        afterText: "",
+        operations: [],
+        counts: { "상투적 미화": 0, "기계적 번역투": 0, "허구의 수식": 0 },
+        totalCount: 0,
+        preservedFacts: [],
+        summary: "수술할 문단 내용이 비어 있습니다."
+      };
+    }
+
+    var afterText = beforeText;
+    var operations = [];
+    var counts = { "상투적 미화": 0, "기계적 번역투": 0, "허구의 수식": 0 };
+
+    /* Step A: Apply week-specific aiCandidates first if present in text */
+    if (weekObj && Array.isArray(weekObj.aiCandidates)) {
+      weekObj.aiCandidates.forEach(function (cand) {
+        if (cand && cand.word && afterText.indexOf(cand.word) !== -1 && Array.isArray(cand.voiceOptions) && cand.voiceOptions[0]) {
+          var voiceChoice = cand.voiceOptions[0];
+          afterText = afterText.split(cand.word).join(voiceChoice);
+          var cat = /적$|성|화|수행|지향|전승|회상/.test(cand.word) ? "기계적 번역투" : "상투적 미화";
+          counts[cat] += 1;
+          operations.push({
+            category: cat,
+            removedWord: cand.word,
+            replacedWith: voiceChoice,
+            reason: "AI 한자·문어체 어휘를 화자의 살아 있는 입말로 복원"
+          });
+        }
+      });
+    }
+
+    /* Step B: Apply universal 3-Word Surgery rules */
+    SURGERY_RULES.forEach(function (rule) {
+      rule.pattern.lastIndex = 0;
+      var matches = afterText.match(rule.pattern);
+      if (matches && matches.length > 0) {
+        var sampleBefore = matches[0].trim();
+        afterText = afterText.replace(rule.pattern, rule.replacement);
+        var sampleAfter = sampleBefore.replace(rule.pattern, rule.replacement).trim();
+        counts[rule.category] += matches.length;
+        operations.push({
+          category: rule.category,
+          removedWord: sampleBefore,
+          replacedWith: sampleAfter || "(삭제)",
+          reason: rule.reason
+        });
+      }
+    });
+
+    /* Step C: Also clean dictation spacing/typos & awkward double spaces */
+    var cleanPass = preprocessDictation(afterText);
+    if (cleanPass.stats.totalChanges > 0) {
+      afterText = cleanPass.cleaned;
+    }
+    afterText = afterText
+      .replace(/[ \t]{2,}/g, " ")
+      .replace(/\s+([.,?!])/g, "$1")
+      .trim();
+
+    var preservedFacts = extractSensoryFactAnchors(afterText, weekObj);
+    var totalCount = counts["상투적 미화"] + counts["기계적 번역투"] + counts["허구의 수식"];
+
+    var summary = totalCount > 0
+      ? "총 " + totalCount + "곳 수술 완료 (상투적 미화 " + counts["상투적 미화"] + " · 기계적 번역투 " + counts["기계적 번역투"] + " · 허구의 수식 " + counts["허구의 수식"] + ")"
+      : "AI 오염 표현(상투적 미화·기계적 번역투·허구의 수식)이 검출되지 않은 진정성 높은 원문입니다.";
+
+    return {
+      beforeText: beforeText,
+      afterText: afterText,
+      operations: operations,
+      counts: counts,
+      totalCount: totalCount,
+      preservedFacts: preservedFacts,
+      summary: summary,
+      ranAt: Date.now()
+    };
+  }
+
   return {
     preprocessDictation: preprocessDictation,
     polishTextBlock: polishTextBlock,
@@ -1272,6 +1428,7 @@ window.KGAB.redPenEngine = (function () {
     evaluateAndRouteCustomQuestion: evaluateAndRouteCustomQuestion,
     classifyFreeStoryToChapter: classifyFreeStoryToChapter,
     recheckParagraphRedPen: recheckParagraphRedPen,
+    runThreeWordSurgery: runThreeWordSurgery,
     splitSentences: splitSentences,
     splitParagraphs: splitParagraphs
   };

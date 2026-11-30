@@ -1,45 +1,75 @@
-/* K-GAB Integrated Web Platform MVP — SPA Router, Accessibility & Modal/Toast Controller */
+/* K-GAB Integrated Web Platform MVP — SPA Router, Deep-Link Week Support, Accessibility & Modal/Toast Controller */
 window.KGAB = window.KGAB || {};
 
 window.KGAB.app = (function () {
   var currentView = "landing";
   var renderedViews = {};
 
-  function navigate(viewName) {
+  function parseHash(rawHash) {
+    var cleaned = String(rawHash || "#landing").replace(/^#/, "");
+    var parts = cleaned.split("?");
+    var route = parts[0] || "landing";
+    var week = null;
+    if (parts[1]) {
+      var m = parts[1].match(/(?:^|&)week=(\d+)/);
+      if (m) {
+        var parsedWeek = parseInt(m[1], 10);
+        if (parsedWeek >= 1 && parsedWeek <= 10) week = parsedWeek;
+      }
+    }
+    return { route: route, week: week };
+  }
+
+  function navigate(viewName, options) {
+    var opts = options && typeof options === "object" ? options : {};
+    var parsed = parseHash(viewName);
+    var targetView = parsed.route;
+    var targetWeek = opts.week || parsed.week || null;
+
     var valid = ["landing", "studio", "dashboard"];
-    if (valid.indexOf(viewName) === -1) viewName = "landing";
-    if (currentView === "studio" && viewName !== "studio" && window.KGAB.studioView && window.KGAB.studioView.stopRecording) {
+    if (valid.indexOf(targetView) === -1) targetView = "landing";
+
+    if (currentView === "studio" && targetView !== "studio" && window.KGAB.studioView && window.KGAB.studioView.stopRecording) {
       window.KGAB.studioView.stopRecording();
     }
-    currentView = viewName;
+    currentView = targetView;
 
-    if (window.location.hash !== "#" + viewName) {
+    var targetHash = "#" + targetView + (targetView === "studio" && targetWeek ? "?week=" + targetWeek : "");
+    if (window.location.hash !== targetHash) {
       try {
-        window.history.replaceState(null, "", "#" + viewName);
+        window.history.replaceState(null, "", targetHash);
       } catch (e) {
-        window.location.hash = viewName;
+        window.location.hash = targetHash;
       }
     }
 
     document.querySelectorAll(".nav-tab").forEach(function (tab) {
-      var isMatch = tab.getAttribute("data-route") === viewName;
+      var isMatch = tab.getAttribute("data-route") === targetView;
       tab.classList.toggle("active", isMatch);
       tab.setAttribute("aria-current", isMatch ? "page" : "false");
     });
 
     document.querySelectorAll(".view-panel").forEach(function (panel) {
-      panel.classList.toggle("active", panel.id === "view-" + viewName);
+      panel.classList.toggle("active", panel.id === "view-" + targetView);
     });
 
-    var container = document.getElementById("view-" + viewName);
-    if (container && !renderedViews[viewName]) {
-      if (viewName === "landing") window.KGAB.landingView.render(container);
-      else if (viewName === "studio") window.KGAB.studioView.render(container);
-      else if (viewName === "dashboard") window.KGAB.dashboardView.render(container);
-      renderedViews[viewName] = true;
+    var container = document.getElementById("view-" + targetView);
+    if (container && !renderedViews[targetView]) {
+      if (targetView === "landing") window.KGAB.landingView.render(container);
+      else if (targetView === "studio") window.KGAB.studioView.render(container);
+      else if (targetView === "dashboard") window.KGAB.dashboardView.render(container);
+      renderedViews[targetView] = true;
     }
 
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (targetView === "studio" && targetWeek && window.KGAB.studioView && window.KGAB.studioView.selectWeek) {
+      window.KGAB.studioView.selectWeek(targetWeek);
+    }
+
+    try {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (e) {
+      window.scrollTo(0, 0);
+    }
   }
 
   function openModal(title, bodyHtml, isWide) {
@@ -131,14 +161,16 @@ window.KGAB.app = (function () {
       if (e.key === "Escape") closeModal();
     });
 
-    /* Hash Change Support */
+    /* Hash Change Support (supports #studio and #studio?week=N) */
     window.addEventListener("hashchange", function () {
-      var hashRoute = (window.location.hash || "#landing").replace("#", "");
-      if (hashRoute !== currentView) navigate(hashRoute);
+      var parsed = parseHash(window.location.hash);
+      if (parsed.route !== currentView || (parsed.route === "studio" && parsed.week)) {
+        navigate(parsed.route, { week: parsed.week });
+      }
     });
 
-    var initial = (window.location.hash || "#landing").replace("#", "");
-    navigate(initial);
+    var initial = parseHash(window.location.hash);
+    navigate(initial.route, { week: initial.week });
   }
 
   document.addEventListener("DOMContentLoaded", init);

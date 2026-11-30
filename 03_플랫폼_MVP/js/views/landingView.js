@@ -1,9 +1,7 @@
-/* View 1: Main Landing Page + 1기 오픈강좌/B2G 신청 모달 */
+/* View 1: Main Landing Page (#landing) — Living Textbook Architecture (시리즈 01·02·03 × #studio × #dashboard) */
 window.KGAB = window.KGAB || {};
 
 window.KGAB.landingView = (function () {
-  var activeTriKey = "certifier";
-
   function escapeHtml(str) {
     return String(str || "")
       .replace(/&/g, "&amp;")
@@ -12,225 +10,294 @@ window.KGAB.landingView = (function () {
       .replace(/"/g, "&quot;");
   }
 
-  function renderTriangleDetail(key) {
-    var item = window.KGAB.platformData.triangle[key];
-    if (!item) return "";
-    return (
-      '<span class="badge badge-navy">' + escapeHtml(item.tag) + "</span>" +
-      '<h3 style="margin-top:12px; font-family:var(--font-serif); font-size:1.35rem;">' + escapeHtml(item.name) + "</h3>" +
-      '<p style="color:var(--ink-700); margin-top:6px;">' + escapeHtml(item.summary) + "</p>" +
-      '<ul class="tri-detail-list">' +
-      item.roles.map(function (r) { return "<li>" + escapeHtml(r) + "</li>"; }).join("") +
-      "</ul>"
-    );
+  function getBlockClass(weekNum) {
+    if (weekNum <= 3) return "blk-1";
+    if (weekNum <= 6) return "blk-2";
+    if (weekNum <= 8) return "blk-3";
+    return "blk-4";
+  }
+
+  function splitTitleParts(rawTitle) {
+    var text = String(rawTitle || "");
+    var idx = text.indexOf(":");
+    if (idx === -1) return { head: text, detail: "" };
+    return {
+      head: text.slice(0, idx).trim(),
+      detail: text.slice(idx + 1).trim()
+    };
   }
 
   function render(container) {
-    var data = window.KGAB.platformData;
+    var data = window.KGAB.platformData || {};
+    var hero = data.hero || {};
+    var seriesBooks = data.seriesBooks || data.books || [];
+    var methodology = data.methodology || [];
+    var blocks = data.curriculumBlocks || [];
+    var curriculum = window.KGAB.curriculumData || [];
+
+    var primaryCta = hero.primaryCta || { label: "🎙️ 수강생 체험관 시작하기", sub: "시리즈 01 연동 · #studio", route: "studio" };
+    var secondaryCta = hero.secondaryCta || { label: "⏱️ 강사 대시보드 열기", sub: "시리즈 02·03 연동 · #dashboard", route: "dashboard" };
 
     container.innerHTML =
-      /* 1. HERO */
-      '<section class="hero">' +
+      /* =======================================================
+         SECTION 1: HERO — 책과 웹이 하나로 작동하는 살아있는 교과서
+         ======================================================= */
+      '<section class="hero" id="landing-hero">' +
       '  <div class="container">' +
       '    <div class="hero-grid">' +
-      '      <div>' +
-      '        <span class="hero-quote">“노인 한 사람의 삶은 거대한 도서관 하나와 같다”</span>' +
-      '        <h1 class="hero-title">내 목소리로 쓰는 평범한 삶의 위대한 기록,<br><span>K-GAB</span> 인류생애사 플랫폼</h1>' +
-      '        <p class="hero-lead">제임스 비렌(James E. Birren)의 지시적 자서전(GAB) 이론에 <strong>스마트폰 음성 구술(STT)</strong>과 <strong>지능형 서기(Intelligent Scribe)</strong> 서사 평준화 엔진을 결합해, 고령층 누구나 10주 만에 1인 1권 실물 자서전을 완성하고 인류 보편의 생활사를 공적 자산으로 아카이빙합니다.</p>' +
-      '        <div class="hero-cta-row">' +
-      '          <button class="btn btn-primary btn-lg" data-nav="studio">🎙️ 수강생 AI 자서전 체험하기</button>' +
-      '          <button class="btn btn-outline btn-lg" data-nav="dashboard">⏱️ 강사 120분 관제 대시보드</button>' +
-      '          <button class="btn btn-gold btn-lg" id="hero-apply-btn">📋 1기 오픈강좌 · B2G 도입 신청</button>' +
+      '      <div class="hero-copy">' +
+      '        <div class="hero-eyebrow-row">' +
+      '          <span class="hero-quote">' + escapeHtml(hero.quote || "“노인 한 사람의 삶은 거대한 도서관 하나와 같다”") + '</span>' +
+      '        </div>' +
+      '        <div class="hero-concept-pill">' + escapeHtml(hero.badge || "K-GAB LIVING TEXTBOOK · 책과 웹이 하나로 작동하는 살아있는 교과서") + '</div>' +
+      '        <h1 class="hero-title">' +
+                 escapeHtml(hero.titleLine1 || "책과 웹이 하나로 작동하는") + '<br>' +
+      '          <span>' + escapeHtml(hero.titleHighlight || "살아있는 AI 자서전 교과서") + '</span>' +
+      '        </h1>' +
+      '        <p class="hero-lead">' + escapeHtml(hero.lead || "") + '</p>' +
+      '        <div class="hero-cta-dual" role="group" aria-label="주요 진입 버튼">' +
+      '          <button type="button" class="btn btn-primary btn-lg cta-dual-btn" data-nav="' + escapeHtml(primaryCta.route) + '">' +
+      '            <span class="cta-main-label">' + escapeHtml(primaryCta.label) + '</span>' +
+      '            <span class="cta-sub-label">' + escapeHtml(primaryCta.sub) + '</span>' +
+      '          </button>' +
+      '          <button type="button" class="btn btn-outline btn-lg cta-dual-btn cta-dual-secondary" data-nav="' + escapeHtml(secondaryCta.route) + '">' +
+      '            <span class="cta-main-label">' + escapeHtml(secondaryCta.label) + '</span>' +
+      '            <span class="cta-sub-label">' + escapeHtml(secondaryCta.sub) + '</span>' +
+      '          </button>' +
       '        </div>' +
       '        <div class="kpi-strip">' +
-      '          <div class="kpi-chip"><strong>120분 수업 완결</strong><span>1분 낭독 · 당일 소재 보태기</span></div>' +
-      '          <div class="kpi-chip"><strong>1인 1권 POD 출간</strong><span>ISBN · ePub3 동시 발행</span></div>' +
-      '          <div class="kpi-chip"><strong>AI 비학습 전수 점검</strong><span>ZDR 보안 · 사실 왜곡 금지</span></div>' +
-      '          <div class="kpi-chip"><strong>2권 우선 분권 체계</strong><span>강사 가이드 · 실전서 통합</span></div>' +
+                 (hero.kpis || []).map(function (k) {
+                   return (
+                     '<div class="kpi-chip">' +
+                     '  <strong>' + escapeHtml(k.value) + '</strong>' +
+                     '  <span>' + escapeHtml(k.label) + '</span>' +
+                     '</div>'
+                   );
+                 }).join("") +
       '        </div>' +
       '      </div>' +
-      '      <div class="hero-visual-card">' +
-      '        <h3 class="hero-visual-title">K-GAB 4단계 AI 아카이빙 파이프라인</h3>' +
+
+      '      <aside class="hero-visual-card" aria-label="도서 3부작과 웹 플랫폼 실시간 연동 구조">' +
+      '        <div class="hero-visual-header">' +
+      '          <span class="hero-visual-kicker">BOOK × WEB LIVE SYNC</span>' +
+      '          <h2 class="hero-visual-title">책의 목차가 곧 웹의 실행 화면입니다</h2>' +
+      '        </div>' +
       '        <div class="pipeline-steps">' +
-      '          <div class="pipeline-item"><div class="pipeline-num">1</div><div><strong>오감 질문 체크 & 스마트폰 STT 구술</strong><p>2인 1조 핑퐁 구술 및 1차 구술 자동 정제(간투사·반복어·오탈자)</p></div></div>' +
-      '          <div class="pipeline-item"><div class="pipeline-num">2</div><div><strong>지능형 서기 평준화 & 맞춤 제목 3종</strong><p>AI 비학습(ZDR)·사실 왜곡 금지 원칙 아래 1,200~1,500자 수필화</p></div></div>' +
-      '          <div class="pipeline-item"><div class="pipeline-num">3</div><div><strong>문단 Red Pen · 1분 원석 낭독 · 소재 보태기</strong><p>직접 인라인 편집과 당일 소재 보태기로 저자 소유권(Mastery) 확정</p></div></div>' +
-      '          <div class="pipeline-item"><div class="pipeline-num">4</div><div><strong>무재고 POD 출간 & 4차원 비식별 DB</strong><p>신국판 종이책·ePub3 출간 및 동의 기반 Living Archive 적재</p></div></div>' +
+                 (hero.syncNodes || []).map(function (node) {
+                   return (
+                     '<div class="pipeline-item">' +
+                     '  <div class="pipeline-num">' + escapeHtml(node.num) + '</div>' +
+                     '  <div>' +
+                     '    <span class="pipeline-tag">' + escapeHtml(node.tag) + '</span>' +
+                     '    <strong>' + escapeHtml(node.title) + '</strong>' +
+                     '    <p>' + escapeHtml(node.desc) + '</p>' +
+                     '  </div>' +
+                     '</div>'
+                   );
+                 }).join("") +
       '        </div>' +
-      '      </div>' +
-      '    </div>' +
-      '  </div>' +
-      '</section>' +
-
-      /* 2. CORE TECH STACK */
-      '<section class="section">' +
-      '  <div class="container">' +
-      '    <div class="section-header">' +
-      '      <div class="section-eyebrow">SOLUTION · TECHNOLOGY MOAT</div>' +
-      '      <h2 class="section-title">단순 강의·출판이 아닌 4대 핵심 에듀테크·AI 기술 스택</h2>' +
-      '      <p class="section-desc">K-GAB은 고령층의 디지털 장벽 해소, AI 대필 저작권 논란 차단, 프라이버시 보호, 생애사 데이터 자산화를 소프트웨어 파이프라인으로 통합했습니다.</p>' +
-      '    </div>' +
-      '    <div class="tech-grid">' +
-      data.techModules.map(function (m) {
-        return (
-          '<article class="tech-card">' +
-          '  <div class="tech-icon">' + m.icon + '</div>' +
-          '  <span class="badge badge-gold" style="width:fit-content;">' + escapeHtml(m.step) + '</span>' +
-          '  <h3 style="font-size:1.05rem;">' + escapeHtml(m.title) + '</h3>' +
-          '  <p style="font-size:0.88rem; color:var(--ink-500); margin:0;">' + escapeHtml(m.desc) + '</p>' +
-          '</article>'
-        );
-      }).join("") +
-      '    </div>' +
-      '  </div>' +
-      '</section>' +
-
-      /* 3. TRIANGLE GOVERNANCE */
-      '<section class="section section-alt">' +
-      '  <div class="container">' +
-      '    <div class="section-header">' +
-      '      <div class="section-eyebrow">GOVERNANCE · TWO-TRACK TRIANGLE</div>' +
-      '      <h2 class="section-title">[시니어리부트팩토리 – K-GAB 인생회고인증원 – 리부터스 클럽]</h2>' +
-      '      <p class="section-desc">영리 법인의 기민한 사업화 역량, 사단법인의 학술·자격 공신력, 수료생 자조 동문 커뮤니티가 상호 시너지를 창출하는 영리·비영리 투트랙 트라이앵글 구조입니다. 각 주체를 클릭해 상세 역할을 확인하세요.</p>' +
-      '    </div>' +
-      '    <div class="triangle-layout">' +
-      '      <div class="triangle-stage">' +
-      '        <svg class="triangle-svg-lines" viewBox="0 0 500 340" preserveAspectRatio="none" aria-hidden="true">' +
-      '          <line x1="250" y1="75" x2="125" y2="255" stroke="#B8862D" stroke-width="2.5" stroke-dasharray="6 5" />' +
-      '          <line x1="250" y1="75" x2="375" y2="255" stroke="#B8862D" stroke-width="2.5" stroke-dasharray="6 5" />' +
-      '          <line x1="145" y1="275" x2="355" y2="275" stroke="#1B2A4A" stroke-width="2.5" stroke-dasharray="6 5" />' +
-      '        </svg>' +
-      '        <button class="tri-node ' + (activeTriKey === "certifier" ? "active" : "") + '" data-tri="certifier">' +
-      '          <strong>🏛️ K-GAB 인생회고인증원</strong>' +
-      '          <span>사단법인 · 학술 감수 · 3단계 자격 검정</span>' +
-      '        </button>' +
-      '        <div style="position:relative; z-index:2; font-size:0.78rem; font-weight:800; color:var(--gold-700); background:var(--gold-100); padding:4px 12px; border-radius:999px; border:1px solid var(--gold-200);">영리 · 비영리 투트랙 시너지</div>' +
-      '        <div class="tri-bottom-row">' +
-      '          <button class="tri-node ' + (activeTriKey === "factory" ? "active" : "") + '" data-tri="factory">' +
-      '            <strong>🚀 시니어리부트팩토리</strong>' +
-      '            <span>이비씨에듀 · 리부트북스 · B2G · POD</span>' +
-      '          </button>' +
-      '          <button class="tri-node ' + (activeTriKey === "club" ? "active" : "") + '" data-tri="club">' +
-      '            <strong>🤝 리부터스 클럽</strong>' +
-      '            <span>수료생 자조 동문회 · 낭독회 · 아카이브</span>' +
-      '          </button>' +
+      '        <div class="hero-visual-footer">' +
+      '          <span>🔒 AI 학습 데이터 비학습(ZDR) 전수 점검 기본 적용</span>' +
       '        </div>' +
-      '      </div>' +
-      '      <div class="tri-detail-panel" id="tri-detail-panel">' + renderTriangleDetail(activeTriKey) + '</div>' +
+      '      </aside>' +
       '    </div>' +
       '  </div>' +
       '</section>' +
 
-      /* 4. 2-BOOK PRIORITY SERIES (+ WORKBOOK EXPANSION) + POD 4-TIER BM */
-      '<section class="section">' +
+      /* =======================================================
+         SECTION 2: 완성 도서 3부작 아키텍처 (시리즈 01·02·03)
+         ======================================================= */
+      '<section class="section" id="landing-trilogy">' +
       '  <div class="container">' +
       '    <div class="section-header">' +
-      '      <div class="section-eyebrow">2-BOOK PRIORITY SPLIT (+ WORKBOOK) & POD 4-TIER BM</div>' +
-      '      <h2 class="section-title">출판 2권 우선 분권 체계(+워크북 확장) 및 무재고 POD 4단계 수익 모델</h2>' +
-      '      <p class="section-desc">당분간 제1권(강사 가이드)과 제2권(실전서 · 활동 서식 통합)의 2권 분권 체제로 우선 출간하고, 과정 개설 후 제3권(워크북)을 별책 확장합니다. 교보 퍼플·부크크 무재고 POD와 ePub3로 재고 리스크 없는 4단계 수익 구조를 완성했습니다.</p>' +
+      '      <div class="section-eyebrow">COMPLETE TRILOGY ARCHITECTURE · 시리즈 01 · 02 · 03</div>' +
+      '      <h2 class="section-title">완성 도서 3부작 유기적 연결 아키텍처</h2>' +
+      '      <p class="section-desc">수강생의 10주 실습 교재(<strong>시리즈 01</strong>), 강사의 이론·현장 기술·부록 기준서(<strong>시리즈 02</strong>), 교실 120분 실전 대본과 현장 요약 카드(<strong>시리즈 03</strong>)가 하나의 교육 생태계로 맞물려 작동합니다.</p>' +
       '    </div>' +
-      '    <div class="books-grid">' +
-      data.books.map(function (b) {
-        return (
-          '<article class="book-card">' +
-          '  <div class="book-cover ' + b.volClass + '">' +
-          '    <span class="book-cover-vol">' + escapeHtml(b.volLabel) + '</span>' +
-          '    <h3 class="book-cover-title">' + escapeHtml(b.title) + '</h3>' +
-          '    <div class="book-cover-sub">' + escapeHtml(b.subtitle) + '</div>' +
-          '  </div>' +
-          '  <div class="book-body">' +
-          '    <div style="font-size:0.78rem; font-weight:700; color:var(--navy-700); background:var(--bg-navy-soft); padding:6px 10px; border-radius:8px;">' + escapeHtml(b.spec) + '</div>' +
-          '    <ul class="book-meta-list">' +
-          b.bullets.map(function (item) { return "<li>" + escapeHtml(item) + "</li>"; }).join("") +
-          '    </ul>' +
-          '  </div>' +
-          '</article>'
-        );
-      }).join("") +
+
+      '    <div class="trilogy-bridge" aria-label="시리즈 01·02·03 유기적 연결 흐름">' +
+      '      <div class="trilogy-bridge-node is-s1"><strong>시리즈 01</strong><span>수강생·독학용 10주 교재</span></div>' +
+      '      <div class="trilogy-bridge-arrow" aria-hidden="true">⇄</div>' +
+      '      <div class="trilogy-bridge-node is-s2"><strong>시리즈 02</strong><span>강사용 이론·기술·부록 A~E</span></div>' +
+      '      <div class="trilogy-bridge-arrow" aria-hidden="true">⇄</div>' +
+      '      <div class="trilogy-bridge-node is-s3"><strong>시리즈 03</strong><span>강사용 10주 120분 교안</span></div>' +
       '    </div>' +
-      '    <div class="pod-strip">' +
-      data.podTiers.map(function (p) {
-        return (
-          '<div class="pod-card">' +
-          '  <span class="badge badge-navy">' + escapeHtml(p.stage) + '</span>' +
-          '  <div class="pod-price">' + escapeHtml(p.price) + '</div>' +
-          '  <strong style="display:block; font-size:0.92rem; margin-bottom:4px;">' + escapeHtml(p.title) + '</strong>' +
-          '  <p style="font-size:0.82rem; color:var(--ink-500); margin:0;">' + escapeHtml(p.detail) + '</p>' +
-          '</div>'
-        );
-      }).join("") +
+
+      '    <div class="books-grid trilogy-grid">' +
+             seriesBooks.map(function (b, idx) {
+               return (
+                 '<article class="book-card trilogy-card">' +
+                 '  <div class="book-cover ' + escapeHtml(b.volClass) + '">' +
+                 '    <div class="book-cover-top">' +
+                 '      <span class="book-cover-vol">' + escapeHtml(b.seriesCode) + '</span>' +
+                 '      <span class="book-role-pill">' + escapeHtml(b.roleBadge) + '</span>' +
+                 '    </div>' +
+                 '    <h3 class="book-cover-title">' + escapeHtml(b.title) + '</h3>' +
+                 '    <div class="book-cover-sub">' + escapeHtml(b.subtitle) + '</div>' +
+                 '  </div>' +
+                 '  <div class="book-body">' +
+                 '    <div class="book-conn-row">' +
+                 '      <span class="badge badge-gold">' + escapeHtml(b.connectionNote || ("STEP 0" + (idx + 1))) + '</span>' +
+                 '    </div>' +
+                 '    <div class="book-spec-box">' + escapeHtml(b.spec) + '</div>' +
+                 '    <ul class="book-meta-list">' +
+                        (b.bullets || []).map(function (item) {
+                          return "<li>" + escapeHtml(item) + "</li>";
+                        }).join("") +
+                 '    </ul>' +
+                 '    <div class="book-card-footer">' +
+                 '      <button type="button" class="btn btn-outline btn-sm book-sync-btn" data-nav="' + escapeHtml(b.webRoute || "studio") + '">' +
+                          escapeHtml(b.webLinkLabel || "웹 화면 바로가기") + ' →' +
+                 '      </button>' +
+                 '    </div>' +
+                 '  </div>' +
+                 '</article>'
+               );
+             }).join("") +
       '    </div>' +
       '  </div>' +
       '</section>' +
 
-      /* 5. 3-TIER QUALIFICATION ROADMAP & FOUNDER BANNER */
-      '<section class="section section-alt">' +
+      /* =======================================================
+         SECTION 3: K-GAB 핵심 방법론 (3단계 프로세스)
+         ======================================================= */
+      '<section class="section section-alt" id="landing-methodology">' +
       '  <div class="container">' +
       '    <div class="section-header">' +
-      '      <div class="section-eyebrow">SCALE-UP · QUALIFICATION & BRANCH</div>' +
-      '      <h2 class="section-title">3단계 민간자격 검정 로드맵 및 전국 지부(Branch) 확장 체계</h2>' +
-      '      <p class="section-desc">사단법인 K-GAB 인생회고인증원의 정량 평가 기준(부록 E-3 7대 영역 21점 척도 루브릭)으로 강사 품질을 보증하고, 신중년 전문 일자리와 전국 시·군·구 지부망으로 확장합니다.</p>' +
-      '    </div>' +
-      '    <div class="qual-grid">' +
-      data.qualifications.map(function (q) {
-        return (
-          '<article class="qual-card ' + q.tierClass + '">' +
-          '  <span class="badge badge-gold">' + escapeHtml(q.level) + '</span>' +
-          '  <h3 style="margin-top:10px; font-size:1.18rem;">' + escapeHtml(q.title) + '</h3>' +
-          '  <p style="font-size:0.88rem; color:var(--ink-700); margin:8px 0 12px;">' + escapeHtml(q.role) + '</p>' +
-          '  <div style="font-size:0.8rem; font-weight:800; color:var(--navy-800); margin-bottom:6px;">이수 및 검정 요건</div>' +
-          '  <ul class="book-meta-list">' +
-          q.requirements.map(function (req) { return "<li>" + escapeHtml(req) + "</li>"; }).join("") +
-          '  </ul>' +
-          '</article>'
-        );
-      }).join("") +
+      '      <div class="section-eyebrow">CORE METHODOLOGY · 3-STEP AUTHENTICITY LOOP</div>' +
+      '      <h2 class="section-title">K-GAB 핵심 방법론: 원문 진정성 3단계 프로세스</h2>' +
+      '      <p class="section-desc">AI가 대신 써 주는 대필이 아닙니다. <strong>3분 에너지 좌표 진단</strong>으로 안전한 회고를 열고, <strong>지능형 필사 비서</strong>가 말한 사실만 정리한 뒤, 저자 스스로 <strong>빨간 펜 3단어 수술</strong>로 진짜 내 목소리를 되찾습니다.</p>' +
       '    </div>' +
 
-      '    <div class="founder-banner">' +
+      '    <div class="method-grid">' +
+             methodology.map(function (m, idx) {
+               var pillarsHtml = "";
+               if (Array.isArray(m.pillars) && m.pillars.length > 0) {
+                 pillarsHtml =
+                   '<div class="redpen-pillars" aria-label="빨간 펜 3단어 수술 3대 점검 기준">' +
+                   m.pillars.map(function (p) {
+                     return (
+                       '<div class="redpen-pillar-chip">' +
+                       '  <strong>' + escapeHtml(p.name) + '</strong>' +
+                       '  <span>' + escapeHtml(p.desc) + '</span>' +
+                       '</div>'
+                     );
+                   }).join("") +
+                   '</div>';
+               }
+               return (
+                 '<article class="method-card ' + escapeHtml(m.accentClass || "") + '">' +
+                 '  <div class="method-card-top">' +
+                 '    <div class="method-icon">' + m.icon + '</div>' +
+                 '    <span class="badge ' + (idx === 2 ? "badge-red" : idx === 1 ? "badge-navy" : "badge-emerald") + '">' + escapeHtml(m.stepLabel) + '</span>' +
+                 '  </div>' +
+                 '  <h3 class="method-title">' + escapeHtml(m.title) + '</h3>' +
+                 '  <p class="method-summary">' + escapeHtml(m.summary) + '</p>' +
+                    pillarsHtml +
+                 '  <ul class="method-list">' +
+                      (m.highlights || []).map(function (h) {
+                        return "<li>" + escapeHtml(h) + "</li>";
+                      }).join("") +
+                 '  </ul>' +
+                 '  <div class="method-outcome">' +
+                 '    <span>핵심 성과</span>' +
+                 '    <strong>' + escapeHtml(m.outcomeTag) + '</strong>' +
+                 '  </div>' +
+                 '</article>'
+               );
+             }).join("") +
+      '    </div>' +
+      '  </div>' +
+      '</section>' +
+
+      /* =======================================================
+         SECTION 4: 10주 커리큘럼 프리뷰 로드맵 (#studio 주차 딥링크)
+         ======================================================= */
+      '<section class="section" id="landing-curriculum">' +
+      '  <div class="container">' +
+      '    <div class="section-header curriculum-header-row">' +
       '      <div>' +
-      '        <span class="badge badge-gold">FOUNDER & CONTENT ARCHITECT</span>' +
-      '        <h3 style="margin-top:10px;">정승일 박사 — 대기업 HRD·출판 31년 실무와 KCI 학술 검증의 결합</h3>' +
-      '        <p style="color:rgba(255,255,255,0.84); font-size:0.92rem; margin:6px 0 0;">교보생명 17년(HRD)과 교보문고 14년(출판·도서 유통)의 현장 전문성에, 한양대 경영학 박사·연세대 교육대학원 석사(우수논문상) 및 KCI 등재지 논문 2편(『배움학 연구』 2012, 『Andragogy Today』 2020)의 학술 근거를 더해 K-GAB 표준 체계를 정립했습니다.</p>' +
+      '        <div class="section-eyebrow">10-WEEK CURRICULUM ROADMAP · CLICK TO LAUNCH #STUDIO</div>' +
+      '        <h2 class="section-title">10주 생애 회고 커리큘럼 한눈에 보기</h2>' +
+      '        <p class="section-desc">원하는 주차를 누르면 <strong>수강생 체험관(#studio)</strong>의 해당 주차 오감 질문과 지능형 필사 비서 실습 화면으로 바로 연결됩니다.</p>' +
+      '      </div>' +
+      '      <div class="block-legend" aria-label="4개 커리큘럼 블록 구성">' +
+               blocks.map(function (blk) {
+                 return (
+                   '<span class="block-legend-pill ' + escapeHtml(blk.colorClass) + '">' +
+                   '  <strong>' + escapeHtml(blk.weeks) + '</strong> ' + escapeHtml(blk.label.replace(/^블록 \d · /, "")) +
+                   '</span>'
+                 );
+               }).join("") +
+      '      </div>' +
+      '    </div>' +
+
+      '    <div class="roadmap-grid" role="list" aria-label="1주차부터 10주차까지 커리큘럼 카드">' +
+             curriculum.map(function (w) {
+               var parts = splitTitleParts(w.title);
+               var blkClass = getBlockClass(w.week);
+               return (
+                 '<button type="button" class="roadmap-card ' + blkClass + '" role="listitem" data-studio-week="' + w.week + '" aria-label="' + w.week + '주차 ' + escapeHtml(w.title) + ' 체험관 열기">' +
+                 '  <div class="roadmap-card-head">' +
+                 '    <span class="roadmap-week-badge">' + w.week + '주차</span>' +
+                 '    <span class="roadmap-block-tag">' + escapeHtml(String(w.block || "").replace(/^블록 \d · /, "")) + '</span>' +
+                 '  </div>' +
+                 '  <h3 class="roadmap-card-title">' + escapeHtml(parts.head) + '</h3>' +
+                    (parts.detail ? '<p class="roadmap-card-detail">' + escapeHtml(parts.detail) + '</p>' : '') +
+                 '  <div class="roadmap-card-sub">' + escapeHtml(w.subtitle) + '</div>' +
+                 '  <div class="roadmap-card-cta">' +
+                 '    <span>체험관 바로가기</span>' +
+                 '    <span aria-hidden="true">→</span>' +
+                 '  </div>' +
+                 '</button>'
+               );
+             }).join("") +
+      '    </div>' +
+
+      /* Bottom Living Textbook Action Banner */
+      '    <div class="founder-banner landing-action-banner">' +
+      '      <div>' +
+      '        <span class="badge badge-gold">K-GAB LIVING TEXTBOOK · 지금 바로 체험하세요</span>' +
+      '        <h3 style="margin-top:10px;">책 한 권의 깊이, 웹 플랫폼의 생생한 현장 실행력</h3>' +
+      '        <p style="color:rgba(255,255,255,0.86); font-size:0.93rem; margin:6px 0 0;">공공도서관·노인종합복지관·평생교육원 맞춤형 10주 프로그램과 강사 120분 표준 수업 도구를 지금 바로 직접 눌러 보며 경험하실 수 있습니다.</p>' +
       '        <div class="founder-pills">' +
-      '          <span class="founder-pill">교보생명 17년 · 교보문고 14년</span>' +
-      '          <span class="founder-pill">한양대 경영학 박사 · 연세대 교육학 석사</span>' +
-      '          <span class="founder-pill">KCI 등재지 논문 2편</span>' +
-      '          <span class="founder-pill">한국노년교육학회 이사 · 사회복지사 1급 · 평생교육사</span>' +
+      '          <span class="founder-pill">시리즈 01·02·03 완결 체계</span>' +
+      '          <span class="founder-pill">지능형 필사 비서 · AI 비학습(ZDR)</span>' +
+      '          <span class="founder-pill">빨간 펜 3단어 수술</span>' +
+      '          <span class="founder-pill">120분 표준 시간표 · 부록 E-3 수료 평가표</span>' +
       '        </div>' +
       '      </div>' +
-      '      <div style="background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.18); border-radius:16px; padding:20px;">' +
-      '        <strong style="display:block; color:#F7E4BA; margin-bottom:8px;">1기 오픈강좌 · B2G 공공기관 시범 도입 모집</strong>' +
-      '        <p style="font-size:0.84rem; color:rgba(255,255,255,0.82); margin-bottom:14px;">공공도서관·노인종합복지관·평생교육원 맞춤형 10주 프로그램(1인 1권 실물 출간) 및 3급 퍼실리테이터 1기 사전 신청을 접수 중입니다.</p>' +
-      '        <button class="btn btn-gold" style="width:100%;" id="banner-apply-btn">📩 1기 오픈강좌 / 기관 도입 신청하기</button>' +
+      '      <div class="landing-banner-actions">' +
+      '        <button type="button" class="btn btn-gold" data-nav="studio">🎙️ 수강생 체험관 시작하기</button>' +
+      '        <button type="button" class="btn btn-banner-ghost" data-nav="dashboard">⏱️ 강사 대시보드 열기</button>' +
+      '        <button type="button" class="btn btn-banner-subtle" id="banner-apply-btn">📩 오픈강좌 · 기관 도입 문의</button>' +
       '      </div>' +
       '    </div>' +
       '  </div>' +
       '</section>';
 
-    /* Bind Triangle Interactive Nodes */
-    container.querySelectorAll(".tri-node").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        activeTriKey = btn.getAttribute("data-tri");
-        container.querySelectorAll(".tri-node").forEach(function (n) {
-          n.classList.toggle("active", n.getAttribute("data-tri") === activeTriKey);
-        });
-        var panel = document.getElementById("tri-detail-panel");
-        if (panel) panel.innerHTML = renderTriangleDetail(activeTriKey);
-      });
-    });
-
-    /* Bind Nav CTA buttons */
+    /* Bind Dual & Quick Nav CTA buttons */
     container.querySelectorAll("[data-nav]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         window.KGAB.app.navigate(btn.getAttribute("data-nav"));
       });
     });
 
-    /* Bind Apply Modal Triggers */
-    var heroApply = document.getElementById("hero-apply-btn");
+    /* Bind 10-Week Curriculum Preview Cards -> Deep-Link to #studio target week */
+    container.querySelectorAll("[data-studio-week]").forEach(function (card) {
+      card.addEventListener("click", function () {
+        var weekNum = parseInt(card.getAttribute("data-studio-week"), 10);
+        if (!weekNum) return;
+        var matched = curriculum.find(function (item) { return item.week === weekNum; });
+        window.KGAB.app.navigate("studio", { week: weekNum });
+        if (window.KGAB.app && window.KGAB.app.toast && matched) {
+          window.KGAB.app.toast(weekNum + "주차 「" + splitTitleParts(matched.title).head + "」 체험관으로 이동했습니다.", "emerald");
+        }
+      });
+    });
+
+    /* Bind Inquiry Modal Trigger */
     var bannerApply = document.getElementById("banner-apply-btn");
-    if (heroApply) heroApply.addEventListener("click", openApplyModal);
     if (bannerApply) bannerApply.addEventListener("click", openApplyModal);
   }
 
@@ -243,15 +310,14 @@ window.KGAB.landingView = (function () {
     }
 
     var bodyHtml =
-      '<p style="color:var(--ink-500); font-size:0.9rem; margin-bottom:16px;">1기 K-GAB 오픈강좌(3급 퍼실리테이터 양성과정 / 시니어 자서전 체험반) 또는 공공기관(도서관·복지관·평생교육원) B2G 시범 사업 도입 문의를 남겨 주시면 표준 제안서를 발송해 드립니다.</p>' +
+      '<p style="color:var(--ink-500); font-size:0.9rem; margin-bottom:16px;">K-GAB 시니어 자서전 10주 오픈강좌, 강사 양성과정 또는 공공기관(도서관·복지관·평생교육원) 프로그램 도입 문의를 남겨 주시면 안내 자료를 보내 드립니다.</p>' +
       '<form id="kgab-apply-form">' +
       '  <div class="form-grid">' +
-      '    <div class="form-group"><label for="app-type">신청 유형</label>' +
+      '    <div class="form-group"><label for="app-type">문의 유형</label>' +
       '      <select id="app-type" class="form-control">' +
-      '        <option value="1기 3급 퍼실리테이터 양성과정">1기 3급 퍼실리테이터 양성과정 (강사 지원)</option>' +
-      '        <option value="1기 시니어 자서전 오픈강좌">1기 시니어 자서전 오픈강좌 (수강생)</option>' +
-      '        <option value="B2G 공공기관 10주 프로그램 도입">B2G 공공기관 도입 문의 (도서관·복지관·지자체)</option>' +
-      '        <option value="광역 지부(Branch) 개설 상담">전국 지부(Branch) 개설 상담</option>' +
+      '        <option value="시니어 자서전 10주 오픈강좌">시니어 자서전 10주 오픈강좌 (수강생)</option>' +
+      '        <option value="K-GAB 강사 양성과정">K-GAB 강사 양성과정 (강사 지원)</option>' +
+      '        <option value="공공기관 10주 프로그램 도입">공공기관 10주 프로그램 도입 문의 (도서관·복지관·평생교육원)</option>' +
       '      </select>' +
       '    </div>' +
       '    <div class="form-group"><label for="app-name">성함 / 담당자명 *</label><input id="app-name" class="form-control" required placeholder="예: 홍길동"></div>' +
@@ -261,12 +327,12 @@ window.KGAB.landingView = (function () {
       '  </div>' +
       '  <div style="margin-top:16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">' +
       '    <span style="font-size:0.8rem; color:var(--emerald-700); font-weight:700;">🔒 수집 최소화 원칙 준수 · 상담 목적 외 미사용</span>' +
-      '    <button type="submit" class="btn btn-primary">신청서 접수하기</button>' +
+      '    <button type="submit" class="btn btn-primary">문의 접수하기</button>' +
       '  </div>' +
       '</form>' +
       (savedList.length > 0
         ? '<div style="margin-top:20px; padding-top:16px; border-top:1px solid var(--border-subtle);">' +
-          '<strong style="font-size:0.86rem; color:var(--navy-800);">최근 이 브라우저에서 접수된 신청 내역 (' + savedList.length + '건)</strong>' +
+          '<strong style="font-size:0.86rem; color:var(--navy-800);">최근 이 브라우저에서 접수된 문의 내역 (' + savedList.length + '건)</strong>' +
           '<div style="margin-top:8px; display:flex; flex-direction:column; gap:6px;">' +
           savedList.slice(-3).reverse().map(function (s) {
             return '<div style="font-size:0.82rem; background:var(--bg-paper); padding:8px 12px; border-radius:8px;">[' + escapeHtml(s.ticketId) + '] ' + escapeHtml(s.type) + ' · ' + escapeHtml(s.name) + ' (' + escapeHtml(s.date) + ')</div>';
@@ -274,7 +340,7 @@ window.KGAB.landingView = (function () {
           '</div></div>'
         : "");
 
-    window.KGAB.app.openModal("📋 K-GAB 1기 오픈강좌 및 B2G 도입 사전 신청", bodyHtml, false);
+    window.KGAB.app.openModal("📋 K-GAB 오픈강좌 및 기관 도입 문의", bodyHtml, false);
 
     var form = document.getElementById("kgab-apply-form");
     if (form) {
@@ -294,7 +360,7 @@ window.KGAB.landingView = (function () {
           localStorage.setItem("kgab_applications", JSON.stringify(savedList));
         } catch (err) {}
         window.KGAB.app.closeModal();
-        window.KGAB.app.toast("접수 완료 [" + rec.ticketId + "] — " + rec.name + "님의 신청이 등록되었습니다.", "emerald");
+        window.KGAB.app.toast("접수 완료 [" + rec.ticketId + "] — " + rec.name + "님의 문의가 등록되었습니다.", "emerald");
       });
     }
   }

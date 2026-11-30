@@ -12,6 +12,7 @@ window.KGAB = window.KGAB || {};
 window.KGAB.studioView = (function () {
   var STORAGE_KEY = "KGAB_STUDIO_AUTOSAVE_V2";
   var GEMINI_KEY_STORAGE = "KGAB_GEMINI_API_KEY";
+  var mountedContainer = null;
 
   function getWeekObjByNum(weekNum) {
     var list = window.KGAB.curriculumData || [];
@@ -106,7 +107,13 @@ window.KGAB.studioView = (function () {
     editHistory: [],
     authorName: "김영숙",
     lastSavedAt: null,
-    finalSavedAt: null
+    finalSavedAt: null,
+    energyDiagnosis: {
+      emotion: 4,
+      energy: 4,
+      diagnosed: false,
+      collapsed: false
+    }
   };
 
   function escapeHtml(str) {
@@ -231,6 +238,7 @@ window.KGAB.studioView = (function () {
       if (!store.byWeek) store.byWeek = {};
       store.lastWeek = state.selectedWeek;
       store.authorName = state.authorName;
+      store.energyDiagnosis = state.energyDiagnosis;
       store.byWeek[String(state.selectedWeek)] = {
         qa: state.qa,
         extraStories: state.extraStories,
@@ -292,6 +300,14 @@ window.KGAB.studioView = (function () {
     var store = readAllStorage();
     if (store.lastWeek) {
       state.selectedWeek = store.lastWeek;
+    }
+    if (store.energyDiagnosis && typeof store.energyDiagnosis === "object") {
+      state.energyDiagnosis = {
+        emotion: Number(store.energyDiagnosis.emotion) || 4,
+        energy: Number(store.energyDiagnosis.energy) || 4,
+        diagnosed: Boolean(store.energyDiagnosis.diagnosed),
+        collapsed: Boolean(store.energyDiagnosis.collapsed)
+      };
     }
     loadWeekState(state.selectedWeek);
   }
@@ -872,17 +888,120 @@ window.KGAB.studioView = (function () {
     );
   }
 
-  function renderCoEvolutionBannerHtml() {
+  function getSeries01SyncMeta(weekNum) {
+    var map = (window.KGAB.platformData && window.KGAB.platformData.series01PageMap) || {};
+    return map[weekNum] || { chapter: "제" + weekNum + "주", pages: "시리즈 01 교재 수록", worksheet: "활동지 " + weekNum + "-1 ~ " + weekNum + "-4", focus: "10주 생애 회고" };
+  }
+
+  function evaluateEnergyQuadrant(emotion, energy) {
+    var quads = (window.KGAB.platformData && window.KGAB.platformData.energyQuadrants) || {};
+    var eVal = Number(emotion) || 3;
+    var gVal = Number(energy) || 3;
+    if (eVal >= 3 && gVal >= 3) return quads.vitalWarm || { id: "vitalWarm", label: "활력 · 보람 존", badgeClass: "badge-emerald", comment: "오늘 마음과 기력이 모두 든든합니다.", writingTip: "오감이 살아 있는 장면을 편하게 말해 보세요.", recommendedWeeks: [3, 4, 6, 9] };
+    if (eVal >= 3 && gVal < 3) return quads.calmWarm || { id: "calmWarm", label: "잔잔한 회상 존", badgeClass: "badge-navy", comment: "차분하고 따뜻한 회상에 좋은 상태입니다.", writingTip: "마음에 닿는 질문 1~2개만 골라 시작해 보세요.", recommendedWeeks: [1, 2, 5] };
+    if (eVal < 3 && gVal >= 3) return quads.deepReflect || { id: "deepReflect", label: "깊은 성찰 · 통합 존", badgeClass: "badge-gold", comment: "삶의 고비와 원칙을 차분히 정리하기 좋은 힘입니다.", writingTip: "미화하지 말고 그날의 사실에 집중하세요.", recommendedWeeks: [7, 8, 10] };
+    return quads.gentleRest || { id: "gentleRest", label: "안전 보호 · 가벼운 기록 존", badgeClass: "badge-red", comment: "무리하지 말고 가장 안전한 3문장만 가볍게 기록해 보세요.", writingTip: "3불 원칙 안에서 감당 가능한 기억만 꺼냅니다.", recommendedWeeks: [1, 5, 6] };
+  }
+
+  function renderCoEvolutionBannerHtml(weekObj) {
+    var w = weekObj || getWeekObj();
+    var meta = getSeries01SyncMeta(w.week);
     return (
-      '<div class="co-evolve-banner" id="living-studio-banner" role="note" aria-label="함께 만들어 가는 K-GAB 스튜디오 안내">' +
+      '<div class="co-evolve-banner living-textbook-banner" id="living-studio-banner" role="region" aria-label="시리즈 01 살아있는 교과서 실시간 동기화 배너">' +
       '  <div class="co-evolve-banner-main">' +
-      '    <span class="co-evolve-icon" aria-hidden="true">🌱</span>' +
+      '    <span class="co-evolve-icon" aria-hidden="true">📘</span>' +
       '    <div class="co-evolve-text">' +
-      '      <strong>함께 만들어 가는 K-GAB 스튜디오 (v1.1)</strong> — 본 과정과 시스템은 현장의 아이디어를 반영해 지속적으로 보완·업그레이드됩니다.' +
+      '      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:3px;">' +
+      '        <span class="badge badge-navy">시리즈 01 실시간 동기화</span>' +
+      '        <span class="badge badge-gold">' + escapeHtml(meta.chapter) + ' · ' + escapeHtml(meta.pages) + ' · ' + escapeHtml(meta.worksheet) + '</span>' +
+      '      </div>' +
+      '      <strong>『누구나 쉽게 쓰는 AI 자서전 수업』 살아있는 교과서</strong> — 현재 <strong>' + w.week + '주차 「' + escapeHtml(w.title) + '」</strong> 교재와 웹 체험관이 1:1로 연동되어 있습니다.' +
       '    </div>' +
       '  </div>' +
-      '  <span class="badge badge-emerald">LIVING STUDIO · v1.1</span>' +
+      '  <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">' +
+      '    <span class="badge badge-emerald">LIVING TEXTBOOK · ' + w.week + '/10주</span>' +
+      '    <button type="button" class="btn btn-outline btn-sm" id="back-to-landing-roadmap-btn">← 10주 로드맵</button>' +
+      '  </div>' +
       '</div>'
+    );
+  }
+
+  function renderEnergyDiagnosisCardHtml() {
+    var ed = state.energyDiagnosis || { emotion: 4, energy: 4, diagnosed: false, collapsed: false };
+    var quad = evaluateEnergyQuadrant(ed.emotion, ed.energy);
+    var emotionLabels = ["1 무거움", "2 뭉클함", "3 보통", "4 온화함", "5 따뜻함"];
+    var energyLabels = ["1 피곤함", "2 차분함", "3 적당함", "4 든든함", "5 활기참"];
+    var dotX = Math.round(((ed.emotion - 1) / 4) * 80 + 10);
+    var dotY = Math.round((1 - (ed.energy - 1) / 4) * 80 + 10);
+
+    return (
+      '<section class="card energy-diag-card" id="energy-diagnosis-card" aria-label="3분 에너지 좌표 진단">' +
+      '  <div class="energy-diag-header">' +
+      '    <div>' +
+      '      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">' +
+      '        <span class="badge badge-emerald">🧭 시작 전 3분 점검</span>' +
+      '        <strong style="font-size:1.08rem; color:var(--navy-900);">3분 에너지 좌표 진단 — 오늘 나의 회고 컨디션 살피기</strong>' +
+      '      </div>' +
+      '      <p style="margin:4px 0 0; font-size:0.84rem; color:var(--ink-500);">오늘 마음의 온도(정서)와 기력(에너지)을 콕 찍어 보세요. 현재 상태에 가장 안전하고 잘 써지는 추천 주차를 안내해 드립니다.</p>' +
+      '    </div>' +
+      '    <button type="button" class="btn btn-ghost btn-sm" id="toggle-energy-diag-btn">' +
+      (ed.collapsed ? "▼ 진단 펼치기" : "▲ 접어 두기") +
+      '    </button>' +
+      '  </div>' +
+      (!ed.collapsed
+        ? '<div class="energy-diag-grid">' +
+          '  <div class="energy-controls">' +
+          '    <div class="energy-axis-block">' +
+          '      <div class="energy-axis-label"><strong>① 오늘 마음의 온도 (정서 상태)</strong><span>현재 선택: ' + escapeHtml(emotionLabels[ed.emotion - 1]) + '</span></div>' +
+          '      <div class="energy-scale-row" role="group" aria-label="마음의 온도 1에서 5 선택">' +
+                 emotionLabels.map(function (lbl, idx) {
+                   var val = idx + 1;
+                   return '<button type="button" class="energy-scale-btn ' + (ed.emotion === val ? "active" : "") + '" data-energy-axis="emotion" data-energy-val="' + val + '">' + escapeHtml(lbl) + '</button>';
+                 }).join("") +
+          '      </div>' +
+          '    </div>' +
+          '    <div class="energy-axis-block">' +
+          '      <div class="energy-axis-label"><strong>② 오늘의 기력 (회고 에너지)</strong><span>현재 선택: ' + escapeHtml(energyLabels[ed.energy - 1]) + '</span></div>' +
+          '      <div class="energy-scale-row" role="group" aria-label="회고 에너지 1에서 5 선택">' +
+                 energyLabels.map(function (lbl, idx) {
+                   var val = idx + 1;
+                   return '<button type="button" class="energy-scale-btn ' + (ed.energy === val ? "active" : "") + '" data-energy-axis="energy" data-energy-val="' + val + '">' + escapeHtml(lbl) + '</button>';
+                 }).join("") +
+          '      </div>' +
+          '    </div>' +
+          '    <button type="button" class="btn btn-primary" id="run-energy-diag-btn" style="width:100%;">🧭 3분 에너지 좌표 진단 결과 확인</button>' +
+          '  </div>' +
+
+          '  <div class="energy-visual-result">' +
+          '    <div class="energy-quad-map" aria-label="에너지 좌표 4사분면 지도">' +
+          '      <span class="eq-label eq-tl">깊은 성찰</span>' +
+          '      <span class="eq-label eq-tr">활력 · 보람</span>' +
+          '      <span class="eq-label eq-bl">안전 보호</span>' +
+          '      <span class="eq-label eq-br">잔잔한 회상</span>' +
+          '      <div class="eq-axis-x"></div>' +
+          '      <div class="eq-axis-y"></div>' +
+          '      <div class="eq-dot" style="left:' + dotX + '%; top:' + dotY + '%;" title="현재 나의 에너지 좌표"></div>' +
+          '    </div>' +
+          '    <div class="energy-result-box" id="energy-result-box">' +
+          '      <span class="badge ' + escapeHtml(quad.badgeClass || "badge-emerald") + '">' + escapeHtml(quad.label) + '</span>' +
+          '      <p style="margin:8px 0 6px; font-size:0.88rem; color:var(--ink-900); line-height:1.55;">' + escapeHtml(quad.comment) + '</p>' +
+          '      <div style="font-size:0.8rem; color:var(--emerald-700); font-weight:700; margin-bottom:10px;">💡 안내 코멘트: ' + escapeHtml(quad.writingTip) + '</div>' +
+          '      <div class="energy-rec-weeks">' +
+          '        <span style="font-size:0.78rem; font-weight:800; color:var(--navy-800); width:100%;">🎯 오늘 집필하기 좋은 추천 주차 (클릭 시 바로 이동):</span>' +
+                   (quad.recommendedWeeks || []).map(function (wNum) {
+                     var wObj = getWeekObjByNum(wNum);
+                     var shortTitle = wObj ? wObj.title.split(":")[0].trim() : (wNum + "주차");
+                     return '<button type="button" class="btn ' + (state.selectedWeek === wNum ? "btn-emerald" : "btn-outline") + ' btn-sm" data-energy-goto-week="' + wNum + '">👉 ' + wNum + '주차 · ' + escapeHtml(shortTitle) + '</button>';
+                   }).join("") +
+          '      </div>' +
+          '    </div>' +
+          '  </div>' +
+          '</div>'
+        : '<div style="margin-top:10px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; font-size:0.84rem; color:var(--ink-700);">' +
+          '  <span>현재 좌표: <strong style="color:var(--navy-900);">' + escapeHtml(quad.label) + '</strong> (정서 ' + ed.emotion + '/5 · 기력 ' + ed.energy + '/5)</span>' +
+          '  <span style="color:var(--emerald-700); font-weight:700;">추천 주차: ' + (quad.recommendedWeeks || []).map(function (n) { return n + "주차"; }).join(" · ") + '</span>' +
+          '</div>') +
+      '</section>'
     );
   }
 
@@ -1074,6 +1193,20 @@ window.KGAB.studioView = (function () {
       '      <button type="button" class="btn btn-ghost btn-sm" id="qa-select-all-btn">' + (checkedCount === activeQs.length ? "전체 해제" : "전체 선택 (" + activeQs.length + "개)") + '</button>' +
       '    </div>' +
       '  </div>' +
+      '  <div class="qa-quick-dropdown-bar">' +
+      '    <label for="qa-quick-select-dropdown" style="font-size:0.84rem; font-weight:800; color:var(--navy-800); white-space:nowrap;">📌 드롭다운으로 질문 바로 고르기:</label>' +
+      '    <select id="qa-quick-select-dropdown" class="form-control qa-quick-dropdown" aria-label="주차별 질문 드롭다운 빠른 선택">' +
+      '      <option value="">— 질문 ' + totalPoolCount + '종 중 하나를 선택해 바로 열기 —</option>' +
+             activeQs.map(function (q, idx) {
+               var prev = q.length > 42 ? q.slice(0, 42) + "..." : q;
+               return '<option value="active:' + idx + '">[기본 ' + (idx + 1) + '] ' + escapeHtml(prev) + '</option>';
+             }).join("") +
+             (weekObj.questionPool || []).map(function (pq, pIdx) {
+               var prev = pq.length > 42 ? pq.slice(0, 42) + "..." : pq;
+               return '<option value="pool:' + pIdx + '">[예비 ' + (pIdx + 1) + '] ' + escapeHtml(prev) + '</option>';
+             }).join("") +
+      '    </select>' +
+      '  </div>' +
       '  <div class="qa-list">' +
       activeQs.map(function (q, idx) {
         var isChecked = Boolean(state.qa.selected[idx]);
@@ -1158,6 +1291,68 @@ window.KGAB.studioView = (function () {
           }).join("") +
           '</div>'
         : "") +
+      '</div>'
+    );
+  }
+
+  function renderThreeWordSurgeryReportHtml(block) {
+    var rep = block && block.surgeryReport;
+    if (!rep) return "";
+    var c = rep.counts || { "상투적 미화": 0, "기계적 번역투": 0, "허구의 수식": 0 };
+    var ops = Array.isArray(rep.operations) ? rep.operations : [];
+    var facts = Array.isArray(rep.preservedFacts) ? rep.preservedFacts : [];
+    var hasDiff = rep.afterText && rep.afterText !== rep.beforeText;
+    return (
+      '<div class="surgery-report-panel" data-surgery-report="' + block.id + '" role="region" aria-label="빨간 펜 3단어 수술 비교 리포트">' +
+      '  <div class="surgery-report-head">' +
+      '    <div>' +
+      '      <strong style="font-size:0.94rem; color:var(--redpen-700); display:block;">🖍️ 빨간 펜 3단어 수술 교정 전/후 비교 리포트</strong>' +
+      '      <span style="font-size:0.8rem; color:var(--ink-700);">' + escapeHtml(rep.summary) + '</span>' +
+      '    </div>' +
+      '    <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">' +
+      '      <span class="badge badge-red">상투적 미화 ' + c["상투적 미화"] + '</span>' +
+      '      <span class="badge badge-navy">기계적 번역투 ' + c["기계적 번역투"] + '</span>' +
+      '      <span class="badge badge-gold">허구의 수식 ' + c["허구의 수식"] + '</span>' +
+      '      <button type="button" class="btn btn-ghost btn-sm" data-surgery-close="' + block.id + '">닫기</button>' +
+      '    </div>' +
+      '  </div>' +
+      (ops.length > 0
+        ? '<div class="surgery-ops-list">' +
+          ops.map(function (op) {
+            return (
+              '<div class="surgery-op-item">' +
+              '  <span class="surgery-op-cat">' + escapeHtml(op.category) + '</span>' +
+              '  <span class="redpen-strike">' + escapeHtml(op.removedWord) + '</span>' +
+              '  <span aria-hidden="true">➔</span>' +
+              '  <strong style="color:var(--emerald-700);">' + escapeHtml(op.replacedWith) + '</strong>' +
+              '  <span class="surgery-op-reason">' + escapeHtml(op.reason) + '</span>' +
+              '</div>'
+            );
+          }).join("") +
+          '</div>'
+        : '<div style="font-size:0.82rem; color:var(--emerald-700); background:var(--emerald-100); padding:8px 12px; border-radius:8px; margin-top:8px;">✓ 상투적 미화·기계적 번역투·허구의 수식이 없는 담백한 화자 본인의 문장입니다.</div>') +
+      (facts.length > 0
+        ? '<div class="surgery-facts-bar">' +
+          '  <strong>🌿 지켜 낸 화자의 구체적 사실 · 감각 어휘:</strong>' +
+          facts.map(function (f) { return '<span class="surgery-fact-chip">' + escapeHtml(f) + '</span>'; }).join("") +
+          '</div>'
+        : "") +
+      '  <div class="surgery-compare-grid">' +
+      '    <div class="surgery-compare-col before">' +
+      '      <div class="rp-col-label">교정 전 (AI 초고 · 현 본문)</div>' +
+      '      <div class="rp-col-text">' + escapeHtml(rep.beforeText) + '</div>' +
+      '    </div>' +
+      '    <div class="surgery-compare-col after">' +
+      '      <div class="rp-col-label" style="color:var(--emerald-700);">교정 후 (빨간 펜 3단어 수술본)</div>' +
+      '      <div class="rp-col-text">' + escapeHtml(rep.afterText) + '</div>' +
+      '    </div>' +
+      '  </div>' +
+      '  <div class="surgery-report-actions">' +
+      '    <span style="font-size:0.78rem; color:var(--ink-500);">상투적 미화·기계적 번역투·허구의 수식을 걷어내고 화자의 실제 목소리와 감각을 보존합니다.</span>' +
+      (hasDiff
+        ? '<button type="button" class="btn btn-redpen btn-sm" data-surgery-apply="' + block.id + '">✓ 3단어 수술 결과 본문에 적용</button>'
+        : '<span class="badge badge-emerald">✓ 원문 진정성 확인 완료</span>') +
+      '  </div>' +
       '</div>'
     );
   }
@@ -1268,10 +1463,12 @@ window.KGAB.studioView = (function () {
           '</div>') +
 
       '    <div class="rp-decision-row">' +
+      '      <button type="button" class="btn btn-redpen btn-sm" data-para-surgery="' + block.id + '">🖍️ 빨간 펜 3단어 수술 (상투·번역·허구 제거)</button>' +
       '      <button type="button" class="btn ' + (block.status === "accepted" ? "btn-emerald" : "btn-primary") + ' btn-sm" data-para-accept="' + block.id + '">✓ 문단 전체 수락</button>' +
       '      <button type="button" class="btn btn-outline btn-sm" data-para-keep="' + block.id + '">↩ 원문 유지</button>' +
-      '      <span style="font-size:0.8rem; color:var(--ink-500); margin-left:auto;">제안 박스 단어를 고친 뒤 [문단 전체 수락]을 누르거나, 아래 본문을 직접 고쳐 저장하세요.</span>' +
+      '      <span style="font-size:0.8rem; color:var(--ink-500); margin-left:auto;">질문별 3단어 수술로 비교 리포트를 보거나 아래 본문을 직접 고쳐 저장하세요.</span>' +
       '    </div>' +
+      renderThreeWordSurgeryReportHtml(block) +
       '  </div>' +
 
       '  <div class="inline-editor-wrap">' +
@@ -1339,6 +1536,7 @@ window.KGAB.studioView = (function () {
   }
 
   function render(container) {
+    mountedContainer = container;
     hydrateOnce();
     var weekObj = getWeekObj();
     var step = getCurrentStep();
@@ -1356,19 +1554,20 @@ window.KGAB.studioView = (function () {
     container.innerHTML =
       '<div class="studio-hero">' +
       '  <div class="container">' +
-      '    <span class="badge badge-gold" style="margin-bottom:8px;">K-GAB STUDIO v1.1 · CO-EVOLVING LIVING AUTOBIOGRAPHY STUDIO</span>' +
+      '    <span class="badge badge-gold" style="margin-bottom:8px;">시리즈 01 연동 · K-GAB LIVING TEXTBOOK STUDIO</span>' +
       '    <h1>🎙️ 수강생 AI 자서전 체험관</h1>' +
-      '    <p>질문 5종 선택·교체 & 새 질문 제안 ➔ 떠오른 기억 자동 챕터 분류 ➔ 1,200~1,500자 확장·맞춤 제목 ➔ 추가 문장 Red Pen 즉시 점검 및 최종 저장까지 한 번에 완성합니다.</p>' +
+      '    <p>3분 에너지 좌표 진단 ➔ 질문 5종+ 선택·새 질문 제안 & 떠오른 이야기 자동 분류 ➔ 지능형 필사 비서 1,200~1,500자 확장·소제목 3종 ➔ 질문별 빨간 펜 3단어 수술(상투적 미화·기계적 번역투·허구의 수식 제거)까지 한 번에 완성합니다.</p>' +
       '  </div>' +
       '</div>' +
 
       '<div class="container">' +
-      renderCoEvolutionBannerHtml() +
+      renderCoEvolutionBannerHtml(weekObj) +
+      renderEnergyDiagnosisCardHtml() +
       '  <div class="wizard-steps">' +
-      '    <div class="wizard-step ' + (step > 1 ? "done" : "active") + '"><div class="wizard-step-num">' + (step > 1 ? "✓" : "1") + '</div><div><strong style="font-size:0.88rem; display:block;">10주 테마 & 비학습 점검</strong><span style="font-size:0.75rem; color:var(--ink-500);">테마 선택 · ZDR 보호</span></div></div>' +
-      '    <div class="wizard-step ' + (step > 2 ? "done" : (step === 2 ? "active" : "")) + '"><div class="wizard-step-num">' + (step > 2 ? "✓" : "2") + '</div><div><strong style="font-size:0.88rem; display:block;">질문 체크 & 구술 취합</strong><span style="font-size:0.75rem; color:var(--ink-500);">예시 분리 · 질문별 STT</span></div></div>' +
-      '    <div class="wizard-step ' + (step > 3 ? "done" : (step === 3 ? "active" : "")) + '"><div class="wizard-step-num">' + (step > 3 ? "✓" : "3") + '</div><div><strong style="font-size:0.88rem; display:block;">1,200~1,500자 확장 & 제목</strong><span style="font-size:0.75rem; color:var(--ink-500);">기승전결 · 제목 3종 생성</span></div></div>' +
-      '    <div class="wizard-step ' + (masteryComplete ? "done" : (step === 4 ? "active" : "")) + '"><div class="wizard-step-num">' + (masteryComplete ? "✓" : "4") + '</div><div><strong style="font-size:0.88rem; display:block;">문단 Red Pen & 최종 저장</strong><span style="font-size:0.75rem; color:var(--ink-500);">' + resolvedParas + '/' + totalParas + ' 문단 확정</span></div></div>' +
+      '    <div class="wizard-step ' + (step > 1 ? "done" : "active") + '"><div class="wizard-step-num">' + (step > 1 ? "✓" : "1") + '</div><div><strong style="font-size:0.88rem; display:block;">에너지 진단 & 10주 테마</strong><span style="font-size:0.75rem; color:var(--ink-500);">좌표 진단 · ZDR 비학습</span></div></div>' +
+      '    <div class="wizard-step ' + (step > 2 ? "done" : (step === 2 ? "active" : "")) + '"><div class="wizard-step-num">' + (step > 2 ? "✓" : "2") + '</div><div><strong style="font-size:0.88rem; display:block;">질문 5종+ & STT 구술</strong><span style="font-size:0.75rem; color:var(--ink-500);">예시 분리 · 새 질문·단상 분류</span></div></div>' +
+      '    <div class="wizard-step ' + (step > 3 ? "done" : (step === 3 ? "active" : "")) + '"><div class="wizard-step-num">' + (step > 3 ? "✓" : "3") + '</div><div><strong style="font-size:0.88rem; display:block;">지능형 필사 비서 확장</strong><span style="font-size:0.75rem; color:var(--ink-500);">1,200~1,500자 · 소제목 3종</span></div></div>' +
+      '    <div class="wizard-step ' + (masteryComplete ? "done" : (step === 4 ? "active" : "")) + '"><div class="wizard-step-num">' + (masteryComplete ? "✓" : "4") + '</div><div><strong style="font-size:0.88rem; display:block;">빨간 펜 3단어 수술 & 저장</strong><span style="font-size:0.75rem; color:var(--ink-500);">' + resolvedParas + '/' + totalParas + ' 문단 확정</span></div></div>' +
       '  </div>' +
 
       '  <div class="studio-grid">' +
@@ -1425,6 +1624,11 @@ window.KGAB.studioView = (function () {
       '            </div>' +
       '          </div>' +
 
+      '          <div class="stt-guide-box" role="note" aria-label="스마트폰 STT 음성 입력 안내 (초고 본문과 완전 격리)">' +
+      '            <strong>🎙️ 스마트폰 음성 구술(STT) 안내 — 실제 초고 영역과 완전 격리됨</strong>' +
+      '            <span>마이크 버튼을 누르고 <strong>“언제 · 어디서 · 누구와 · 어떤 냄새/소리였는지”</strong>를 대화하듯 편하게 말씀해 주세요. 위 참고 예시문이나 안내 문구는 아래 나의 초고 입력창에 절대 섞이지 않습니다.</span>' +
+      '          </div>' +
+
       '          <div class="stt-toolbar" style="margin-top:10px;">' +
       '            <button type="button" class="mic-btn ' + (isRecIntegrated ? "recording" : "") + '" id="stt-mic-btn">' +
       (isRecIntegrated ? "⏹️ 음성 구술 중지 (통합 본문 받아쓰기 중...)" : "🎙️ 통합 본문에 마이크로 이어 말하기") +
@@ -1432,7 +1636,7 @@ window.KGAB.studioView = (function () {
       '            <button type="button" class="btn btn-outline" id="run-preclean-btn" ' + (!userDraft.trim() ? "disabled" : "") + '>🧹 1차 구술 자동 정제 (간투사·반복어·오탈자)</button>' +
       '          </div>' +
 
-      '          <textarea id="voice-input-area" class="dictation-area" placeholder="위 질문에 체크하고 답하시면 이곳에 자동으로 모입니다. 물론 바로 마이크 버튼을 눌러 자유롭게 말씀하시거나 직접 입력하셔도 됩니다. (예시문은 절대 섞이지 않습니다.)">' + escapeHtml(userDraft) + '</textarea>' +
+      '          <textarea id="voice-input-area" class="dictation-area" placeholder="이곳은 오직 나의 실제 구술 초고 영역입니다. 위 질문에 체크하고 답하시거나 마이크로 자유롭게 말씀해 주세요.">' + escapeHtml(userDraft) + '</textarea>' +
 
       renderCleanReportHtml() +
 
@@ -1447,8 +1651,8 @@ window.KGAB.studioView = (function () {
       '              <button type="button" class="btn btn-ghost btn-sm" id="view-prompt-btn">📄 프롬프트 기준</button>' +
       '            </div>' +
       '            <div style="display:flex; gap:8px; flex-wrap:wrap;">' +
-      '              <button type="button" class="btn btn-outline" id="polish-voice-btn" ' + (!state.privacyChecked || state.isNormalizing ? "disabled" : "") + '>✨ 말투 살려 다듬기</button>' +
-      '              <button type="button" class="btn btn-primary" id="expand-essay-btn" ' + (!state.privacyChecked || state.isNormalizing ? "disabled" : "") + '>📖 1,200~1,500자 자서전으로 확장하기</button>' +
+      '              <button type="button" class="btn btn-outline" id="polish-voice-btn" ' + (!state.privacyChecked || state.isNormalizing ? "disabled" : "") + '>✨ 지능형 필사 비서 말투 다듬기</button>' +
+      '              <button type="button" class="btn btn-primary" id="expand-essay-btn" ' + (!state.privacyChecked || state.isNormalizing ? "disabled" : "") + '>📖 지능형 필사 비서 1,200~1,500자 확장</button>' +
       '            </div>' +
       '          </div>' +
       '        </div>' +
@@ -1506,7 +1710,8 @@ window.KGAB.studioView = (function () {
           '      <button type="button" class="vm-btn ' + (state.paraViewMode === "inline" ? "active" : "") + '" data-view-mode="inline">인라인 비교</button>' +
           '    </div>' +
           '    <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">' +
-          '      <button type="button" class="btn btn-instant-recheck btn-sm" id="instant-recheck-all-btn">🔍 추가 문장 Red Pen 즉시 점검</button>' +
+          '      <button type="button" class="btn btn-redpen btn-sm" id="run-all-surgery-btn">🖍️ 전 문단 빨간 펜 3단어 수술</button>' +
+          '      <button type="button" class="btn btn-instant-recheck btn-sm" id="instant-recheck-all-btn">🔍 추가 문장 맞춤법·호흡 점검</button>' +
           '      <button type="button" class="btn btn-emerald btn-sm" id="accept-all-paras-btn">✓ 모든 문단 수락</button>' +
           '      <button type="button" class="btn btn-outline btn-sm" id="add-new-para-btn">+ 새 문단 추가</button>' +
           '    </div>' +
@@ -2144,6 +2349,65 @@ window.KGAB.studioView = (function () {
   }
 
   function bindEvents(container) {
+    /* 0. Living Textbook Banner Back to Landing Roadmap */
+    var backLandingBtn = document.getElementById("back-to-landing-roadmap-btn");
+    if (backLandingBtn) {
+      backLandingBtn.addEventListener("click", function () {
+        if (window.KGAB.app && window.KGAB.app.navigate) {
+          window.KGAB.app.navigate("landing");
+        }
+      });
+    }
+
+    /* 0-B. 3-Minute Energy Coordinate Diagnosis Interactions */
+    var toggleEnergyBtn = document.getElementById("toggle-energy-diag-btn");
+    if (toggleEnergyBtn) {
+      toggleEnergyBtn.addEventListener("click", function () {
+        state.energyDiagnosis.collapsed = !state.energyDiagnosis.collapsed;
+        persistState();
+        render(container);
+      });
+    }
+
+    container.querySelectorAll("[data-energy-axis]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var axis = btn.getAttribute("data-energy-axis");
+        var val = parseInt(btn.getAttribute("data-energy-val"), 10);
+        if (!val || val < 1 || val > 5) return;
+        if (axis === "emotion") state.energyDiagnosis.emotion = val;
+        if (axis === "energy") state.energyDiagnosis.energy = val;
+        state.energyDiagnosis.diagnosed = true;
+        persistState();
+        render(container);
+      });
+    });
+
+    var runEnergyBtn = document.getElementById("run-energy-diag-btn");
+    if (runEnergyBtn) {
+      runEnergyBtn.addEventListener("click", function () {
+        state.energyDiagnosis.diagnosed = true;
+        var quad = evaluateEnergyQuadrant(state.energyDiagnosis.emotion, state.energyDiagnosis.energy);
+        addEditLog("energy-diagnosis", "3분 에너지 좌표 진단 완료 (" + quad.label + ")");
+        persistState();
+        render(container);
+        if (window.KGAB.app && window.KGAB.app.toast) {
+          window.KGAB.app.toast("🧭 진단 완료: " + quad.label + " — 추천 주차(" + (quad.recommendedWeeks || []).join("·") + "주차)를 확인해 보세요.", "emerald");
+        }
+      });
+    }
+
+    container.querySelectorAll("[data-energy-goto-week]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var w = parseInt(btn.getAttribute("data-energy-goto-week"), 10);
+        if (!w || w < 1 || w > 10) return;
+        selectWeek(w);
+        var wObj = getWeekObjByNum(w);
+        if (window.KGAB.app && window.KGAB.app.toast && wObj) {
+          window.KGAB.app.toast("🧭 에너지 추천 주차 " + w + "주차 「" + wObj.title.split(":")[0].trim() + "」로 이동했습니다.", "emerald");
+        }
+      });
+    });
+
     /* 1. Theme Buttons */
     container.querySelectorAll(".theme-btn").forEach(function (btn) {
       btn.addEventListener("click", function () {
@@ -2241,6 +2505,44 @@ window.KGAB.studioView = (function () {
         render(container);
       });
     });
+
+    /* 5-A. Quick Question Dropdown Selector */
+    var quickDropdown = document.getElementById("qa-quick-select-dropdown");
+    if (quickDropdown) {
+      quickDropdown.addEventListener("change", function () {
+        var rawVal = String(quickDropdown.value || "");
+        if (!rawVal) return;
+        var weekObjNow = getWeekObj();
+        if (rawVal.indexOf("active:") === 0) {
+          var aIdx = parseInt(rawVal.slice(7), 10);
+          if (!isNaN(aIdx) && state.qa.activeQuestions[aIdx]) {
+            state.qa.selected[aIdx] = true;
+            syncIntegratedDraft(false);
+            persistState();
+            render(container);
+            window.KGAB.app.toast("📌 질문 " + (aIdx + 1) + "을 선택해 답변 입력창을 열었습니다.", "emerald");
+          }
+        } else if (rawVal.indexOf("pool:") === 0) {
+          var pIdx = parseInt(rawVal.slice(5), 10);
+          var poolQ = weekObjNow && weekObjNow.questionPool && weekObjNow.questionPool[pIdx];
+          if (poolQ) {
+            var existingIdx = state.qa.activeQuestions.indexOf(poolQ);
+            if (existingIdx !== -1) {
+              state.qa.selected[existingIdx] = true;
+            } else {
+              state.qa.activeQuestions.push(poolQ);
+              state.qa.selected.push(true);
+              state.qa.answers.push("");
+            }
+            addEditLog("question-pool", "예비 질문 드롭다운 추가 (“" + poolQ.slice(0, 22) + "...”)");
+            syncIntegratedDraft(false);
+            persistState();
+            render(container);
+            window.KGAB.app.toast("📌 예비 질문을 질문 목록에 추가하고 답변 입력창을 열었습니다.", "emerald");
+          }
+        }
+      });
+    }
 
     /* 5-A. Question Swap Dropdown (Combobox) */
     container.querySelectorAll("[data-q-swap]").forEach(function (sel) {
@@ -3366,6 +3668,101 @@ window.KGAB.studioView = (function () {
       });
     });
 
+    /* 14-B. Red Pen 3-Word Surgery (Per-Question/Paragraph & All Paragraphs) */
+    function executeApplySurgeryToBlock(block) {
+      if (!block || !block.surgeryReport || !block.surgeryReport.afterText) return;
+      pushUndoSnapshot("빨간 펜 3단어 수술 반영");
+      block.currentText = block.surgeryReport.afterText;
+      block.suggestedText = block.surgeryReport.afterText;
+      block.status = "accepted";
+      block.userEdited = false;
+      block.needsProofread = false;
+      block.lastProofreadText = block.currentText;
+      block.savedAt = persistState();
+      addEditLog("surgery-apply", (block.sourceLabel || "문단") + " 빨간 펜 3단어 수술 반영 (" + block.surgeryReport.totalCount + "곳)");
+      persistState();
+      render(container);
+      if (window.KGAB.app && window.KGAB.app.toast) {
+        window.KGAB.app.toast("🖍️ 빨간 펜 3단어 수술 결과를 본문에 안전하게 반영했습니다.", "emerald");
+      }
+    }
+
+    container.querySelectorAll("[data-para-surgery]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        syncLiveEditorsFromDom(container);
+        var pid = btn.getAttribute("data-para-surgery");
+        var block = findParaById(pid);
+        if (!block) return;
+        var report = getEngine().runThreeWordSurgery(block, getWeekObj());
+        block.surgeryReport = report;
+        state.selectedParaId = pid;
+        addEditLog("surgery-run", (block.sourceLabel || "문단") + " 빨간 펜 3단어 수술 점검 (" + report.totalCount + "곳 검출)");
+        persistState();
+        render(container);
+        if (window.KGAB.app && window.KGAB.app.toast) {
+          window.KGAB.app.toast("🖍️ " + report.summary, report.totalCount > 0 ? "emerald" : "");
+        }
+      });
+    });
+
+    var runAllSurgeryBtn = document.getElementById("run-all-surgery-btn");
+    if (runAllSurgeryBtn) {
+      runAllSurgeryBtn.addEventListener("click", function () {
+        syncLiveEditorsFromDom(container);
+        var weekObjNow = getWeekObj();
+        var totalHits = 0;
+        state.paragraphs.forEach(function (blk) {
+          var rep = getEngine().runThreeWordSurgery(blk, weekObjNow);
+          blk.surgeryReport = rep;
+          totalHits += rep.totalCount;
+        });
+        addEditLog("surgery-all", "전 문단 빨간 펜 3단어 수술 리포트 생성 (총 " + totalHits + "곳 검출)");
+        persistState();
+        render(container);
+        if (window.KGAB.app && window.KGAB.app.toast) {
+          window.KGAB.app.toast("🖍️ 전 문단 빨간 펜 3단어 수술 리포트 생성 완료 (총 " + totalHits + "곳 검출). 각 문단 비교 리포트를 확인해 주세요.", "emerald");
+        }
+      });
+    }
+
+    container.querySelectorAll("[data-surgery-close]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var pid = btn.getAttribute("data-surgery-close");
+        var block = findParaById(pid);
+        if (block) {
+          block.surgeryReport = null;
+          persistState();
+          render(container);
+        }
+      });
+    });
+
+    container.querySelectorAll("[data-surgery-apply]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var pid = btn.getAttribute("data-surgery-apply");
+        var block = findParaById(pid);
+        if (!block || !block.surgeryReport) return;
+        if (block.userEdited) {
+          var bodyHtml =
+            '<p style="color:var(--ink-700); line-height:1.65;">이 문단에는 직접 수정하신 내용이 있습니다. <strong>빨간 펜 3단어 수술본</strong>으로 덮어쓰시겠습니까?</p>' +
+            '<div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">' +
+            '  <button type="button" class="btn btn-ghost" onclick="window.KGAB.app.closeModal()">취소 (내 수정본 유지)</button>' +
+            '  <button type="button" class="btn btn-redpen" id="confirm-surgery-overwrite-btn">✓ 수술 결과로 반영</button>' +
+            '</div>';
+          window.KGAB.app.openModal("⚠️ 직접 수정한 문단 보호 확인", bodyHtml, false);
+          var confBtn = document.getElementById("confirm-surgery-overwrite-btn");
+          if (confBtn) {
+            confBtn.addEventListener("click", function () {
+              window.KGAB.app.closeModal();
+              executeApplySurgeryToBlock(block);
+            });
+          }
+          return;
+        }
+        executeApplySurgeryToBlock(block);
+      });
+    });
+
     bindSentenceChipEvents(container, container);
 
     var closeSentBtn = document.getElementById("close-sent-edit-btn");
@@ -3684,7 +4081,7 @@ window.KGAB.studioView = (function () {
       '    </div>' +
       '    <div>' +
       '      <div style="font-family:var(--font-serif); font-size:1.1rem; font-weight:700;">' + escapeHtml(state.authorName) + ' 지음</div>' +
-      '      <div style="font-size:0.78rem; color:rgba(255,255,255,0.7); margin-top:4px;">도서출판 리부트북스(신고 예정) · K-GAB 인생회고인증원(설립 추진 중)</div>' +
+      '      <div style="font-size:0.78rem; color:rgba(255,255,255,0.7); margin-top:4px;">시리즈 01 『누구나 쉽게 쓰는 AI 자서전 수업』 · 도서출판 리부트북스</div>' +
       '      <div style="font-size:0.74rem; color:#9FE2C6; margin-top:6px;">✓ 저자 원문 100% 반영 (' + totalChars.toLocaleString() + '자 · ' + finalParagraphs.length + '문단)</div>' +
       '    </div>' +
       '  </div>' +
@@ -3714,8 +4111,25 @@ window.KGAB.studioView = (function () {
     if (podExpBtn) podExpBtn.addEventListener("click", exportFinalManuscriptTxt);
   }
 
+  function selectWeek(weekNum) {
+    var w = parseInt(weekNum, 10);
+    if (!w || w < 1 || w > 10) return;
+    hydrateOnce();
+    if (w !== state.selectedWeek) {
+      stopRecording();
+      persistState();
+      state.selectedWeek = w;
+      loadWeekState(w);
+    }
+    var targetContainer = mountedContainer || (typeof document !== "undefined" ? document.getElementById("view-studio") : null);
+    if (targetContainer) {
+      render(targetContainer);
+    }
+  }
+
   return {
     render: render,
+    selectWeek: selectWeek,
     stopRecording: stopRecording,
     exportFinalManuscriptTxt: exportFinalManuscriptTxt
   };
