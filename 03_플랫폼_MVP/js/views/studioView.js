@@ -113,6 +113,14 @@ window.KGAB.studioView = (function () {
       energy: 4,
       diagnosed: false,
       collapsed: false
+    },
+    collapsedSections: {
+      livingBanner: false,
+      energyDiag: false,
+      themePicker: false,
+      questionGuide: false,
+      sparkWidget: false,
+      redPenStudio: false
     }
   };
 
@@ -239,6 +247,7 @@ window.KGAB.studioView = (function () {
       store.lastWeek = state.selectedWeek;
       store.authorName = state.authorName;
       store.energyDiagnosis = state.energyDiagnosis;
+      store.studioCollapsed = state.collapsedSections;
       store.byWeek[String(state.selectedWeek)] = {
         qa: state.qa,
         extraStories: state.extraStories,
@@ -308,6 +317,14 @@ window.KGAB.studioView = (function () {
         diagnosed: Boolean(store.energyDiagnosis.diagnosed),
         collapsed: Boolean(store.energyDiagnosis.collapsed)
       };
+    }
+    if (store.studioCollapsed && typeof store.studioCollapsed === "object") {
+      Object.keys(state.collapsedSections).forEach(function (k) {
+        if (store.studioCollapsed[k] !== undefined) {
+          state.collapsedSections[k] = Boolean(store.studioCollapsed[k]);
+        }
+      });
+      state.energyDiagnosis.collapsed = state.collapsedSections.energyDiag;
     }
     loadWeekState(state.selectedWeek);
   }
@@ -893,34 +910,43 @@ window.KGAB.studioView = (function () {
     return map[weekNum] || { chapter: "제" + weekNum + "주", pages: "시리즈 01 교재 수록", worksheet: "활동지 " + weekNum + "-1 ~ " + weekNum + "-4", focus: "10주 생애 회고" };
   }
 
-  function evaluateEnergyQuadrant(emotion, energy) {
-    var quads = (window.KGAB.platformData && window.KGAB.platformData.energyQuadrants) || {};
-    var eVal = Number(emotion) || 3;
-    var gVal = Number(energy) || 3;
-    if (eVal >= 3 && gVal >= 3) return quads.vitalWarm || { id: "vitalWarm", label: "활력 · 보람 존", badgeClass: "badge-emerald", comment: "오늘 마음과 기력이 모두 든든합니다.", writingTip: "오감이 살아 있는 장면을 편하게 말해 보세요.", recommendedWeeks: [3, 4, 6, 9] };
-    if (eVal >= 3 && gVal < 3) return quads.calmWarm || { id: "calmWarm", label: "잔잔한 회상 존", badgeClass: "badge-navy", comment: "차분하고 따뜻한 회상에 좋은 상태입니다.", writingTip: "마음에 닿는 질문 1~2개만 골라 시작해 보세요.", recommendedWeeks: [1, 2, 5] };
-    if (eVal < 3 && gVal >= 3) return quads.deepReflect || { id: "deepReflect", label: "깊은 성찰 · 통합 존", badgeClass: "badge-gold", comment: "삶의 고비와 원칙을 차분히 정리하기 좋은 힘입니다.", writingTip: "미화하지 말고 그날의 사실에 집중하세요.", recommendedWeeks: [7, 8, 10] };
-    return quads.gentleRest || { id: "gentleRest", label: "안전 보호 · 가벼운 기록 존", badgeClass: "badge-red", comment: "무리하지 말고 가장 안전한 3문장만 가볍게 기록해 보세요.", writingTip: "3불 원칙 안에서 감당 가능한 기억만 꺼냅니다.", recommendedWeeks: [1, 5, 6] };
+  function getEnergyProfile25(emotion, energy) {
+    var eVal = Math.max(1, Math.min(5, Number(emotion) || 4));
+    var gVal = Math.max(1, Math.min(5, Number(energy) || 4));
+    var matrix = (window.KGAB.platformData && window.KGAB.platformData.energyMatrix25) || {};
+    var key = eVal + "-" + gVal;
+    if (matrix[key]) return matrix[key];
+    return {
+      coordName: "잔잔한 수면의 균형 나침반",
+      badgeClass: "badge-emerald",
+      empathyDiag: "차분한 호흡으로 나의 이야기를 정직하게 꺼내어 기록할 수 있는 상태입니다.",
+      rxPrescription: "1,200~1,500자 표준 완결 · 질문 2개 선택 후 지능형 필사 비서 정돈",
+      recommendedWeeks: [1, 2, 4],
+      warmupQuestion: "오늘 이 자리에 앉아 가장 먼저 떠오른 따뜻한 기억의 소리나 냄새는 무엇인가요?"
+    };
   }
 
   function renderCoEvolutionBannerHtml(weekObj) {
     var w = weekObj || getWeekObj();
     var meta = getSeries01SyncMeta(w.week);
+    var isFolded = Boolean(state.collapsedSections.livingBanner);
     return (
       '<div class="co-evolve-banner living-textbook-banner" id="living-studio-banner" role="region" aria-label="시리즈 01 살아있는 교과서 실시간 동기화 배너">' +
       '  <div class="co-evolve-banner-main">' +
       '    <span class="co-evolve-icon" aria-hidden="true">📘</span>' +
       '    <div class="co-evolve-text">' +
-      '      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:3px;">' +
+      '      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:' + (isFolded ? "0" : "4px") + ';">' +
       '        <span class="badge badge-navy">시리즈 01 실시간 동기화</span>' +
       '        <span class="badge badge-gold">' + escapeHtml(meta.chapter) + ' · ' + escapeHtml(meta.pages) + ' · ' + escapeHtml(meta.worksheet) + '</span>' +
       '      </div>' +
-      '      <strong>『누구나 쉽게 쓰는 AI 자서전 수업』 살아있는 교과서</strong> — 현재 <strong>' + w.week + '주차 「' + escapeHtml(w.title) + '」</strong> 교재와 웹 체험관이 1:1로 연동되어 있습니다.' +
+      (!isFolded
+        ? '      <strong>『누구나 쉽게 쓰는 AI 자서전 수업』 살아있는 교과서</strong> — 현재 <strong>' + w.week + '주차 「' + escapeHtml(w.title) + '」</strong> 교재와 웹 체험관이 1:1로 연동되어 있습니다.'
+        : '') +
       '    </div>' +
       '  </div>' +
       '  <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">' +
-      '    <span class="badge badge-emerald">LIVING TEXTBOOK · ' + w.week + '/10주</span>' +
       '    <button type="button" class="btn btn-outline btn-sm" id="back-to-landing-roadmap-btn">← 10주 로드맵</button>' +
+      '    <button type="button" class="btn btn-ghost btn-sm section-fold-btn" data-studio-fold="livingBanner">' + (isFolded ? "▼ 배너 펼치기" : "▲ 접어 두기") + '</button>' +
       '  </div>' +
       '</div>'
     );
@@ -928,67 +954,88 @@ window.KGAB.studioView = (function () {
 
   function renderEnergyDiagnosisCardHtml() {
     var ed = state.energyDiagnosis || { emotion: 4, energy: 4, diagnosed: false, collapsed: false };
-    var quad = evaluateEnergyQuadrant(ed.emotion, ed.energy);
-    var emotionLabels = ["1 무거움", "2 뭉클함", "3 보통", "4 온화함", "5 따뜻함"];
-    var energyLabels = ["1 피곤함", "2 차분함", "3 적당함", "4 든든함", "5 활기참"];
+    var isCollapsed = Boolean(state.collapsedSections.energyDiag || ed.collapsed);
+    var axes = (window.KGAB.platformData && window.KGAB.platformData.energyAxes) || {};
+    var emotionSteps = axes.emotion || [
+      { value: 1, short: "꽁꽁 언 새벽" },
+      { value: 2, short: "흐린 늦가을" },
+      { value: 3, short: "잔잔한 봄호수" },
+      { value: 4, short: "따스한 햇살" },
+      { value: 5, short: "벅찬 한낮" }
+    ];
+    var energySteps = axes.energy || [
+      { value: 1, short: "방전 직전" },
+      { value: 2, short: "느린 걸음" },
+      { value: 3, short: "고른 숨결" },
+      { value: 4, short: "활기찬 발걸음" },
+      { value: 5, short: "솟구치는 힘" }
+    ];
+    var profile = getEnergyProfile25(ed.emotion, ed.energy);
+    var curEmotionObj = emotionSteps[ed.emotion - 1] || emotionSteps[3];
+    var curEnergyObj = energySteps[ed.energy - 1] || energySteps[3];
     var dotX = Math.round(((ed.emotion - 1) / 4) * 80 + 10);
     var dotY = Math.round((1 - (ed.energy - 1) / 4) * 80 + 10);
 
     return (
-      '<section class="card energy-diag-card" id="energy-diagnosis-card" aria-label="3분 에너지 좌표 진단">' +
+      '<section class="card energy-diag-card" id="energy-diagnosis-card" aria-label="3분 에너지 좌표 진단 (5×5 25조합)">' +
       '  <div class="energy-diag-header">' +
       '    <div>' +
       '      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">' +
-      '        <span class="badge badge-emerald">🧭 시작 전 3분 점검</span>' +
-      '        <strong style="font-size:1.08rem; color:var(--navy-900);">3분 에너지 좌표 진단 — 오늘 나의 회고 컨디션 살피기</strong>' +
+      '        <span class="badge badge-emerald">🧭 5×5 (25조합) 3분 점검</span>' +
+      '        <strong style="font-size:1.08rem; color:var(--navy-900);">3분 에너지 좌표 진단 — 오늘 나의 생애 에너지 좌표 찾기</strong>' +
       '      </div>' +
-      '      <p style="margin:4px 0 0; font-size:0.84rem; color:var(--ink-500);">오늘 마음의 온도(정서)와 기력(에너지)을 콕 찍어 보세요. 현재 상태에 가장 안전하고 잘 써지는 추천 주차를 안내해 드립니다.</p>' +
+      '      <p style="margin:4px 0 0; font-size:0.84rem; color:var(--ink-500);">오늘 마음의 온도(5단계)와 기력(5단계)의 25가지 조합에 맞춰 고유 좌표명, 구술 분량·호흡 처방, 추천 주차, 오감 워밍업 질문을 즉시 처방합니다.</p>' +
       '    </div>' +
-      '    <button type="button" class="btn btn-ghost btn-sm" id="toggle-energy-diag-btn">' +
-      (ed.collapsed ? "▼ 진단 펼치기" : "▲ 접어 두기") +
+      '    <button type="button" class="btn btn-ghost btn-sm section-fold-btn" id="toggle-energy-diag-btn" data-studio-fold="energyDiag">' +
+      (isCollapsed ? "▼ 진단 펼치기" : "▲ 접어 두기") +
       '    </button>' +
       '  </div>' +
-      (!ed.collapsed
+      (!isCollapsed
         ? '<div class="energy-diag-grid">' +
           '  <div class="energy-controls">' +
           '    <div class="energy-axis-block">' +
-          '      <div class="energy-axis-label"><strong>① 오늘 마음의 온도 (정서 상태)</strong><span>현재 선택: ' + escapeHtml(emotionLabels[ed.emotion - 1]) + '</span></div>' +
-          '      <div class="energy-scale-row" role="group" aria-label="마음의 온도 1에서 5 선택">' +
-                 emotionLabels.map(function (lbl, idx) {
-                   var val = idx + 1;
-                   return '<button type="button" class="energy-scale-btn ' + (ed.emotion === val ? "active" : "") + '" data-energy-axis="emotion" data-energy-val="' + val + '">' + escapeHtml(lbl) + '</button>';
+          '      <div class="energy-axis-label"><strong>① 오늘 마음의 온도 (5단계)</strong><span>선택: ' + ed.emotion + '단계 · ' + escapeHtml(curEmotionObj.short) + '</span></div>' +
+          '      <div class="energy-scale-row" role="group" aria-label="오늘 마음의 온도 5단계 선택">' +
+                 emotionSteps.map(function (st) {
+                   return '<button type="button" class="energy-scale-btn ' + (ed.emotion === st.value ? "active" : "") + '" data-energy-axis="emotion" data-energy-val="' + st.value + '"><small>' + st.value + '단계</small><span>' + escapeHtml(st.short) + '</span></button>';
                  }).join("") +
           '      </div>' +
           '    </div>' +
           '    <div class="energy-axis-block">' +
-          '      <div class="energy-axis-label"><strong>② 오늘의 기력 (회고 에너지)</strong><span>현재 선택: ' + escapeHtml(energyLabels[ed.energy - 1]) + '</span></div>' +
-          '      <div class="energy-scale-row" role="group" aria-label="회고 에너지 1에서 5 선택">' +
-                 energyLabels.map(function (lbl, idx) {
-                   var val = idx + 1;
-                   return '<button type="button" class="energy-scale-btn ' + (ed.energy === val ? "active" : "") + '" data-energy-axis="energy" data-energy-val="' + val + '">' + escapeHtml(lbl) + '</button>';
+          '      <div class="energy-axis-label"><strong>② 오늘의 기력 (5단계)</strong><span>선택: ' + ed.energy + '단계 · ' + escapeHtml(curEnergyObj.short) + '</span></div>' +
+          '      <div class="energy-scale-row" role="group" aria-label="오늘의 기력 5단계 선택">' +
+                 energySteps.map(function (st) {
+                   return '<button type="button" class="energy-scale-btn ' + (ed.energy === st.value ? "active" : "") + '" data-energy-axis="energy" data-energy-val="' + st.value + '"><small>' + st.value + '단계</small><span>' + escapeHtml(st.short) + '</span></button>';
                  }).join("") +
           '      </div>' +
           '    </div>' +
-          '    <button type="button" class="btn btn-primary" id="run-energy-diag-btn" style="width:100%;">🧭 3분 에너지 좌표 진단 결과 확인</button>' +
+          '    <button type="button" class="btn btn-primary" id="run-energy-diag-btn" style="width:100%;">🧭 좌표 (' + ed.emotion + ',' + ed.energy + ') 진단 기록 저장</button>' +
           '  </div>' +
 
           '  <div class="energy-visual-result">' +
-          '    <div class="energy-quad-map" aria-label="에너지 좌표 4사분면 지도">' +
+          '    <div class="energy-quad-map" aria-label="5×5 에너지 좌표 지도">' +
           '      <span class="eq-label eq-tl">깊은 성찰</span>' +
-          '      <span class="eq-label eq-tr">활력 · 보람</span>' +
-          '      <span class="eq-label eq-bl">안전 보호</span>' +
-          '      <span class="eq-label eq-br">잔잔한 회상</span>' +
+          '      <span class="eq-label eq-tr">벅찬 활력</span>' +
+          '      <span class="eq-label eq-bl">안전 쉼터</span>' +
+          '      <span class="eq-label eq-br">따스한 쉼</span>' +
           '      <div class="eq-axis-x"></div>' +
           '      <div class="eq-axis-y"></div>' +
-          '      <div class="eq-dot" style="left:' + dotX + '%; top:' + dotY + '%;" title="현재 나의 에너지 좌표"></div>' +
+          '      <div class="eq-dot" style="left:' + dotX + '%; top:' + dotY + '%;" title="현재 좌표 (' + ed.emotion + ', ' + ed.energy + ')"></div>' +
           '    </div>' +
           '    <div class="energy-result-box" id="energy-result-box">' +
-          '      <span class="badge ' + escapeHtml(quad.badgeClass || "badge-emerald") + '">' + escapeHtml(quad.label) + '</span>' +
-          '      <p style="margin:8px 0 6px; font-size:0.88rem; color:var(--ink-900); line-height:1.55;">' + escapeHtml(quad.comment) + '</p>' +
-          '      <div style="font-size:0.8rem; color:var(--emerald-700); font-weight:700; margin-bottom:10px;">💡 안내 코멘트: ' + escapeHtml(quad.writingTip) + '</div>' +
+          '      <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">' +
+          '        <span class="badge ' + escapeHtml(profile.badgeClass || "badge-emerald") + '">좌표 (' + ed.emotion + '×' + ed.energy + ') · ' + escapeHtml(profile.coordName) + '</span>' +
+          '      </div>' +
+          '      <p style="margin:8px 0 8px; font-size:0.88rem; color:var(--ink-900); line-height:1.6;">' + escapeHtml(profile.empathyDiag) + '</p>' +
+          '      <div class="energy-rx-box"><strong>🩺 맞춤형 구술 분량·호흡 처방:</strong> ' + escapeHtml(profile.rxPrescription) + '</div>' +
+          '      <div class="energy-warmup-box">' +
+          '        <strong>🌿 맞춤 오감 워밍업 질문:</strong>' +
+          '        <p style="margin:4px 0 8px; font-size:0.86rem; color:var(--navy-900); font-weight:700;">“' + escapeHtml(profile.warmupQuestion) + '”</p>' +
+          '        <button type="button" class="btn btn-outline btn-sm" id="apply-warmup-question-btn" data-warmup-q="' + escapeHtml(profile.warmupQuestion) + '">🎙️ 이 워밍업 질문으로 구술 시작하기</button>' +
+          '      </div>' +
           '      <div class="energy-rec-weeks">' +
-          '        <span style="font-size:0.78rem; font-weight:800; color:var(--navy-800); width:100%;">🎯 오늘 집필하기 좋은 추천 주차 (클릭 시 바로 이동):</span>' +
-                   (quad.recommendedWeeks || []).map(function (wNum) {
+          '        <span style="font-size:0.78rem; font-weight:800; color:var(--navy-800); width:100%;">🎯 이 컨디션에 어울리는 추천 주차 (클릭 시 즉시 이동):</span>' +
+                   (profile.recommendedWeeks || []).map(function (wNum) {
                      var wObj = getWeekObjByNum(wNum);
                      var shortTitle = wObj ? wObj.title.split(":")[0].trim() : (wNum + "주차");
                      return '<button type="button" class="btn ' + (state.selectedWeek === wNum ? "btn-emerald" : "btn-outline") + ' btn-sm" data-energy-goto-week="' + wNum + '">👉 ' + wNum + '주차 · ' + escapeHtml(shortTitle) + '</button>';
@@ -998,8 +1045,8 @@ window.KGAB.studioView = (function () {
           '  </div>' +
           '</div>'
         : '<div style="margin-top:10px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; font-size:0.84rem; color:var(--ink-700);">' +
-          '  <span>현재 좌표: <strong style="color:var(--navy-900);">' + escapeHtml(quad.label) + '</strong> (정서 ' + ed.emotion + '/5 · 기력 ' + ed.energy + '/5)</span>' +
-          '  <span style="color:var(--emerald-700); font-weight:700;">추천 주차: ' + (quad.recommendedWeeks || []).map(function (n) { return n + "주차"; }).join(" · ") + '</span>' +
+          '  <span>현재 좌표: <strong style="color:var(--navy-900);">(' + ed.emotion + '×' + ed.energy + ') ' + escapeHtml(profile.coordName) + '</strong> · ' + escapeHtml(curEmotionObj.short) + ' × ' + escapeHtml(curEnergyObj.short) + '</span>' +
+          '  <span style="color:var(--emerald-700); font-weight:700;">추천 주차: ' + (profile.recommendedWeeks || []).map(function (n) { return n + "주차"; }).join(" · ") + '</span>' +
           '</div>') +
       '</section>'
     );
@@ -1132,29 +1179,37 @@ window.KGAB.studioView = (function () {
   function renderSparkStoryWidgetHtml() {
     var isRecSpark = state.isRecording && state.recordingTarget && state.recordingTarget.type === "spark";
     var res = state.sparkStoryResult;
+    var isFolded = Boolean(state.collapsedSections.sparkWidget);
     return (
       '<div class="card spark-story-card" id="spark-story-widget">' +
       '  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">' +
       '    <span class="badge badge-gold">✨ 번뜩이는 기억 즉시 캡처</span>' +
-      '    <button type="button" class="mic-btn mic-btn-xs ' + (isRecSpark ? "recording" : "") + '" id="spark-mic-btn">' +
-      (isRecSpark ? "⏹️ 중지" : "🎙️ 말로 기록") +
-      '    </button>' +
+      '    <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">' +
+      (!isFolded
+        ? '    <button type="button" class="mic-btn mic-btn-xs ' + (isRecSpark ? "recording" : "") + '" id="spark-mic-btn">' +
+          (isRecSpark ? "⏹️ 중지" : "🎙️ 말로 기록") +
+          '    </button>'
+        : '') +
+      '      <button type="button" class="btn btn-ghost btn-sm section-fold-btn" data-studio-fold="sparkWidget">' + (isFolded ? "▼ 펼치기" : "▲ 접기") + '</button>' +
+      '    </div>' +
       '  </div>' +
       '  <h3 style="margin-top:8px; font-size:1.05rem; color:var(--navy-900);">💡 떠오른 다른 이야기 즉시 기록</h3>' +
-      '  <p style="margin:4px 0 0; font-size:0.81rem; color:var(--ink-600); line-height:1.55;">지금 주차와 다른 기억이 갑자기 떠올라도 놓치지 마세요. AI가 10개 챕터 중 알맞은 주차의 <strong>추가 자유 구술 이야기</strong>와 <strong>4단계 Red Pen 교정 목록</strong>에 자동 등록합니다.</p>' +
-      '  <textarea id="spark-story-input" class="spark-story-textarea" placeholder="예: 비 오는 날이면 무릎이 시큰거려서 어머니 파스를 붙여 드리던 기억이 갑자기 떠올랐어요...">' + escapeHtml(state.sparkStoryDraft) + '</textarea>' +
-      '  <button type="button" class="btn btn-primary" id="submit-spark-story-btn" style="width:100%; margin-top:10px;">✨ AI 챕터 자동 분류 및 Red Pen 등록</button>' +
-      (res
-        ? '<div class="spark-result-box" id="spark-result-box">' +
-          '  <strong style="display:block; color:var(--emerald-700); margin-bottom:4px;">✓ ' + res.targetWeek + '주차 ‘' + escapeHtml(res.weekTitle) + '’에 자동 편입 완료!</strong>' +
-          '  <div style="font-size:0.8rem; color:var(--ink-700); margin-bottom:8px;">' + escapeHtml(res.reason) + ' 해당 주차의 <strong>추가 자유 구술 이야기</strong> 및 <strong>4단계 문단 Red Pen 교정</strong> 목록에 바로 추가되었습니다.</div>' +
-          '  <button type="button" class="btn btn-emerald btn-sm" id="goto-spark-week-btn" data-target-week="' + res.targetWeek + '" data-target-para="' + escapeHtml(res.paraId || "") + '" style="width:100%;">' +
-          (res.targetWeek === state.selectedWeek
-            ? "🖍️ 4단계 Red Pen 카드로 바로 이동"
-            : "👉 " + res.targetWeek + "주차로 이동해 Red Pen 교정 보기") +
-          '  </button>' +
-          '</div>'
-        : "") +
+      (!isFolded
+        ? '  <p style="margin:4px 0 0; font-size:0.81rem; color:var(--ink-600); line-height:1.55;">지금 주차와 다른 기억이 갑자기 떠올라도 놓치지 마세요. AI가 10개 챕터 중 알맞은 주차의 <strong>추가 자유 구술 이야기</strong>와 <strong>4단계 빨간 펜 3단어 수술 목록</strong>에 자동 등록합니다.</p>' +
+          '  <textarea id="spark-story-input" class="spark-story-textarea" placeholder="예: 비 오는 날이면 무릎이 시큰거려서 어머니 파스를 붙여 드리던 기억이 갑자기 떠올랐어요...">' + escapeHtml(state.sparkStoryDraft) + '</textarea>' +
+          '  <button type="button" class="btn btn-primary" id="submit-spark-story-btn" style="width:100%; margin-top:10px;">✨ AI 챕터 자동 분류 및 Red Pen 등록</button>' +
+          (res
+            ? '<div class="spark-result-box" id="spark-result-box">' +
+              '  <strong style="display:block; color:var(--emerald-700); margin-bottom:4px;">✓ ' + res.targetWeek + '주차 ‘' + escapeHtml(res.weekTitle) + '’에 자동 편입 완료!</strong>' +
+              '  <div style="font-size:0.8rem; color:var(--ink-700); margin-bottom:8px;">' + escapeHtml(res.reason) + ' 해당 주차의 <strong>추가 자유 구술 이야기</strong> 및 <strong>4단계 빨간 펜 교정</strong> 목록에 바로 추가되었습니다.</div>' +
+              '  <button type="button" class="btn btn-emerald btn-sm" id="goto-spark-week-btn" data-target-week="' + res.targetWeek + '" data-target-para="' + escapeHtml(res.paraId || "") + '" style="width:100%;">' +
+              (res.targetWeek === state.selectedWeek
+                ? "🖍️ 4단계 빨간 펜 카드로 바로 이동"
+                : "👉 " + res.targetWeek + "주차로 이동해 교정 보기") +
+              '  </button>' +
+              '</div>'
+            : "")
+        : '<p style="margin:6px 0 0; font-size:0.8rem; color:var(--ink-500);">접혀 있습니다. 갑자기 다른 시기의 기억이 떠오르면 [▼ 펼치기]를 눌러 즉시 기록하세요.</p>') +
       '</div>'
     );
   }
@@ -1178,83 +1233,92 @@ window.KGAB.studioView = (function () {
     var answeredCount = state.qa.selected.filter(function (sel, idx) {
       return sel && String(state.qa.answers[idx] || "").trim().length > 0;
     }).length;
-    var totalPoolCount = (weekObj.questions ? weekObj.questions.length : 0) + (weekObj.questionPool ? weekObj.questionPool.length : 0) + (state.qa.customQuestions ? state.qa.customQuestions.length : 0);
+    var coreCount = weekObj.questions ? weekObj.questions.length : 5;
+    var poolCount = weekObj.questionPool ? weekObj.questionPool.length : 5;
+    var customCount = state.qa.customQuestions ? state.qa.customQuestions.length : 0;
+    var totalPoolCount = coreCount + poolCount + customCount;
+    var isFolded = Boolean(state.collapsedSections.questionGuide);
 
     return (
       '<div class="qa-guide-section">' +
-      renderQuestionCompletionChecklistHtml(weekObj, "step2") +
       '  <div class="qa-guide-header">' +
       '    <div>' +
-      '      <strong style="font-size:1.05rem; color:var(--navy-900); display:block;">📋 구술 전 질문 선택 & 교체 가이드 (기본 5종 + 예비 풀 총 ' + totalPoolCount + '종)</strong>' +
-      '      <span style="font-size:0.86rem; color:var(--ink-500);">원하는 질문 <strong>1~2개만 체크</strong>하거나 <strong>전체 체크</strong>해 답할 수 있으며, 우측 <strong>[질문 바꾸기 ▾]</strong>로 예비 질문과 즉시 교체할 수 있습니다.</span>' +
+      '      <strong style="font-size:1.05rem; color:var(--navy-900); display:block;">📋 구술 전 질문 선택 & 교체 가이드 (' + weekObj.week + '주차 엄선 ' + (coreCount + poolCount) + '문항: 기본 추천 ' + coreCount + '종 + 심화·오감 교체 ' + poolCount + '종' + (customCount > 0 ? ' + 내 제안 ' + customCount + '종' : '') + ')</strong>' +
+      '      <span style="font-size:0.86rem; color:var(--ink-500);">핵심 길잡이 질문 중 <strong>1~2개만 체크</strong>하거나 <strong>전체 체크</strong>해 답할 수 있으며, <strong>[질문 바꾸기 ▾]</strong>로 심화·오감 자극 질문과 즉시 교체할 수 있습니다.</span>' +
       '    </div>' +
       '    <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">' +
       '      <span class="badge badge-navy">' + checkedCount + '/' + activeQs.length + '개 선택 · ' + answeredCount + '개 답변</span>' +
-      '      <button type="button" class="btn btn-ghost btn-sm" id="qa-select-all-btn">' + (checkedCount === activeQs.length ? "전체 해제" : "전체 선택 (" + activeQs.length + "개)") + '</button>' +
+      (!isFolded
+        ? '      <button type="button" class="btn btn-ghost btn-sm" id="qa-select-all-btn">' + (checkedCount === activeQs.length ? "전체 해제" : "전체 선택 (" + activeQs.length + "개)") + '</button>'
+        : '') +
+      '      <button type="button" class="btn btn-ghost btn-sm section-fold-btn" data-studio-fold="questionGuide">' + (isFolded ? "▼ 질문 가이드 펼치기" : "▲ 접어 두기") + '</button>' +
       '    </div>' +
       '  </div>' +
-      '  <div class="qa-quick-dropdown-bar">' +
-      '    <label for="qa-quick-select-dropdown" style="font-size:0.84rem; font-weight:800; color:var(--navy-800); white-space:nowrap;">📌 드롭다운으로 질문 바로 고르기:</label>' +
-      '    <select id="qa-quick-select-dropdown" class="form-control qa-quick-dropdown" aria-label="주차별 질문 드롭다운 빠른 선택">' +
-      '      <option value="">— 질문 ' + totalPoolCount + '종 중 하나를 선택해 바로 열기 —</option>' +
-             activeQs.map(function (q, idx) {
-               var prev = q.length > 42 ? q.slice(0, 42) + "..." : q;
-               return '<option value="active:' + idx + '">[기본 ' + (idx + 1) + '] ' + escapeHtml(prev) + '</option>';
-             }).join("") +
-             (weekObj.questionPool || []).map(function (pq, pIdx) {
-               var prev = pq.length > 42 ? pq.slice(0, 42) + "..." : pq;
-               return '<option value="pool:' + pIdx + '">[예비 ' + (pIdx + 1) + '] ' + escapeHtml(prev) + '</option>';
-             }).join("") +
-      '    </select>' +
-      '  </div>' +
-      '  <div class="qa-list">' +
-      activeQs.map(function (q, idx) {
-        var isChecked = Boolean(state.qa.selected[idx]);
-        var ans = state.qa.answers[idx] || "";
-        var isRecThis = state.isRecording && state.recordingTarget && state.recordingTarget.type === "question" && state.recordingTarget.index === idx;
-        var swapOptions = getAvailableSwapQuestions(weekObj, idx);
-        var isCustom = isCustomQuestionText(q);
-        return (
-          '<div class="qa-card ' + (isChecked ? "checked" : "") + (ans.trim() ? " answered" : "") + '" id="qa-card-' + idx + '">' +
-          '  <div class="qa-card-top-bar">' +
-          '    <label class="qa-check-row">' +
-          '      <input type="checkbox" class="qa-checkbox" data-q-idx="' + idx + '" ' + (isChecked ? "checked" : "") + '>' +
-          '      <div class="qa-question-meta">' +
-          '        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:3px;">' +
-          '          <span class="qa-q-num">질문 ' + (idx + 1) + '</span>' +
-          (isCustom ? '<span class="qa-custom-pill">✨ 내 제안 질문</span>' : "") +
-          (ans.trim() ? '<span class="badge badge-emerald">✓ 작성완료 (' + ans.trim().length + '자)</span>' : (isChecked ? '<span class="badge badge-gold">답변 입력 가능</span>' : '<span style="font-size:0.78rem; color:var(--ink-400);">체크하면 답변 입력창이 열립니다</span>')) +
-          '        </div>' +
-          '        <span class="qa-q-text">' + escapeHtml(q) + '</span>' +
-          '      </div>' +
-          '    </label>' +
-          '    <div class="qa-swap-wrap">' +
-          '      <select class="qa-swap-select" data-q-swap="' + idx + '" aria-label="질문 ' + (idx + 1) + ' 다른 질문으로 바꾸기">' +
-          '        <option value="">질문 바꾸기 ▾</option>' +
-          swapOptions.map(function (opt) {
-            var preview = opt.text.length > 34 ? opt.text.slice(0, 34) + "..." : opt.text;
-            return '<option value="' + escapeHtml(opt.text) + '">[' + opt.tag + '] ' + escapeHtml(preview) + '</option>';
-          }).join("") +
-          '      </select>' +
-          '    </div>' +
+      (!isFolded
+        ? renderQuestionCompletionChecklistHtml(weekObj, "step2") +
+          '  <div class="qa-quick-dropdown-bar">' +
+          '    <label for="qa-quick-select-dropdown" style="font-size:0.84rem; font-weight:800; color:var(--navy-800); white-space:nowrap;">📌 드롭다운으로 ' + weekObj.week + '주차 10문항 바로 고르기:</label>' +
+          '    <select id="qa-quick-select-dropdown" class="form-control qa-quick-dropdown" aria-label="주차별 엄선 10문항 드롭다운 빠른 선택">' +
+          '      <option value="">— ' + weekObj.week + '주차 엄선 ' + totalPoolCount + '문항 중 하나를 선택해 바로 열기 —</option>' +
+                 activeQs.map(function (q, idx) {
+                   var prev = q.length > 42 ? q.slice(0, 42) + "..." : q;
+                   return '<option value="active:' + idx + '">[기본 추천 ' + (idx + 1) + '] ' + escapeHtml(prev) + '</option>';
+                 }).join("") +
+                 (weekObj.questionPool || []).map(function (pq, pIdx) {
+                   var prev = pq.length > 42 ? pq.slice(0, 42) + "..." : pq;
+                   return '<option value="pool:' + pIdx + '">[심화·오감 ' + (pIdx + 1) + '] ' + escapeHtml(prev) + '</option>';
+                 }).join("") +
+          '    </select>' +
           '  </div>' +
-          (isChecked
-            ? '<div class="qa-answer-box">' +
-              '  <div class="qa-answer-toolbar">' +
-              '    <button type="button" class="mic-btn mic-btn-sm ' + (isRecThis ? "recording" : "") + '" data-q-mic="' + idx + '">' +
-              (isRecThis ? "⏹️ 말하기 중지 (받아쓰기 중...)" : "🎙️ 질문 " + (idx + 1) + " 말로 답하기") +
-              '    </button>' +
-              '    <button type="button" class="btn btn-ghost btn-sm" data-q-clear="' + idx + '">답변 지우기</button>' +
+          '  <div class="qa-list">' +
+          activeQs.map(function (q, idx) {
+            var isChecked = Boolean(state.qa.selected[idx]);
+            var ans = state.qa.answers[idx] || "";
+            var isRecThis = state.isRecording && state.recordingTarget && state.recordingTarget.type === "question" && state.recordingTarget.index === idx;
+            var swapOptions = getAvailableSwapQuestions(weekObj, idx);
+            var isCustom = isCustomQuestionText(q);
+            return (
+              '<div class="qa-card ' + (isChecked ? "checked" : "") + (ans.trim() ? " answered" : "") + '" id="qa-card-' + idx + '">' +
+              '  <div class="qa-card-top-bar">' +
+              '    <label class="qa-check-row">' +
+              '      <input type="checkbox" class="qa-checkbox" data-q-idx="' + idx + '" ' + (isChecked ? "checked" : "") + '>' +
+              '      <div class="qa-question-meta">' +
+              '        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:3px;">' +
+              '          <span class="qa-q-num">질문 ' + (idx + 1) + '</span>' +
+              (isCustom ? '<span class="qa-custom-pill">✨ 내 제안 질문</span>' : "") +
+              (ans.trim() ? '<span class="badge badge-emerald">✓ 작성완료 (' + ans.trim().length + '자)</span>' : (isChecked ? '<span class="badge badge-gold">답변 입력 가능</span>' : '<span style="font-size:0.78rem; color:var(--ink-400);">체크하면 답변 입력창이 열립니다</span>')) +
+              '        </div>' +
+              '        <span class="qa-q-text">' + escapeHtml(q) + '</span>' +
+              '      </div>' +
+              '    </label>' +
+              '    <div class="qa-swap-wrap">' +
+              '      <select class="qa-swap-select" data-q-swap="' + idx + '" aria-label="질문 ' + (idx + 1) + ' 심화·오감 질문으로 바꾸기">' +
+              '        <option value="">질문 바꾸기 ▾</option>' +
+              swapOptions.map(function (opt) {
+                var preview = opt.text.length > 34 ? opt.text.slice(0, 34) + "..." : opt.text;
+                return '<option value="' + escapeHtml(opt.text) + '">[' + opt.tag + '] ' + escapeHtml(preview) + '</option>';
+              }).join("") +
+              '      </select>' +
+              '    </div>' +
               '  </div>' +
-              '  <textarea class="qa-textarea" data-q-input="' + idx + '" rows="3" placeholder="이 질문에 대한 어르신의 기억을 마이크 버튼으로 편하게 말씀하시거나 직접 입력해 주세요.">' + escapeHtml(ans) + '</textarea>' +
+              (isChecked
+                ? '<div class="qa-answer-box">' +
+                  '  <div class="qa-answer-toolbar">' +
+                  '    <button type="button" class="mic-btn mic-btn-sm ' + (isRecThis ? "recording" : "") + '" data-q-mic="' + idx + '">' +
+                  (isRecThis ? "⏹️ 말하기 중지 (받아쓰기 중...)" : "🎙️ 질문 " + (idx + 1) + " 말로 답하기") +
+                  '    </button>' +
+                  '    <button type="button" class="btn btn-ghost btn-sm" data-q-clear="' + idx + '">답변 지우기</button>' +
+                  '  </div>' +
+                  '  <textarea class="qa-textarea" data-q-input="' + idx + '" rows="3" placeholder="이 질문에 대한 어르신의 기억을 마이크 버튼으로 편하게 말씀하시거나 직접 입력해 주세요.">' + escapeHtml(ans) + '</textarea>' +
+                  '</div>'
+                : "") +
               '</div>'
-            : "") +
-          '</div>'
-        );
-      }).join("") +
-      '  </div>' +
-      renderCustomQuestionPanelHtml(weekObj) +
-      renderExtraStoriesBoxHtml() +
+            );
+          }).join("") +
+          '  </div>' +
+          renderCustomQuestionPanelHtml(weekObj) +
+          renderExtraStoriesBoxHtml()
+        : '<div style="margin-top:8px; font-size:0.84rem; color:var(--ink-600);">질문 선택 가이드가 접혀 있습니다. (' + checkedCount + '개 선택 · ' + answeredCount + '개 답변 완료 — 아래 초고 통합 본문에서 바로 작업하거나 [▼ 질문 가이드 펼치기]를 누르세요.)</div>') +
       '</div>'
     );
   }
@@ -1561,11 +1625,18 @@ window.KGAB.studioView = (function () {
       '</div>' +
 
       '<div class="container">' +
+      '  <div class="workspace-fold-toolbar" role="toolbar" aria-label="화면 섹션 일괄 접기 및 펼치기">' +
+      '    <span style="font-size:0.82rem; font-weight:700; color:var(--navy-800);">🪟 화면 정리 도우미: 원하는 작업창만 넓게 펼쳐 보실 수 있습니다.</span>' +
+      '    <div style="display:flex; gap:6px; flex-wrap:wrap;">' +
+      '      <button type="button" class="btn btn-outline btn-sm" id="studio-expand-all-btn">📂 모든 창 펼치기</button>' +
+      '      <button type="button" class="btn btn-primary btn-sm" id="studio-focus-mode-btn">🎯 글쓰기 창만 집중 보기</button>' +
+      '    </div>' +
+      '  </div>' +
       renderCoEvolutionBannerHtml(weekObj) +
       renderEnergyDiagnosisCardHtml() +
       '  <div class="wizard-steps">' +
-      '    <div class="wizard-step ' + (step > 1 ? "done" : "active") + '"><div class="wizard-step-num">' + (step > 1 ? "✓" : "1") + '</div><div><strong style="font-size:0.88rem; display:block;">에너지 진단 & 10주 테마</strong><span style="font-size:0.75rem; color:var(--ink-500);">좌표 진단 · ZDR 비학습</span></div></div>' +
-      '    <div class="wizard-step ' + (step > 2 ? "done" : (step === 2 ? "active" : "")) + '"><div class="wizard-step-num">' + (step > 2 ? "✓" : "2") + '</div><div><strong style="font-size:0.88rem; display:block;">질문 5종+ & STT 구술</strong><span style="font-size:0.75rem; color:var(--ink-500);">예시 분리 · 새 질문·단상 분류</span></div></div>' +
+      '    <div class="wizard-step ' + (step > 1 ? "done" : "active") + '"><div class="wizard-step-num">' + (step > 1 ? "✓" : "1") + '</div><div><strong style="font-size:0.88rem; display:block;">에너지 진단 & 10주 테마</strong><span style="font-size:0.75rem; color:var(--ink-500);">5×5 좌표 · ZDR 비학습</span></div></div>' +
+      '    <div class="wizard-step ' + (step > 2 ? "done" : (step === 2 ? "active" : "")) + '"><div class="wizard-step-num">' + (step > 2 ? "✓" : "2") + '</div><div><strong style="font-size:0.88rem; display:block;">엄선 10문항 & STT 구술</strong><span style="font-size:0.75rem; color:var(--ink-500);">예시 분리 · 새 질문·단상 분류</span></div></div>' +
       '    <div class="wizard-step ' + (step > 3 ? "done" : (step === 3 ? "active" : "")) + '"><div class="wizard-step-num">' + (step > 3 ? "✓" : "3") + '</div><div><strong style="font-size:0.88rem; display:block;">지능형 필사 비서 확장</strong><span style="font-size:0.75rem; color:var(--ink-500);">1,200~1,500자 · 소제목 3종</span></div></div>' +
       '    <div class="wizard-step ' + (masteryComplete ? "done" : (step === 4 ? "active" : "")) + '"><div class="wizard-step-num">' + (masteryComplete ? "✓" : "4") + '</div><div><strong style="font-size:0.88rem; display:block;">빨간 펜 3단어 수술 & 저장</strong><span style="font-size:0.75rem; color:var(--ink-500);">' + resolvedParas + '/' + totalParas + ' 문단 확정</span></div></div>' +
       '  </div>' +
@@ -1575,27 +1646,32 @@ window.KGAB.studioView = (function () {
 
       /* Card 1: 10-Week Theme Selection + Privacy Gate */
       '      <section class="card">' +
-      '        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:14px;">' +
+      '        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:' + (state.collapsedSections.themePicker ? "0" : "14px") + ';">' +
       '          <h2 style="font-size:1.18rem; margin:0;">1단계. 10주 생애 테마 선택 (4대 블록)</h2>' +
-      '          <span class="badge badge-navy">' + escapeHtml(weekObj.block) + ' · ' + weekObj.week + '주차 선택됨</span>' +
+      '          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">' +
+      '            <span class="badge badge-navy">' + escapeHtml(weekObj.block) + ' · ' + weekObj.week + '주차 선택됨</span>' +
+      '            <button type="button" class="btn btn-ghost btn-sm section-fold-btn" data-studio-fold="themePicker">' + (state.collapsedSections.themePicker ? "▼ 테마 목록 펼치기" : "▲ 접어 두기") + '</button>' +
+      '          </div>' +
       '        </div>' +
-      '        <div class="theme-grid">' +
-      window.KGAB.curriculumData.map(function (w) {
-        return (
-          '<button type="button" class="theme-btn ' + (w.week === state.selectedWeek ? "selected" : "") + '" data-week="' + w.week + '">' +
-          '  <small>' + w.week + '주차 · ' + escapeHtml(w.block) + '</small>' +
-          '  <strong>' + escapeHtml(w.title) + '</strong>' +
-          '  <span>' + escapeHtml(w.subtitle) + '</span>' +
-          '</button>'
-        );
-      }).join("") +
-      '        </div>' +
-      '        <div class="privacy-gate-box">' +
-      '          <label class="privacy-check-label">' +
-      '            <input type="checkbox" id="studio-privacy-check" ' + (state.privacyChecked ? "checked" : "") + '>' +
-      '            <span>[필수] AI 학습 데이터 비학습 설정 전수 점검 완료 — 입력된 음성·구술 원고는 외부 상용 AI 모델 학습에 일절 사용되지 않으며, 미동의 원천 자료는 부록 B-2 규정에 따라 6개월 내 파기됩니다.</span>' +
-      '          </label>' +
-      '        </div>' +
+      (!state.collapsedSections.themePicker
+        ? '        <div class="theme-grid">' +
+          window.KGAB.curriculumData.map(function (w) {
+            return (
+              '<button type="button" class="theme-btn ' + (w.week === state.selectedWeek ? "selected" : "") + '" data-week="' + w.week + '">' +
+              '  <small>' + w.week + '주차 · ' + escapeHtml(w.block) + '</small>' +
+              '  <strong>' + escapeHtml(w.title) + '</strong>' +
+              '  <span>' + escapeHtml(w.subtitle) + '</span>' +
+              '</button>'
+            );
+          }).join("") +
+          '        </div>' +
+          '        <div class="privacy-gate-box">' +
+          '          <label class="privacy-check-label">' +
+          '            <input type="checkbox" id="studio-privacy-check" ' + (state.privacyChecked ? "checked" : "") + '>' +
+          '            <span>[필수] AI 학습 데이터 비학습 설정 전수 점검 완료 — 입력된 음성·구술 원고는 외부 상용 AI 모델 학습에 일절 사용되지 않으며, 미동의 원천 자료는 부록 B-2 규정에 따라 6개월 내 파기됩니다.</span>' +
+          '          </label>' +
+          '        </div>'
+        : '<div style="margin-top:8px; font-size:0.84rem; color:var(--ink-600);">현재 선택: <strong>' + weekObj.week + '주차 「' + escapeHtml(weekObj.title) + '」</strong> · AI 비학습(ZDR) ' + (state.privacyChecked ? "점검 완료" : "미확인") + '</div>') +
       '      </section>' +
 
       /* Card 2: Read-Only Reference Box + Question Checklist + Integrated User Draft */
@@ -1680,58 +1756,61 @@ window.KGAB.studioView = (function () {
           '        <h3 style="margin:6px 0 2px; font-size:1.18rem;">문단별 교정 수락 · 직접 편집 (' + resolvedParas + ' / ' + totalParas + ' 문단 확정)</h3>' +
           '        <p style="margin:0; font-size:0.86rem; color:var(--ink-700);">직접 문장을 추가하면 자동 오탈자·문맥 검토 안내가 켜지며, <strong>[💾 최종 저장]</strong> 시 저장 직전 안전 검토를 거쳐 저장됩니다.</p>' +
           '      </div>' +
-          '      <div style="display:flex; gap:8px; flex-wrap:wrap;">' +
+          '      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">' +
           (state.undoStack.length > 0
             ? '<button type="button" class="btn btn-outline btn-sm" id="undo-para-btn">↩ 실행 취소 (' + state.undoStack.length + ')</button>'
             : "") +
           '        <button type="button" class="btn btn-emerald" id="final-save-all-btn">💾 최종 저장</button>' +
           '        <button type="button" class="btn btn-outline btn-sm" id="export-txt-btn">📥 내보내기 (.txt)</button>' +
           '        <button type="button" class="btn ' + (masteryComplete ? "btn-primary" : "btn-outline") + ' btn-sm" id="open-pod-preview-btn">📖 POD 미리보기</button>' +
+          '        <button type="button" class="btn btn-ghost btn-sm section-fold-btn" data-studio-fold="redPenStudio">' + (state.collapsedSections.redPenStudio ? "▼ 수술·교정 창 펼치기" : "▲ 접어 두기") + '</button>' +
           '      </div>' +
           '    </div>' +
           '    <div class="mastery-progress-track"><div class="mastery-progress-fill" style="width:' + masteryPct + '%;"></div></div>' +
           '  </div>' +
 
-          /* Per-Question Completion Checklist at top of Step 4 */
-          renderQuestionCompletionChecklistHtml(weekObj, "step4") +
+          (!state.collapsedSections.redPenStudio
+            ? /* Per-Question Completion Checklist at top of Step 4 */
+              renderQuestionCompletionChecklistHtml(weekObj, "step4") +
 
-          /* 1,200~1,500 Multi-Stage Expansion Loop Banner */
-          renderExpandLoopBannerHtml(chars) +
+              /* 1,200~1,500 Multi-Stage Expansion Loop Banner */
+              renderExpandLoopBannerHtml(chars) +
 
-          /* Single Editable Title Card + 3-Style Title Recommendations */
-          renderTitleEditorCardHtml(weekObj) +
+              /* Single Editable Title Card + 3-Style Title Recommendations */
+              renderTitleEditorCardHtml(weekObj) +
 
-          /* Added-Text Auto-Proofread Alert Host (updates live on typing) */
-          '<div id="proofread-alert-host">' + renderProofreadAlertHtml(unproofreadInfo) + '</div>' +
+              /* Added-Text Auto-Proofread Alert Host (updates live on typing) */
+              '<div id="proofread-alert-host">' + renderProofreadAlertHtml(unproofreadInfo) + '</div>' +
 
-          '  <div class="rp-studio-controls">' +
-          '    <div class="view-mode-toggle">' +
-          '      <button type="button" class="vm-btn ' + (state.paraViewMode === "side" ? "active" : "") + '" data-view-mode="side">나란히 비교</button>' +
-          '      <button type="button" class="vm-btn ' + (state.paraViewMode === "inline" ? "active" : "") + '" data-view-mode="inline">인라인 비교</button>' +
-          '    </div>' +
-          '    <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">' +
-          '      <button type="button" class="btn btn-redpen btn-sm" id="run-all-surgery-btn">🖍️ 전 문단 빨간 펜 3단어 수술</button>' +
-          '      <button type="button" class="btn btn-instant-recheck btn-sm" id="instant-recheck-all-btn">🔍 추가 문장 맞춤법·호흡 점검</button>' +
-          '      <button type="button" class="btn btn-emerald btn-sm" id="accept-all-paras-btn">✓ 모든 문단 수락</button>' +
-          '      <button type="button" class="btn btn-outline btn-sm" id="add-new-para-btn">+ 새 문단 추가</button>' +
-          '    </div>' +
-          '  </div>' +
+              '  <div class="rp-studio-controls">' +
+              '    <div class="view-mode-toggle">' +
+              '      <button type="button" class="vm-btn ' + (state.paraViewMode === "side" ? "active" : "") + '" data-view-mode="side">나란히 비교</button>' +
+              '      <button type="button" class="vm-btn ' + (state.paraViewMode === "inline" ? "active" : "") + '" data-view-mode="inline">인라인 비교</button>' +
+              '    </div>' +
+              '    <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">' +
+              '      <button type="button" class="btn btn-redpen btn-sm" id="run-all-surgery-btn">🖍️ 전 문단 빨간 펜 3단어 수술</button>' +
+              '      <button type="button" class="btn btn-instant-recheck btn-sm" id="instant-recheck-all-btn">🔍 추가 문장 맞춤법·호흡 점검</button>' +
+              '      <button type="button" class="btn btn-emerald btn-sm" id="accept-all-paras-btn">✓ 모든 문단 수락</button>' +
+              '      <button type="button" class="btn btn-outline btn-sm" id="add-new-para-btn">+ 새 문단 추가</button>' +
+              '    </div>' +
+              '  </div>' +
 
-          '  <div class="manuscript-meta-strip">' +
-          '    <span>' + weekObj.week + '주차 · ' + escapeHtml(weekObj.title) + ' · 저자: <strong>' + escapeHtml(state.authorName) + '</strong></span>' +
-          '    <span>공백 포함 <strong id="manuscript-char-count">' + chars.toLocaleString() + '자</strong> ' +
-          (isOptimalRange ? '<span class="badge badge-emerald" style="margin-left:4px;">✓ 표준 분량 충족 (1,200~1,500자)</span>' : '<span class="badge badge-gold" style="margin-left:4px;">표준 범위 1,200~1,500자 권장</span>') +
-          '    </span>' +
-          '  </div>' +
+              '  <div class="manuscript-meta-strip">' +
+              '    <span>' + weekObj.week + '주차 · ' + escapeHtml(weekObj.title) + ' · 저자: <strong>' + escapeHtml(state.authorName) + '</strong></span>' +
+              '    <span>공백 포함 <strong id="manuscript-char-count">' + chars.toLocaleString() + '자</strong> ' +
+              (isOptimalRange ? '<span class="badge badge-emerald" style="margin-left:4px;">✓ 표준 분량 충족 (1,200~1,500자)</span>' : '<span class="badge badge-gold" style="margin-left:4px;">표준 범위 1,200~1,500자 권장</span>') +
+              '    </span>' +
+              '  </div>' +
 
-          '  <div class="rp-para-list">' +
-          state.paragraphs.map(function (block, idx) {
-            return renderParagraphCardHtml(block, idx, state.paragraphs.length);
-          }).join("") +
-          '  </div>' +
+              '  <div class="rp-para-list">' +
+              state.paragraphs.map(function (block, idx) {
+                return renderParagraphCardHtml(block, idx, state.paragraphs.length);
+              }).join("") +
+              '  </div>' +
 
-          /* 1-Click Supplementary Question Card when < 1,200 chars */
-          renderSupplementCardHtml(weekObj, chars) +
+              /* 1-Click Supplementary Question Card when < 1,200 chars */
+              renderSupplementCardHtml(weekObj, chars)
+            : '<div style="margin-top:10px; font-size:0.86rem; color:var(--ink-600);">지능형 필사 비서 & 빨간 펜 3단어 수술 영역이 접혀 있습니다. (' + chars.toLocaleString() + '자 · ' + resolvedParas + '/' + totalParas + ' 문단 확정 — [▼ 수술·교정 창 펼치기]를 눌러 이어서 작업하세요.)</div>') +
           '</section>'
         : "") +
       '    </div>' +
@@ -2359,16 +2438,46 @@ window.KGAB.studioView = (function () {
       });
     }
 
-    /* 0-B. 3-Minute Energy Coordinate Diagnosis Interactions */
-    var toggleEnergyBtn = document.getElementById("toggle-energy-diag-btn");
-    if (toggleEnergyBtn) {
-      toggleEnergyBtn.addEventListener("click", function () {
-        state.energyDiagnosis.collapsed = !state.energyDiagnosis.collapsed;
+    /* 0-A. Global Studio Fold / Unfold Controls */
+    container.querySelectorAll("[data-studio-fold]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var key = btn.getAttribute("data-studio-fold");
+        if (!key || state.collapsedSections[key] === undefined) return;
+        state.collapsedSections[key] = !state.collapsedSections[key];
+        if (key === "energyDiag") state.energyDiagnosis.collapsed = state.collapsedSections[key];
         persistState();
         render(container);
       });
+    });
+
+    var expandAllStudioBtn = document.getElementById("studio-expand-all-btn");
+    if (expandAllStudioBtn) {
+      expandAllStudioBtn.addEventListener("click", function () {
+        Object.keys(state.collapsedSections).forEach(function (k) { state.collapsedSections[k] = false; });
+        state.energyDiagnosis.collapsed = false;
+        persistState();
+        render(container);
+        window.KGAB.app.toast("📂 체험관의 모든 작업창을 펼쳤습니다.", "emerald");
+      });
     }
 
+    var focusModeStudioBtn = document.getElementById("studio-focus-mode-btn");
+    if (focusModeStudioBtn) {
+      focusModeStudioBtn.addEventListener("click", function () {
+        state.collapsedSections.livingBanner = true;
+        state.collapsedSections.energyDiag = true;
+        state.collapsedSections.themePicker = true;
+        state.collapsedSections.questionGuide = false;
+        state.collapsedSections.sparkWidget = true;
+        state.collapsedSections.redPenStudio = false;
+        state.energyDiagnosis.collapsed = true;
+        persistState();
+        render(container);
+        window.KGAB.app.toast("🎯 안내·진단 창을 접고 글쓰기·빨간 펜 수술 창만 넓게 펼쳤습니다.", "emerald");
+      });
+    }
+
+    /* 0-B. 3-Minute Energy Coordinate Diagnosis (5x5 = 25 Combinations) Interactions */
     container.querySelectorAll("[data-energy-axis]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         var axis = btn.getAttribute("data-energy-axis");
@@ -2386,13 +2495,36 @@ window.KGAB.studioView = (function () {
     if (runEnergyBtn) {
       runEnergyBtn.addEventListener("click", function () {
         state.energyDiagnosis.diagnosed = true;
-        var quad = evaluateEnergyQuadrant(state.energyDiagnosis.emotion, state.energyDiagnosis.energy);
-        addEditLog("energy-diagnosis", "3분 에너지 좌표 진단 완료 (" + quad.label + ")");
+        var prof = getEnergyProfile25(state.energyDiagnosis.emotion, state.energyDiagnosis.energy);
+        addEditLog("energy-diagnosis", "5×5 에너지 좌표 (" + state.energyDiagnosis.emotion + "," + state.energyDiagnosis.energy + ") " + prof.coordName);
         persistState();
         render(container);
         if (window.KGAB.app && window.KGAB.app.toast) {
-          window.KGAB.app.toast("🧭 진단 완료: " + quad.label + " — 추천 주차(" + (quad.recommendedWeeks || []).join("·") + "주차)를 확인해 보세요.", "emerald");
+          window.KGAB.app.toast("🧭 좌표 (" + state.energyDiagnosis.emotion + "×" + state.energyDiagnosis.energy + ") 「" + prof.coordName + "」 진단 저장 완료!", "emerald");
         }
+      });
+    }
+
+    var warmupBtn = document.getElementById("apply-warmup-question-btn");
+    if (warmupBtn) {
+      warmupBtn.addEventListener("click", function () {
+        var qText = String(warmupBtn.getAttribute("data-warmup-q") || "").trim();
+        if (!qText) return;
+        var existing = state.qa.activeQuestions.indexOf(qText);
+        if (existing !== -1) {
+          state.qa.selected[existing] = true;
+        } else {
+          state.qa.activeQuestions.push(qText);
+          state.qa.selected.push(true);
+          state.qa.answers.push("");
+          if (!Array.isArray(state.qa.customQuestions)) state.qa.customQuestions = [];
+          state.qa.customQuestions.push({ text: qText, addedAt: Date.now() });
+        }
+        state.collapsedSections.questionGuide = false;
+        addEditLog("warmup", "에너지 맞춤 오감 워밍업 질문 선택 (“" + qText.slice(0, 22) + "...”)");
+        persistState();
+        render(container);
+        window.KGAB.app.toast("🌿 맞춤 오감 워밍업 질문을 질문 목록에 추가하고 답변창을 열었습니다.", "emerald");
       });
     }
 

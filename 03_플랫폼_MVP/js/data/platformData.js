@@ -7,7 +7,7 @@ window.KGAB.platformData = {
     quote: "“노인 한 사람의 삶은 거대한 도서관 하나와 같다”",
     titleLine1: "책과 웹이 하나로 작동하는",
     titleHighlight: "살아있는 AI 자서전 교과서",
-    lead: "제임스 비렌(James E. Birren)의 유도된 자서전(GAB) 이론과 출판 3부작(시리즈 01·02·03), 스마트폰 음성 구술(STT)·AI ‘지능형 필사 비서’를 하나로 통합했습니다. 수강생은 말하듯 자신의 생애를 기록해 한 권의 자서전을 완성하고, 강사는 120분 표준 대본과 현장 요약 카드로 품격 있는 수업을 이끕니다.",
+    lead: "제임스 비렌(James E. Birren)의 지시적 자서전(GAB) 이론과 출판 3부작(시리즈 01·02·03), 스마트폰 음성 구술(STT)·AI ‘지능형 필사 비서’를 하나로 통합했습니다. 수강생은 말하듯 자신의 생애를 기록해 한 권의 자서전을 완성하고, 강사는 120분 표준 대본과 현장 요약 카드로 품격 있는 수업을 이끕니다.",
     primaryCta: {
       label: "🎙️ 수강생 체험관 시작하기",
       sub: "시리즈 01 연동 · #studio",
@@ -174,7 +174,237 @@ window.KGAB.platformData = {
     10: { chapter: "제10주", pages: "pp. 204~226", worksheet: "활동지 10-1 ~ 10-4", focus: "서사의 완성 · 에필로그 & POD" }
   },
 
-  /* 3분 에너지 좌표 진단 4사분면 기준 데이터 */
+  /* 3분 에너지 좌표 진단 — 5×5(25조합) 입체 생애 에너지 매트릭스 */
+  energyAxes: {
+    emotion: [
+      { value: 1, short: "꽁꽁 언 새벽", desc: "마음이 시리고 무거움" },
+      { value: 2, short: "흐린 늦가을", desc: "먹먹하고 조용한 여운" },
+      { value: 3, short: "잔잔한 봄호수", desc: "차분하고 고요한 평온" },
+      { value: 4, short: "따스한 햇살", desc: "포근하고 온화한 미소" },
+      { value: 5, short: "벅찬 한낮", desc: "설레고 가슴 벅찬 활기" }
+    ],
+    energy: [
+      { value: 1, short: "방전 직전", desc: "숨 돌릴 쉼이 필요함" },
+      { value: 2, short: "느린 걸음", desc: "천천히 가볍게 걷는 힘" },
+      { value: 3, short: "고른 숨결", desc: "안정적으로 이어갈 기력" },
+      { value: 4, short: "활기찬 발걸음", desc: "든든하게 풀어낼 여력" },
+      { value: 5, short: "솟구치는 힘", desc: "풍성하게 써 내려갈 활력" }
+    ]
+  },
+
+  energyMatrix25: {
+    /* Emotion 1: 꽁꽁 언 새벽 */
+    "1-1": {
+      coordName: "새벽 안개 속 온돌 쉼터",
+      badgeClass: "badge-red",
+      empathyDiag: "마음도 시리고 몸의 기력도 바닥에 가까운 날입니다. 오늘은 아픈 기억을 꺼내려 애쓰지 말고, 따뜻한 방바닥에 잠시 앉아 숨을 고르듯 가장 안전한 한 줄만 남겨도 충분합니다.",
+      rxPrescription: "2~3문장 초단편 구술 (2분 호흡) · 깊은 회고 보류, 안전한 일상 감각만 기록",
+      recommendedWeeks: [1, 5],
+      warmupQuestion: "오늘 아침 가장 따뜻하게 닿았던 온기(이불, 찻잔, 손끝의 느낌) 한 가지는 무엇이었나요?"
+    },
+    "1-2": {
+      coordName: "겨울 창가의 작은 등불",
+      badgeClass: "badge-red",
+      empathyDiag: "차가운 마음을 안고 느린 걸음으로 자리에 앉아 주셨습니다. 억지로 밝게 쓰려 하지 않아도 됩니다. 있는 그대로의 조용한 숨결이 가장 정직한 문장이 됩니다.",
+      rxPrescription: "4~5문장 짧은 구술 (3분 호흡) · 질문 1개만 체크해 천천히 말하기",
+      recommendedWeeks: [1, 5, 2],
+      warmupQuestion: "추운 날 나를 가장 포근하게 감싸 주었던 옛집의 소리나 냄새는 무엇이었나요?"
+    },
+    "1-3": {
+      coordName: "서리 내린 들판의 고른 숨",
+      badgeClass: "badge-gold",
+      empathyDiag: "마음 한편은 시리지만 숨결은 안정되어 있습니다. 슬픔을 덮으려 애쓰기보다, 그 추운 시절을 끝내 통과해 낸 나 자신의 단단함을 조용히 어루만져 줄 수 있는 상태입니다.",
+      rxPrescription: "600~900자 담백한 회고 · 3불 원칙 안전망 안에서 사실 중심 기록",
+      recommendedWeeks: [5, 7, 1],
+      warmupQuestion: "내 몸에서 가장 오래 수고하며 추운 날을 버텨 준 부위에게 한마디 건넨다면 무엇인가요?"
+    },
+    "1-4": {
+      coordName: "얼음장 밑을 흐르는 봄물",
+      badgeClass: "badge-gold",
+      empathyDiag: "마음은 무겁지만 내면의 기력이 든든하게 받쳐 주고 있습니다. 오래 묵혀 두었던 감정의 매듭을 객관적인 거리에서 차분히 바라보고 정리할 힘이 준비되어 있습니다.",
+      rxPrescription: "900~1,200자 치유 회고 · 질문 2개 선택 + 지능형 필사 비서 정돈",
+      recommendedWeeks: [7, 8, 5],
+      warmupQuestion: "가장 막막했던 겨울밤, 나를 다시 숨 쉬게 해 주었던 작은 온기나 손길은 무엇이었나요?"
+    },
+    "1-5": {
+      coordName: "겨울밤을 뚫는 붉은 화로",
+      badgeClass: "badge-gold",
+      empathyDiag: "시린 기억을 마주하고도 흔들리지 않을 강한 에너지가 살아 있습니다. 아픔을 단순한 상처가 아니라 삶을 지켜 낸 지혜의 서사로 당당히 세워 볼 수 있는 날입니다.",
+      rxPrescription: "1,200~1,500자 본격 회고 · 빨간 펜 3단어 수술로 억지 미화 걷어내기",
+      recommendedWeeks: [7, 8, 3],
+      warmupQuestion: "모진 고비를 지나오며 내가 끝내 포기하지 않고 지켜 낸 단 하나의 양심은 무엇이었나요?"
+    },
+
+    /* Emotion 2: 흐린 늦가을 */
+    "2-1": {
+      coordName: "늦가을 낙엽 위의 휴식",
+      badgeClass: "badge-red",
+      empathyDiag: "마음이 잔잔히 가라앉고 기력도 많이 소진된 상태입니다. 오늘은 글쓰기 숙제를 해내는 날이 아니라, 옛 사진 한 장을 바라보듯 가볍게 기억 한 조각만 꺼내 놓아 보세요.",
+      rxPrescription: "3~4문장 가벼운 메모 (2~3분) · 오감 키워드 3개만 구술",
+      recommendedWeeks: [1, 2, 5],
+      warmupQuestion: "눈을 감았을 때 가장 먼저 떠오르는 어린 시절 부엌이나 마당의 냄새는 무엇인가요?"
+    },
+    "2-2": {
+      coordName: "안개 낀 골목의 산책자",
+      badgeClass: "badge-navy",
+      empathyDiag: "조금은 먹먹하지만 느긋한 속도로 지난 세월을 걸어 볼 수 있는 컨디션입니다. 서두르지 말고 오래된 목소리나 풍경 하나를 불러내어 다정하게 말을 걸어 보세요.",
+      rxPrescription: "500~800자 잔잔한 회고 · 질문 1~2개 선택, 말투 살려 다듬기 권장",
+      recommendedWeeks: [2, 1, 5],
+      warmupQuestion: "어린 시절 내 이름을 가장 정겹게 불러 주던 목소리는 어떤 울림이었나요?"
+    },
+    "2-3": {
+      coordName: "가을 들녘의 고요한 사색",
+      badgeClass: "badge-navy",
+      empathyDiag: "차분한 정서와 고른 호흡이 잘 어우러져 있습니다. 그리움과 미안함, 고마움이 섞인 가족의 기억이나 인생의 변곡점을 과장 없이 깊이 있게 기록하기 좋은 시간입니다.",
+      rxPrescription: "900~1,200자 표준 회고 · 질문 2개 구술 후 1,200자 확장 연결",
+      recommendedWeeks: [2, 7, 8],
+      warmupQuestion: "부모님의 손등이나 뒷모습 중 지금까지도 눈에 선한 딱 한 장면은 무엇인가요?"
+    },
+    "2-4": {
+      coordName: "구름 사이로 비치는 가을빛",
+      badgeClass: "badge-gold",
+      empathyDiag: "깊은 사색의 정서에 활기찬 기력이 더해졌습니다. 지나온 시련과 화해하고, 그 세월이 지금의 나를 어떻게 단단하게 빚어냈는지 통찰력 있는 문장으로 엮기 좋습니다.",
+      rxPrescription: "1,200~1,500자 기승전결 완성 · 1분 원석 낭독 문장 직접 선정",
+      recommendedWeeks: [7, 8, 2],
+      warmupQuestion: "깨어지고 금 갔던 아픔이 세월을 지나며 어떤 지혜로 바뀌었는지 떠올려 볼까요?"
+    },
+    "2-5": {
+      coordName: "늦가을 능선의 단단한 등대",
+      badgeClass: "badge-gold",
+      empathyDiag: "깊은 울림과 풍부한 에너지가 만나는 귀한 순간입니다. 삶의 원칙과 좌우명, 후손에게 남길 묵직한 인생 철학을 한 편의 단단한 수필로 완결해 보세요.",
+      rxPrescription: "1,300~1,500자 심화 완성 · 빨간 펜 3단어 수술로 묵직한 육성 확립",
+      recommendedWeeks: [8, 7, 10],
+      warmupQuestion: "손해를 보더라도 끝까지 지켰기에 밤에 두 발 뻗고 잘 수 있었던 선택은 무엇이었나요?"
+    },
+
+    /* Emotion 3: 잔잔한 봄호수 */
+    "3-1": {
+      coordName: "호숫가 벤치의 짧은 숨고르기",
+      badgeClass: "badge-navy",
+      empathyDiag: "마음은 평온하지만 몸이 다소 지쳐 있습니다. 무리하게 길게 쓰기보다, 평온한 시선으로 내 이름이나 소박한 취향 한 가지를 짧고 맑게 스케치해 보세요.",
+      rxPrescription: "4~5문장 소품 기록 (3분) · 질문 1개 + 1차 자동 정제만 가볍게",
+      recommendedWeeks: [1, 6, 5],
+      warmupQuestion: "지금 당장 누구 눈치도 보지 않고 마시고 싶은 차 한 잔과 듣고 싶은 노래는 무엇인가요?"
+    },
+    "3-2": {
+      coordName: "봄호수 위 느린 물결",
+      badgeClass: "badge-navy",
+      empathyDiag: "편안한 평정심 속에서 느긋하게 기억을 길어 올릴 수 있는 날입니다. 오래 손에 익었던 살림 도구나 일터의 습관을 차분히 떠올리며 내 삶의 장인정신을 기록해 보세요.",
+      rxPrescription: "700~1,000자 차분한 서사 · 질문 2개 체크 후 지능형 필사 비서 정돈",
+      recommendedWeeks: [1, 4, 2],
+      warmupQuestion: "평생 가장 오래 손에 쥐고 다뤘던 나만의 도구(주걱, 도마, 공구 등)의 촉감은 어땠나요?"
+    },
+    "3-3": {
+      coordName: "잔잔한 수면의 균형 나침반",
+      badgeClass: "badge-emerald",
+      empathyDiag: "정서와 기력이 가장 이상적인 균형을 이루고 있습니다. 어떤 주차를 펼쳐도 과장이나 흔들림 없이 담백하고 품격 있는 K-GAB 표준 자서전을 써 내려갈 수 있는 황금 컨디션입니다.",
+      rxPrescription: "1,200~1,500자 표준 완결 · 질문 2~3개 + 빨간 펜 3단어 수술 전 과정",
+      recommendedWeeks: [4, 2, 8],
+      warmupQuestion: "공식 명함이나 직함이 없었더라도, 평생 정성껏 지켜 낸 나만의 역할은 무엇이었나요?"
+    },
+    "3-4": {
+      coordName: "맑은 물결을 가르는 노 젓기",
+      badgeClass: "badge-emerald",
+      empathyDiag: "안정된 마음 위에 든든한 기력이 실려 있습니다. 젊은 시절 치열하게 일구어 낸 밥벌이와 성취, 혹은 나만의 독립된 취향을 생생한 감각 묘사로 풍성하게 채워 보세요.",
+      rxPrescription: "1,200~1,500자 감각 확장 · 맞춤 소제목 3종 비교 및 원석 낭독 준비",
+      recommendedWeeks: [3, 4, 6],
+      warmupQuestion: "생애 처음 손에 쥐었던 월급봉투의 촉감이나 그 돈으로 산 첫 물건의 냄새를 기억하시나요?"
+    },
+    "3-5": {
+      coordName: "봄호수를 품은 푸른 대지",
+      badgeClass: "badge-emerald",
+      empathyDiag: "흔들림 없는 평온함과 넘치는 활력이 동시에 빛나는 날입니다. 지나온 생애 전체를 조망하며 향후 10년의 청사진과 전체 목차·에필로그까지 시원하게 그려 볼 수 있습니다.",
+      rxPrescription: "1,300~1,500자 풀 확장 · 떠오른 다른 이야기 자동 챕터 분류 병행",
+      recommendedWeeks: [9, 10, 4],
+      warmupQuestion: "앞으로의 10년 동안 매일 아침 눈을 떴을 때 나를 설레게 할 ‘일·놀이·사랑’은 무엇인가요?"
+    },
+
+    /* Emotion 4: 따스한 햇살 */
+    "4-1": {
+      coordName: "양지바른 마루의 낮잠 햇살",
+      badgeClass: "badge-emerald",
+      empathyDiag: "몸은 다소 나른하지만 마음에는 포근한 햇살이 가득합니다. 기운을 쏟지 않아도 절로 미소가 번지는 어린 시절 별명이나 따뜻한 밥상 기억을 가볍게 구술해 보세요.",
+      rxPrescription: "4~6문장 포근한 스케치 (3분) · 질문 1개 선택 후 말투 살려 다듬기",
+      recommendedWeeks: [1, 2, 6],
+      warmupQuestion: "내 이름 석 자나 어릴 적 불렸던 별명 중 가장 정겹게 들리던 소리는 무엇이었나요?"
+    },
+    "4-2": {
+      coordName: "봄볕 아래 천천히 걷는 길",
+      badgeClass: "badge-emerald",
+      empathyDiag: "온화한 미소와 여유로운 걸음이 어우러진 날입니다. 평생 나를 업고 걸어와 준 내 육신에게 고마움을 전하거나, 다정했던 이웃·가족과의 기억을 천천히 풀어내 보세요.",
+      rxPrescription: "800~1,100자 따뜻한 회고 · 질문 2개 선택 + 1차 자동 정제",
+      recommendedWeeks: [5, 2, 1],
+      warmupQuestion: "평생 나를 태우고 여기까지 달려와 준 내 몸에게 오늘 꼭 건네고 싶은 위로는 무엇인가요?"
+    },
+    "4-3": {
+      coordName: "따스한 햇살의 이야기 방앗간",
+      badgeClass: "badge-emerald",
+      empathyDiag: "마음의 온기가 넉넉하고 호흡도 고릅니다. 오감 질문 하나만 건드려도 옛 풍경과 웃음소리가 술술 풀려 나올 최상의 구술 상태입니다. 편하게 말로 이야기를 꺼내 보세요.",
+      rxPrescription: "1,200~1,500자 표준 완결 · 질문 2~3개 구술 + 3단어 수술로 생동감 보존",
+      recommendedWeeks: [2, 4, 6],
+      warmupQuestion: "내 젊은 날 흑백사진 속에서 가장 환하게 웃고 있던 순간은 언제, 어디였나요?"
+    },
+    "4-4": {
+      coordName: "햇살 가득한 생애의 서재",
+      badgeClass: "badge-emerald",
+      empathyDiag: "따뜻한 정서와 활기찬 발걸음이 완벽하게 맞물렸습니다! 치열하게 일궈 낸 땀과 결실, 내 이름으로 다시 서는 설렘을 생생한 장면과 대화체로 풍성하게 담아 보세요.",
+      rxPrescription: "1,200~1,500자 기승전결 완성 · 보충 질문 1회 추가해 감각 디테일 극대화",
+      recommendedWeeks: [3, 6, 9],
+      warmupQuestion: "내가 했던 일이나 솜씨 덕분에 누군가 고맙다고 웃어 주었던 가장 보람찬 순간은 언제였나요?"
+    },
+    "4-5": {
+      coordName: "황금 들녘의 풍성한 수확",
+      badgeClass: "badge-gold",
+      empathyDiag: "따스함과 활력이 넘쳐흐르는 날입니다. 오늘 떠오르는 이야기는 한 챕터에 머물지 않고 여러 주차로 뻗어 나갈 만큼 풍성합니다. 우측 ‘떠오른 이야기 즉시 기록’도 함께 활용해 보세요!",
+      rxPrescription: "1,300~1,500자 완결 + 추가 기억 챕터 자동 분류 · POD 미리보기 점검",
+      recommendedWeeks: [9, 3, 10],
+      warmupQuestion: "사랑하는 자녀나 손주, 소중한 벗에게 돈 대신 꼭 물려주고 싶은 축복의 말은 무엇인가요?"
+    },
+
+    /* Emotion 5: 벅찬 한낮 */
+    "5-1": {
+      coordName: "한낮 햇살 아래 잠시 멈춤",
+      badgeClass: "badge-gold",
+      empathyDiag: "가슴은 벅차고 설레는데 몸의 기력이 살짝 따라오지 않는 순간입니다. 설렘을 놓치지 않도록 핵심 키워드와 인상적인 한 장면만 스마트폰 마이크로 톡톡 녹음해 저장해 두세요.",
+      rxPrescription: "3~5문장 설렘 캡처 (2~3분) · 마이크로 핵심 장면만 즉시 녹음",
+      recommendedWeeks: [6, 9, 1],
+      warmupQuestion: "가슴을 콩닥이게 했던 내 청춘의 애창곡이나 설레던 여행길 한 장면은 어디인가요?"
+    },
+    "5-2": {
+      coordName: "설렘을 품은 느긋한 붓끝",
+      badgeClass: "badge-emerald",
+      empathyDiag: "기쁜 마음은 가득하되 속도는 차분하게 조절할 수 있는 좋은 균형입니다. 누구의 부모가 아닌 ‘나’로서의 설렘과 소박한 버킷리스트를 미소 지으며 적어 내려가 보세요.",
+      rxPrescription: "900~1,200자 밝은 회고 · 질문 2개 선택 + 지능형 필사 비서 정돈",
+      recommendedWeeks: [6, 9, 4],
+      warmupQuestion: "가족을 위해 잠시 서랍에 접어 두었던 나만의 취미·배움 중 지금 다시 꺼내고 싶은 것은 무엇인가요?"
+    },
+    "5-3": {
+      coordName: "정오의 맑은 종소리",
+      badgeClass: "badge-emerald",
+      empathyDiag: "벅찬 감동이 고른 호흡과 만나 맑고 힘 있는 문장을 낳는 날입니다. 내 평범한 생애가 한 권의 도서관이 되어 가는 자긍심을 담아 당당한 목소리로 기록해 보세요.",
+      rxPrescription: "1,200~1,500자 표준 완결 · 빨간 펜 3단어 수술로 과장 없는 자부심 표현",
+      recommendedWeeks: [3, 6, 10],
+      warmupQuestion: "평생 흘린 땀으로 일구어 낸 크고 작은 결실 중 내 스스로 가장 대견한 순간은 언제인가요?"
+    },
+    "5-4": {
+      coordName: "찬란한 정오의 저자 행진",
+      badgeClass: "badge-emerald",
+      empathyDiag: "벅찬 기쁨과 활기찬 에너지가 함께 타오릅니다! 영웅 서사(3주차), 독립 자아(6주차), 미래 청사진(9주차)처럼 역동적인 이야기를 막힘없이 써 내려갈 최고의 컨디션입니다.",
+      rxPrescription: "1,200~1,500자 풀 확장 · 맞춤 소제목 3종 선택 및 1분 원석 낭독 리허설",
+      recommendedWeeks: [3, 9, 10],
+      warmupQuestion: "내일 아침 새로 시작하는 마음으로 인생 버킷리스트에 꼭 적고 싶은 소망 세 가지는 무엇인가요?"
+    },
+    "5-5": {
+      coordName: "솟구치는 생애 축제의 절정",
+      badgeClass: "badge-gold",
+      empathyDiag: "정서와 기력 모두 최고조에 오른 축제의 날입니다! 오늘의 생생한 활력으로 한 편의 대표작을 완결하고, 출판기념회 무대에서 낭독할 내 생애 최고의 원석 문장까지 빚어 보세요.",
+      rxPrescription: "1,300~1,500자 대표작 완결 · 빨간 펜 3단어 수술 + POD 조판 미리보기 실행",
+      recommendedWeeks: [10, 9, 3],
+      warmupQuestion: "내 이름이 박힌 자서전 표지를 두 손으로 만졌을 때 가장 먼저 안겨 주고 싶은 사람은 누구인가요?"
+    }
+  },
+
+  /* 하위 호환용 4사분면 요약 (5×5 매트릭스 보조) */
   energyQuadrants: {
     vitalWarm: {
       id: "vitalWarm",
@@ -189,7 +419,7 @@ window.KGAB.platformData = {
       label: "잔잔한 회상 존 (편안한 기력 × 따뜻한 정서)",
       badgeClass: "badge-navy",
       comment: "차분하고 온화한 마음 상태입니다. 힘을 주지 않아도 자연스럽게 떠오르는 어린 시절의 이름, 옛집의 냄새, 평생 수고한 내 몸 이야기를 다정하게 적기 좋습니다.",
-      writingTip: "질문 5개 중 가장 마음이 끌리는 1~2개만 골라 천천히 시작해 보세요.",
+      writingTip: "질문 10개 중 가장 마음이 끌리는 1~2개만 골라 천천히 시작해 보세요.",
       recommendedWeeks: [1, 2, 5]
     },
     deepReflect: {

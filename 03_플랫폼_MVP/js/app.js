@@ -4,6 +4,37 @@ window.KGAB = window.KGAB || {};
 window.KGAB.app = (function () {
   var currentView = "landing";
   var renderedViews = {};
+  var FONT_ZOOM_STEPS = [100, 130, 165, 200, 230];
+  var FONT_ZOOM_STORAGE_KEY = "kgab_font_zoom_idx_v1";
+  var fontZoomIdx = 0;
+
+  function applyFontZoom(idx, announce) {
+    var clamped = Math.max(0, Math.min(FONT_ZOOM_STEPS.length - 1, Number(idx) || 0));
+    fontZoomIdx = clamped;
+    var pct = FONT_ZOOM_STEPS[clamped];
+    var px = Math.round((16 * pct) / 100 * 10) / 10;
+    document.documentElement.style.fontSize = px + "px";
+    document.documentElement.setAttribute("data-font-zoom", String(pct));
+    document.documentElement.classList.toggle("large-text", clamped > 0);
+    document.documentElement.classList.toggle("ultra-zoom", pct >= 200);
+
+    var levelEl = document.getElementById("font-zoom-level");
+    var downBtn = document.getElementById("font-zoom-down");
+    var upBtn = document.getElementById("font-zoom-up");
+    var resetBtn = document.getElementById("font-zoom-reset");
+    if (levelEl) levelEl.textContent = pct + "%";
+    if (downBtn) downBtn.disabled = clamped <= 0;
+    if (upBtn) upBtn.disabled = clamped >= FONT_ZOOM_STEPS.length - 1;
+    if (resetBtn) resetBtn.disabled = clamped === 0;
+
+    try {
+      window.localStorage.setItem(FONT_ZOOM_STORAGE_KEY, String(clamped));
+    } catch (e) {}
+
+    if (announce) {
+      toast("🔎 글씨 크기 " + pct + "% (" + (clamped + 1) + "/" + FONT_ZOOM_STEPS.length + "단계)로 조절되었습니다.", "emerald");
+    }
+  }
 
   function parseHash(rawHash) {
     var cleaned = String(rawHash || "#landing").replace(/^#/, "");
@@ -134,15 +165,34 @@ window.KGAB.app = (function () {
       });
     }
 
-    /* Senior Large Text Accessibility Toggle */
-    var largeBtn = document.getElementById("large-text-toggle");
-    if (largeBtn) {
-      largeBtn.addEventListener("click", function () {
-        var isLarge = document.documentElement.classList.toggle("large-text");
-        largeBtn.classList.toggle("btn-primary", isLarge);
-        largeBtn.classList.toggle("btn-ghost", !isLarge);
-        largeBtn.textContent = isLarge ? "가- 기본 글씨" : "가+ 큰 글씨";
-        toast(isLarge ? "시니어 가독성 ‘큰 글씨 모드’가 켜졌습니다." : "기본 글씨 크기로 복원되었습니다.", "emerald");
+    /* Senior 5-Step Continuous Font Zoom Controller (100% -> 130% -> 165% -> 200% -> 230%) */
+    var savedZoom = 0;
+    try {
+      var rawZoom = window.localStorage.getItem(FONT_ZOOM_STORAGE_KEY);
+      if (rawZoom !== null) savedZoom = parseInt(rawZoom, 10) || 0;
+    } catch (e) {}
+    applyFontZoom(savedZoom, false);
+
+    var zoomUpBtn = document.getElementById("font-zoom-up");
+    var zoomDownBtn = document.getElementById("font-zoom-down");
+    var zoomResetBtn = document.getElementById("font-zoom-reset");
+    if (zoomUpBtn) {
+      zoomUpBtn.addEventListener("click", function () {
+        if (fontZoomIdx < FONT_ZOOM_STEPS.length - 1) {
+          applyFontZoom(fontZoomIdx + 1, true);
+        }
+      });
+    }
+    if (zoomDownBtn) {
+      zoomDownBtn.addEventListener("click", function () {
+        if (fontZoomIdx > 0) {
+          applyFontZoom(fontZoomIdx - 1, true);
+        }
+      });
+    }
+    if (zoomResetBtn) {
+      zoomResetBtn.addEventListener("click", function () {
+        applyFontZoom(0, true);
       });
     }
 
@@ -179,6 +229,8 @@ window.KGAB.app = (function () {
     navigate: navigate,
     openModal: openModal,
     closeModal: closeModal,
-    toast: toast
+    toast: toast,
+    applyFontZoom: applyFontZoom,
+    FONT_ZOOM_STEPS: FONT_ZOOM_STEPS
   };
 })();

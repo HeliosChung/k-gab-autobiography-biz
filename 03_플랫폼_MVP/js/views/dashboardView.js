@@ -67,7 +67,14 @@ window.KGAB.dashboardView = (function () {
       r7: 2
     },
     savedRecords: [],
-    lastSavedAt: null
+    lastSavedAt: null,
+    collapsedSections: {
+      timerSection: false,
+      checklistSection: false,
+      fieldSummary: false,
+      weekScript: false,
+      rubricSection: false
+    }
   };
 
   var mountedContainer = null;
@@ -125,6 +132,7 @@ window.KGAB.dashboardView = (function () {
         evalNotes: state.evalNotes,
         notesUserEdited: state.notesUserEdited,
         scores: state.scores,
+        collapsedSections: state.collapsedSections,
         lastSavedAt: now
       }));
     } catch (e) {}
@@ -158,6 +166,13 @@ window.KGAB.dashboardView = (function () {
         if (saved.evalNotes !== undefined) state.evalNotes = saved.evalNotes;
         if (saved.notesUserEdited !== undefined) state.notesUserEdited = Boolean(saved.notesUserEdited);
         if (saved.scores) state.scores = saved.scores;
+        if (saved.collapsedSections && typeof saved.collapsedSections === "object") {
+          Object.keys(state.collapsedSections).forEach(function (k) {
+            if (saved.collapsedSections[k] !== undefined) {
+              state.collapsedSections[k] = Boolean(saved.collapsedSections[k]);
+            }
+          });
+        }
         if (saved.lastSavedAt) state.lastSavedAt = saved.lastSavedAt;
       }
     } catch (e) {}
@@ -322,35 +337,43 @@ window.KGAB.dashboardView = (function () {
       );
     }
 
+    var isFolded = Boolean(state.collapsedSections.fieldSummary);
     return (
       '<section class="card" style="margin-top:24px;" id="field-summary-cards-section" aria-label="시리즈 03 현장 요약 카드 ①~④">' +
-      '  <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px; margin-bottom:14px;">' +
+      '  <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px; margin-bottom:' + (isFolded ? "0" : "14px") + ';">' +
       '    <div>' +
       '      <span class="badge badge-gold">시리즈 03 『누구나 쉽게 쓰는 AI 자서전 수업 — 강사용 10주 교안』</span>' +
       '      <h2 style="font-size:1.25rem; margin-top:6px;">🃏 현장 요약 카드 ①~④ 인터랙티브 뷰</h2>' +
       '      <p style="font-size:0.86rem; color:var(--ink-500); margin:0;">수업 현장에서 스마트폰·태블릿으로 즉시 펼쳐 핵심 운영 원칙과 즉응 대본을 확인하세요.</p>' +
       '    </div>' +
-      '    <button type="button" class="btn btn-outline btn-sm" id="toggle-all-fsc-btn">' +
-      (state.showAllSummaryCards ? "🗂️ 선택 카드 집중 보기" : "📋 4장 전체 한눈에 보기") +
-      '    </button>' +
+      '    <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">' +
+      (!isFolded
+        ? '      <button type="button" class="btn btn-outline btn-sm" id="toggle-all-fsc-btn">' +
+          (state.showAllSummaryCards ? "🗂️ 선택 카드 집중 보기" : "📋 4장 전체 한눈에 보기") +
+          '      </button>'
+        : '') +
+      '      <button type="button" class="btn btn-ghost btn-sm section-fold-btn" data-dash-fold="fieldSummary">' + (isFolded ? "▼ 카드 펼치기" : "▲ 접어 두기") + '</button>' +
+      '    </div>' +
       '  </div>' +
 
-      (!state.showAllSummaryCards
-        ? '<div class="fsc-tab-grid" role="tablist" aria-label="현장 요약 카드 1~4번 선택">' +
-          cards.map(function (c) {
-            var isAct = c.id === activeCard.id;
-            return (
-              '<button type="button" role="tab" aria-selected="' + (isAct ? "true" : "false") + '" class="fsc-tab-btn ' + escapeHtml(c.accentClass || "") + (isAct ? " active" : "") + '" data-fsc-id="' + escapeHtml(c.id) + '">' +
-              '  <span class="fsc-tab-num">카드 ' + escapeHtml(c.num) + '</span>' +
-              '  <strong>' + escapeHtml(c.shortTitle) + '</strong>' +
-              '</button>'
-            );
-          }).join("") +
-          '</div>' +
-          renderSingleCardBody(activeCard)
-        : '<div class="fsc-all-grid">' +
-          cards.map(function (c) { return renderSingleCardBody(c); }).join("") +
-          '</div>') +
+      (!isFolded
+        ? (!state.showAllSummaryCards
+          ? '<div class="fsc-tab-grid" role="tablist" aria-label="현장 요약 카드 1~4번 선택">' +
+            cards.map(function (c) {
+              var isAct = c.id === activeCard.id;
+              return (
+                '<button type="button" role="tab" aria-selected="' + (isAct ? "true" : "false") + '" class="fsc-tab-btn ' + escapeHtml(c.accentClass || "") + (isAct ? " active" : "") + '" data-fsc-id="' + escapeHtml(c.id) + '">' +
+                '  <span class="fsc-tab-num">카드 ' + escapeHtml(c.num) + '</span>' +
+                '  <strong>' + escapeHtml(c.shortTitle) + '</strong>' +
+                '</button>'
+              );
+            }).join("") +
+            '</div>' +
+            renderSingleCardBody(activeCard)
+          : '<div class="fsc-all-grid">' +
+            cards.map(function (c) { return renderSingleCardBody(c); }).join("") +
+            '</div>')
+        : '<div style="margin-top:8px; font-size:0.84rem; color:var(--ink-600);">현장 요약 카드 ①~④가 접혀 있습니다. 필요할 때 [▼ 카드 펼치기]를 누르세요.</div>') +
       '</section>'
     );
   }
@@ -386,97 +409,116 @@ window.KGAB.dashboardView = (function () {
 
       '<div class="container" style="padding-bottom:56px;">' +
 
+      '  <div class="workspace-fold-toolbar" style="margin-top:18px;" role="toolbar" aria-label="강사 대시보드 섹션 일괄 접기 및 펼치기">' +
+      '    <span style="font-size:0.82rem; font-weight:700; color:var(--navy-800);">🪟 강사 화면 정리: 수업 단계에 필요한 패널만 넓게 펼쳐 보실 수 있습니다.</span>' +
+      '    <div style="display:flex; gap:6px; flex-wrap:wrap;">' +
+      '      <button type="button" class="btn btn-outline btn-sm" id="dash-expand-all-btn">📂 전체 펼치기</button>' +
+      '      <button type="button" class="btn btn-primary btn-sm" id="dash-focus-mode-btn">⏱️ 타이머·요약 카드 집중 보기</button>' +
+      '    </div>' +
+      '  </div>' +
+
       /* TOP GRID: 120-min Multi-Mode Timer + Pre-class Checklist */
       '  <div class="dash-grid-top">' +
       '    <section class="timer-card">' +
-      '      <div class="schedule-mode-tabs" role="tablist" aria-label="120분 표준 시간표 모드 선택">' +
-             schedKeys.map(function (k) {
-               var sc = schedules[k];
-               if (!sc) return "";
-               var isAct = state.scheduleMode === k;
-               return (
-                 '<button type="button" role="tab" aria-selected="' + (isAct ? "true" : "false") + '" class="schedule-mode-btn ' + (isAct ? "active" : "") + '" data-schedule-mode="' + k + '">' +
-                 escapeHtml(sc.tabLabel) +
-                 '</button>'
-               );
-             }).join("") +
+      '      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">' +
+      '        <span style="font-size:0.82rem; font-weight:800; color:#F7E4BA;">⏱️ 120분 표준 시간표 & 타이머</span>' +
+      '        <button type="button" class="btn btn-ghost btn-sm section-fold-btn" style="color:#FFFFFF; border-color:rgba(255,255,255,0.32);" data-dash-fold="timerSection">' + (state.collapsedSections.timerSection ? "▼ 타이머 펼치기" : "▲ 접어 두기") + '</button>' +
       '      </div>' +
+      (!state.collapsedSections.timerSection
+        ? '      <div class="schedule-mode-tabs" role="tablist" aria-label="120분 표준 시간표 모드 선택">' +
+                 schedKeys.map(function (k) {
+                   var sc = schedules[k];
+                   if (!sc) return "";
+                   var isAct = state.scheduleMode === k;
+                   return (
+                     '<button type="button" role="tab" aria-selected="' + (isAct ? "true" : "false") + '" class="schedule-mode-btn ' + (isAct ? "active" : "") + '" data-schedule-mode="' + k + '">' +
+                     escapeHtml(sc.tabLabel) +
+                     '</button>'
+                   );
+                 }).join("") +
+          '      </div>' +
 
-      '      <div class="timer-top-row">' +
-      '        <div>' +
-      '          <span class="badge badge-gold">' + escapeHtml(activeSchedule.badgeText) + '</span>' +
-      '          <div class="timer-clock" id="dash-main-clock">' + formatMMSS(rem) + '</div>' +
-      '          <div class="timer-phase-label" id="dash-phase-label">' + (phase ? (phase.group + ' · ' + phase.label + ' (현재 구간 잔여 ' + formatMMSS(phaseRem) + ')') : '') + '</div>' +
-      '        </div>' +
-      '        <div style="text-align:right;">' +
-      '          <div style="font-size:0.78rem; color:rgba(255,255,255,0.74);">시연용 구간 점프: 아래 타임라인 클릭</div>' +
-      '          <div style="font-size:0.84rem; color:#9FE2C6; font-weight:700; margin-top:4px;">' + escapeHtml(activeSchedule.flexNote) + '</div>' +
-      '        </div>' +
-      '      </div>' +
+          '      <div class="timer-top-row">' +
+          '        <div>' +
+          '          <span class="badge badge-gold">' + escapeHtml(activeSchedule.badgeText) + '</span>' +
+          '          <div class="timer-clock" id="dash-main-clock">' + formatMMSS(rem) + '</div>' +
+          '          <div class="timer-phase-label" id="dash-phase-label">' + (phase ? (phase.group + ' · ' + phase.label + ' (현재 구간 잔여 ' + formatMMSS(phaseRem) + ')') : '') + '</div>' +
+          '        </div>' +
+          '        <div style="text-align:right;">' +
+          '          <div style="font-size:0.78rem; color:rgba(255,255,255,0.74);">시연용 구간 점프: 아래 타임라인 클릭</div>' +
+          '          <div style="font-size:0.84rem; color:#9FE2C6; font-weight:700; margin-top:4px;">' + escapeHtml(activeSchedule.flexNote) + '</div>' +
+          '        </div>' +
+          '      </div>' +
 
-      '      <div class="timeline-segments">' +
-             phases.map(function (p, idx) {
-               var cls = "timeline-seg " + p.segClass;
-               if (phase && p.id === phase.id) cls += " active";
-               else if (state.elapsedSec >= p.startSec + p.durationSec) cls += " done";
-               return '<button type="button" class="' + cls + '" data-phase-idx="' + idx + '" title="클릭하여 ' + escapeHtml(p.label) + ' 구간으로 즉시 이동">' + escapeHtml(p.label) + '<br>' + (p.durationSec / 60) + '분</button>';
-             }).join("") +
-      '      </div>' +
-      '      <div id="dash-phase-tip" style="font-size:0.86rem; color:rgba(255,255,255,0.88); background:rgba(255,255,255,0.08); padding:10px 14px; border-radius:10px;">💡 ' + escapeHtml(phase ? phase.tip : "") + '</div>' +
+          '      <div class="timeline-segments">' +
+                 phases.map(function (p, idx) {
+                   var cls = "timeline-seg " + p.segClass;
+                   if (phase && p.id === phase.id) cls += " active";
+                   else if (state.elapsedSec >= p.startSec + p.durationSec) cls += " done";
+                   return '<button type="button" class="' + cls + '" data-phase-idx="' + idx + '" title="클릭하여 ' + escapeHtml(p.label) + ' 구간으로 즉시 이동">' + escapeHtml(p.label) + '<br>' + (p.durationSec / 60) + '분</button>';
+                 }).join("") +
+          '      </div>' +
+          '      <div id="dash-phase-tip" style="font-size:0.86rem; color:rgba(255,255,255,0.88); background:rgba(255,255,255,0.08); padding:10px 14px; border-radius:10px;">💡 ' + escapeHtml(phase ? phase.tip : "") + '</div>' +
 
-      '      <div class="timer-controls">' +
-      '        <button type="button" class="btn ' + (state.running ? "btn-redpen" : "btn-gold") + '" id="dash-toggle-timer">' + (state.running ? "⏸️ 일시정지" : "▶️ 120분 타이머 시작") + '</button>' +
-      '        <button type="button" class="btn btn-ghost" style="color:#FFFFFF; border-color:rgba(255,255,255,0.3);" id="dash-reset-timer">↺ 초기화</button>' +
-      '        <div class="speed-group" aria-label="타이머 배속">' +
-               [1, 10, 60].map(function (sp) {
-                 return '<button type="button" class="speed-btn ' + (state.speed === sp ? "active" : "") + '" data-speed="' + sp + '">' + sp + 'x' + (sp === 60 ? " 시연" : "") + '</button>';
-               }).join("") +
-      '        </div>' +
-      '      </div>' +
+          '      <div class="timer-controls">' +
+          '        <button type="button" class="btn ' + (state.running ? "btn-redpen" : "btn-gold") + '" id="dash-toggle-timer">' + (state.running ? "⏸️ 일시정지" : "▶️ 120분 타이머 시작") + '</button>' +
+          '        <button type="button" class="btn btn-ghost" style="color:#FFFFFF; border-color:rgba(255,255,255,0.3);" id="dash-reset-timer">↺ 초기화</button>' +
+          '        <div class="speed-group" aria-label="타이머 배속">' +
+                   [1, 10, 60].map(function (sp) {
+                     return '<button type="button" class="speed-btn ' + (state.speed === sp ? "active" : "") + '" data-speed="' + sp + '">' + sp + 'x' + (sp === 60 ? " 시연" : "") + '</button>';
+                   }).join("") +
+          '        </div>' +
+          '      </div>' +
 
-      '      <div class="mini-tools-grid">' +
-      '        <div class="mini-tool-box">' +
-      '          <strong>🔄 2인 1조 시간차 핑퐁 구술 (음향 간섭 최소화)</strong>' +
-      '          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">' +
-      '            <span style="font-size:0.9rem; font-weight:700; color:#FFFFFF;">현재: <span style="color:#6EE7B7;">' + (state.pingPongTurn === "A" ? "A조 구술(10분) / B조 경청" : "B조 구술(10분) / A조 경청") + '</span></span>' +
-      '            <button type="button" class="btn btn-sm btn-emerald" id="swap-pingpong-btn">교대 전환</button>' +
-      '          </div>' +
-      '        </div>' +
-      '        <div class="mini-tool-box">' +
-      '          <strong>🎙️ 1분 원석(Raw Stone) 낭독 스톱워치</strong>' +
-      '          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">' +
-      '            <div>' +
-      '              <span id="raw-stone-clock" style="font-size:1.35rem; font-weight:800; color:#F7E4BA;">' + state.rawStoneSec + '초</span>' +
-      '              <span id="raw-stone-hint" style="display:block; font-size:0.74rem; color:#9FE2C6;">' + escapeHtml(getRawStonePhaseHint(state.rawStoneSec)) + '</span>' +
-      '            </div>' +
-      '            <div style="display:flex; gap:6px;">' +
-      '              <button type="button" class="btn btn-sm ' + (state.rawStoneRunning ? "btn-redpen" : "btn-gold") + '" id="raw-stone-toggle">' + (state.rawStoneRunning ? "정지" : "1분 시작") + '</button>' +
-      '              <button type="button" class="btn btn-sm btn-ghost" style="color:#fff; border-color:rgba(255,255,255,0.28);" id="raw-stone-reset">리셋</button>' +
-      '            </div>' +
-      '          </div>' +
-      '        </div>' +
-      '      </div>' +
+          '      <div class="mini-tools-grid">' +
+          '        <div class="mini-tool-box">' +
+          '          <strong>🔄 2인 1조 시간차 핑퐁 구술 (음향 간섭 최소화)</strong>' +
+          '          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">' +
+          '            <span style="font-size:0.9rem; font-weight:700; color:#FFFFFF;">현재: <span style="color:#6EE7B7;">' + (state.pingPongTurn === "A" ? "A조 구술(10분) / B조 경청" : "B조 구술(10분) / A조 경청") + '</span></span>' +
+          '            <button type="button" class="btn btn-sm btn-emerald" id="swap-pingpong-btn">교대 전환</button>' +
+          '          </div>' +
+          '        </div>' +
+          '        <div class="mini-tool-box">' +
+          '          <strong>🎙️ 1분 원석(Raw Stone) 낭독 스톱워치</strong>' +
+          '          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">' +
+          '            <div>' +
+          '              <span id="raw-stone-clock" style="font-size:1.35rem; font-weight:800; color:#F7E4BA;">' + state.rawStoneSec + '초</span>' +
+          '              <span id="raw-stone-hint" style="display:block; font-size:0.74rem; color:#9FE2C6;">' + escapeHtml(getRawStonePhaseHint(state.rawStoneSec)) + '</span>' +
+          '            </div>' +
+          '            <div style="display:flex; gap:6px; flex-wrap:wrap;">' +
+          '              <button type="button" class="btn btn-sm ' + (state.rawStoneRunning ? "btn-redpen" : "btn-gold") + '" id="raw-stone-toggle">' + (state.rawStoneRunning ? "정지" : "1분 시작") + '</button>' +
+          '              <button type="button" class="btn btn-sm btn-ghost" style="color:#fff; border-color:rgba(255,255,255,0.28);" id="raw-stone-reset">리셋</button>' +
+          '            </div>' +
+          '          </div>' +
+          '        </div>' +
+          '      </div>'
+        : '<div style="font-size:0.86rem; color:rgba(255,255,255,0.86);">' + escapeHtml(activeSchedule.tabLabel) + ' · 잔여 <strong style="color:#F7E4BA;">' + formatMMSS(rem) + '</strong> (' + (phase ? escapeHtml(phase.label) : '') + ')</div>') +
       '    </section>' +
 
       /* Right: Series 02 Appendix E-1 4-Step Pre-Class Checklist + 3-Bul Nameplate */
       '    <section class="card" style="display:flex; flex-direction:column; justify-content:space-between; gap:14px;">' +
       '      <div>' +
-      '        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">' +
-      '          <span class="badge badge-emerald">시리즈 02 부록 E-1 · 수업 준비 4단계 점검표</span>' +
-      '          <strong style="font-size:0.86rem; color:var(--emerald-700);">' + checkedCount + ' / ' + checklistItems.length + ' 완료</strong>' +
+      '        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">' +
+      '          <span class="badge badge-emerald">시리즈 02 부록 E-1 · 수업 준비 점검표</span>' +
+      '          <div style="display:flex; align-items:center; gap:6px;">' +
+      '            <strong style="font-size:0.86rem; color:var(--emerald-700);">' + checkedCount + ' / ' + checklistItems.length + '</strong>' +
+      '            <button type="button" class="btn btn-ghost btn-sm section-fold-btn" data-dash-fold="checklistSection">' + (state.collapsedSections.checklistSection ? "▼ 펼치기" : "▲ 접기") + '</button>' +
+      '          </div>' +
       '        </div>' +
       '        <h3 style="margin-top:10px; font-size:1.1rem;">현장 개강 전 필수 윤리·안전 체크</h3>' +
-      '        <div style="display:flex; flex-direction:column; gap:10px; margin-top:12px;">' +
-               checklistItems.map(function (item) {
-                 var checked = Boolean(state.checklist[item.id]);
-                 return (
-                   '<label style="display:flex; align-items:flex-start; gap:10px; padding:10px 12px; border-radius:10px; border:1px solid ' + (checked ? "var(--emerald-200)" : "var(--border-subtle)") + '; background:' + (checked ? "var(--emerald-100)" : "var(--bg-paper)") + '; cursor:pointer; font-size:0.86rem;">' +
-                   '  <input type="checkbox" class="dash-chk" data-chk-id="' + item.id + '" ' + (checked ? "checked" : "") + ' style="width:18px; height:18px; margin-top:2px; accent-color:var(--emerald-600); flex-shrink:0;">' +
-                   '  <span style="color:var(--ink-900); font-weight:' + (checked ? "700" : "500") + ';">' + escapeHtml(item.text) + '</span>' +
-                   '</label>'
-                 );
-               }).join("") +
-      '        </div>' +
+      (!state.collapsedSections.checklistSection
+        ? '        <div style="display:flex; flex-direction:column; gap:10px; margin-top:12px;">' +
+                 checklistItems.map(function (item) {
+                   var checked = Boolean(state.checklist[item.id]);
+                   return (
+                     '<label style="display:flex; align-items:flex-start; gap:10px; padding:10px 12px; border-radius:10px; border:1px solid ' + (checked ? "var(--emerald-200)" : "var(--border-subtle)") + '; background:' + (checked ? "var(--emerald-100)" : "var(--bg-paper)") + '; cursor:pointer; font-size:0.86rem;">' +
+                     '  <input type="checkbox" class="dash-chk" data-chk-id="' + item.id + '" ' + (checked ? "checked" : "") + ' style="width:18px; height:18px; margin-top:2px; accent-color:var(--emerald-600); flex-shrink:0;">' +
+                     '  <span style="color:var(--ink-900); font-weight:' + (checked ? "700" : "500") + ';">' + escapeHtml(item.text) + '</span>' +
+                     '</label>'
+                   );
+                 }).join("") +
+          '        </div>'
+        : '<p style="margin:6px 0 0; font-size:0.84rem; color:var(--ink-600);">' + checkedCount + '/' + checklistItems.length + '개 점검 완료 · [▼ 펼치기]로 항목 확인</p>') +
       '      </div>' +
       '      <button type="button" class="btn btn-primary" style="width:100%;" id="open-3bul-btn">🪧 교실용 ‘3불 원칙 삼각 명패’ 전체화면 송출</button>' +
       '    </section>' +
@@ -487,55 +529,58 @@ window.KGAB.dashboardView = (function () {
 
       /* SECTION 3: 1~10 Week Teaching Script & Minefield Warning Cards (Series 03 · Series 01 Sync) */
       '  <section class="card" style="margin-top:24px;" id="week-script-section">' +
-      '    <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px; margin-bottom:14px;">' +
+      '    <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px; margin-bottom:' + (state.collapsedSections.weekScript ? "0" : "14px") + ';">' +
       '      <div>' +
       '        <span class="badge badge-navy">시리즈 03 『강사용 10주 교안』 · 시리즈 01 『수강생용 교재』 연계</span>' +
-      '        <h2 style="font-size:1.25rem; margin-top:6px;">주차별 핵심 오감 질문 · 강의 대본 · 지뢰밭 주의사항 카드</h2>' +
+      '        <h2 style="font-size:1.25rem; margin-top:6px;">주차별 핵심 길잡이 질문 · 강의 대본 · 지뢰밭 주의사항 카드</h2>' +
       '      </div>' +
       '      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">' +
       '        <span class="badge badge-gold">' + escapeHtml(weekObj.block) + ' · 시리즈 01 ' + escapeHtml(series01Meta.pages) + '</span>' +
-      '        <button type="button" class="btn btn-outline btn-sm" id="dash-open-studio-week-btn">🎙️ ' + weekObj.week + '주차 수강생 체험관 열기 →</button>' +
+      '        <button type="button" class="btn btn-outline btn-sm" id="dash-open-studio-week-btn">🎙️ ' + weekObj.week + '주차 체험관 열기 →</button>' +
+      '        <button type="button" class="btn btn-ghost btn-sm section-fold-btn" data-dash-fold="weekScript">' + (state.collapsedSections.weekScript ? "▼ 교안 카드 펼치기" : "▲ 접어 두기") + '</button>' +
       '      </div>' +
       '    </div>' +
-      '    <div class="week-tabs">' +
-           window.KGAB.curriculumData.map(function (w) {
-             return '<button type="button" class="week-tab ' + (w.week === state.selectedWeek ? "active" : "") + '" data-dash-week="' + w.week + '">' + w.week + '주차</button>';
-           }).join("") +
-      '    </div>' +
-      '    <div class="week-cards-grid">' +
-      '      <div style="background:var(--bg-paper); border:1px solid var(--border-subtle); border-radius:14px; padding:20px;">' +
-      '        <h3 style="font-family:var(--font-serif); font-size:1.2rem;">' + weekObj.week + '주차 (시리즈 03 교안 ' + weekObj.week + '주차 · 시리즈 01 ' + escapeHtml(series01Meta.chapter) + '). ' + escapeHtml(weekObj.title) + '</h3>' +
-      '        <p style="font-size:0.88rem; color:var(--ink-500); margin:4px 0 12px;">🎯 <strong>차시 목표:</strong> ' + escapeHtml(weekObj.goal) + ' <span style="color:var(--navy-700); font-weight:700;">(' + escapeHtml(series01Meta.worksheet) + ')</span></p>' +
-      '        <strong style="font-size:0.88rem; color:var(--navy-800); display:block; margin-bottom:6px;">📌 오감 자극 질문 5선 (주제 점화 및 구술 마중물)</strong>' +
-      '        <ol style="margin:0; padding-left:20px; font-size:0.9rem; color:var(--ink-900);">' +
-               weekObj.questions.map(function (q) { return '<li style="margin-bottom:6px;">' + escapeHtml(q) + '</li>'; }).join("") +
-      '        </ol>' +
-      '        <div class="script-callout">' +
-      '          <strong style="font-family:var(--font-sans); font-style:normal; font-size:0.76rem; display:block; color:var(--navy-700); margin-bottom:4px;">🗣️ 강사 실전 발화 대본 (시리즈 03 기준)</strong>' +
-                 escapeHtml(weekObj.script) +
-      '        </div>' +
-      '      </div>' +
-      '      <div style="display:flex; flex-direction:column; gap:14px;">' +
-      '        <div class="minefield-box">' +
-      '          <h4>🚨 지뢰밭 피하기 (심리적 안전감 필수 주의사항)</h4>' +
-      '          <p style="font-size:0.92rem; color:var(--ink-900); font-weight:600; margin:8px 0 0;">' + escapeHtml(weekObj.minefield) + '</p>' +
-      '        </div>' +
-      '        <div style="background:var(--emerald-100); border:1px solid var(--emerald-200); border-radius:14px; padding:18px;">' +
-      '          <strong style="color:var(--emerald-700); font-size:0.9rem; display:block; margin-bottom:6px;">🛡️ 현장 3불 원칙 · 빨간 펜 3단어 수술 · 당일 소재 보태기 수칙</strong>' +
-      '          <ul style="margin:0; padding-left:18px; font-size:0.85rem; color:var(--ink-700);">' +
-      '            <li><strong>불비판(不批)·불충고(不訓)·불누설(不洩)</strong>: 평가·훈수 금지 및 교실 밖 발설 엄금</li>' +
-      '            <li><strong>빨간 펜 3단어 수술</strong>: AI 초고에서 상투적 미화·기계적 번역투·허구의 수식을 걷어내고 화자 입말 복원</li>' +
-      '            <li><strong>1분 원석 낭독</strong>: 장면 소개 10초 → 육성 낭독 40초 → 고른 이유 10초</li>' +
-      '            <li><strong>당일 소재 보태기</strong>: 포스트잇에는 내 삶에서 떠오른 키워드만 메모(타인 이름·사연 금지)</li>' +
-      '          </ul>' +
-      '        </div>' +
-      '      </div>' +
-      '    </div>' +
+      (!state.collapsedSections.weekScript
+        ? '    <div class="week-tabs">' +
+               window.KGAB.curriculumData.map(function (w) {
+                 return '<button type="button" class="week-tab ' + (w.week === state.selectedWeek ? "active" : "") + '" data-dash-week="' + w.week + '">' + w.week + '주차</button>';
+               }).join("") +
+          '    </div>' +
+          '    <div class="week-cards-grid">' +
+          '      <div style="background:var(--bg-paper); border:1px solid var(--border-subtle); border-radius:14px; padding:20px;">' +
+          '        <h3 style="font-family:var(--font-serif); font-size:1.2rem;">' + weekObj.week + '주차 (시리즈 03 교안 ' + weekObj.week + '주차 · 시리즈 01 ' + escapeHtml(series01Meta.chapter) + '). ' + escapeHtml(weekObj.title) + '</h3>' +
+          '        <p style="font-size:0.88rem; color:var(--ink-500); margin:4px 0 12px;">🎯 <strong>차시 목표:</strong> ' + escapeHtml(weekObj.goal) + ' <span style="color:var(--navy-700); font-weight:700;">(' + escapeHtml(series01Meta.worksheet) + ')</span></p>' +
+          '        <strong style="font-size:0.88rem; color:var(--navy-800); display:block; margin-bottom:6px;">📌 핵심 길잡이 질문 5선 (주제 점화 및 구술 마중물 · 심화·오감 5종 연동)</strong>' +
+          '        <ol style="margin:0; padding-left:20px; font-size:0.9rem; color:var(--ink-900);">' +
+                   weekObj.questions.map(function (q) { return '<li style="margin-bottom:6px;">' + escapeHtml(q) + '</li>'; }).join("") +
+          '        </ol>' +
+          '        <div class="script-callout">' +
+          '          <strong style="font-family:var(--font-sans); font-style:normal; font-size:0.76rem; display:block; color:var(--navy-700); margin-bottom:4px;">🗣️ 강사 실전 발화 대본 (시리즈 03 기준)</strong>' +
+                     escapeHtml(weekObj.script) +
+          '        </div>' +
+          '      </div>' +
+          '      <div style="display:flex; flex-direction:column; gap:14px;">' +
+          '        <div class="minefield-box">' +
+          '          <h4>🚨 지뢰밭 피하기 (심리적 안전감 필수 주의사항)</h4>' +
+          '          <p style="font-size:0.92rem; color:var(--ink-900); font-weight:600; margin:8px 0 0;">' + escapeHtml(weekObj.minefield) + '</p>' +
+          '        </div>' +
+          '        <div style="background:var(--emerald-100); border:1px solid var(--emerald-200); border-radius:14px; padding:18px;">' +
+          '          <strong style="color:var(--emerald-700); font-size:0.9rem; display:block; margin-bottom:6px;">🛡️ 현장 3불 원칙 · 빨간 펜 3단어 수술 · 당일 소재 보태기 수칙</strong>' +
+          '          <ul style="margin:0; padding-left:18px; font-size:0.85rem; color:var(--ink-700);">' +
+          '            <li><strong>불비판(不批)·불충고(不訓)·불누설(不洩)</strong>: 평가·훈수 금지 및 교실 밖 발설 엄금</li>' +
+          '            <li><strong>빨간 펜 3단어 수술</strong>: AI 초고에서 상투적 미화·기계적 번역투·허구의 수식을 걷어내고 화자 입말 복원</li>' +
+          '            <li><strong>1분 원석 낭독</strong>: 장면 소개 10초 → 육성 낭독 40초 → 고른 이유 10초</li>' +
+          '            <li><strong>당일 소재 보태기</strong>: 포스트잇에는 내 삶에서 떠오른 키워드만 메모(타인 이름·사연 금지)</li>' +
+          '          </ul>' +
+          '        </div>' +
+          '      </div>' +
+          '    </div>'
+        : '<div style="margin-top:8px; font-size:0.84rem; color:var(--ink-600);">현재 선택: <strong>' + weekObj.week + '주차 「' + escapeHtml(weekObj.title) + '」</strong> · [▼ 교안 카드 펼치기]를 눌러 질문·대본·지뢰밭 카드를 확인하세요.</div>') +
       '  </section>' +
 
       /* SECTION 4: Series 02 Appendix E-3 Reflective Observation & 7-Domain 21-Point Completion Evaluation */
       '  <section class="card" style="margin-top:24px;" id="rubric-section">' +
-      '    <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px; margin-bottom:18px;">' +
+      '    <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px; margin-bottom:' + (state.collapsedSections.rubricSection ? "0" : "18px") + ';">' +
       '      <div>' +
       '        <span class="badge badge-gold">시리즈 02 부록 E-3 · 성찰형 관찰표 & 7대 영역 21점 수료 평가표</span>' +
       '        <h2 style="font-size:1.28rem; margin-top:6px;">부록 E-3 성찰형 관찰 기록 및 7대 영역 21점 수료 평가표</h2>' +
@@ -543,111 +588,116 @@ window.KGAB.dashboardView = (function () {
       '      </div>' +
       '      <div class="no-print" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">' +
       '        <span class="save-status-badge" id="dash-save-badge">' + escapeHtml(formatSaveBadge(state.lastSavedAt)) + '</span>' +
-      '        <button type="button" class="btn btn-outline btn-sm" id="rubric-demo-pass">✨ 충족 예시(18점) 적용</button>' +
-      '        <button type="button" class="btn btn-ghost btn-sm" id="rubric-reset-btn">초기화(14점)</button>' +
-      '        <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">🖨️ 평가표 인쇄 / PDF</button>' +
+      (!state.collapsedSections.rubricSection
+        ? '        <button type="button" class="btn btn-outline btn-sm" id="rubric-demo-pass">✨ 충족 예시(18점) 적용</button>' +
+          '        <button type="button" class="btn btn-ghost btn-sm" id="rubric-reset-btn">초기화(14점)</button>' +
+          '        <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">🖨️ 평가표 인쇄 / PDF</button>'
+        : '') +
+      '        <button type="button" class="btn btn-ghost btn-sm section-fold-btn" data-dash-fold="rubricSection">' + (state.collapsedSections.rubricSection ? "▼ 관찰·평가표 펼치기" : "▲ 접어 두기") + '</button>' +
       '      </div>' +
       '    </div>' +
 
-      '    <div class="form-grid" style="margin-bottom:18px;">' +
-      '      <div class="form-group"><label for="eval-candidate">수료 대상자(발표 강사) 성명 / 기수</label><input id="eval-candidate" class="form-control" value="' + escapeHtml(state.candidateName) + '"></div>' +
-      '      <div class="form-group"><label for="eval-judge">관찰 강사(평가자) 성명 / 소속</label><input id="eval-judge" class="form-control" value="' + escapeHtml(state.evaluatorName) + '"></div>' +
-      '    </div>' +
+      (!state.collapsedSections.rubricSection
+        ? '    <div class="form-grid" style="margin-bottom:18px;">' +
+          '      <div class="form-group"><label for="eval-candidate">수료 대상자(발표 강사) 성명 / 기수</label><input id="eval-candidate" class="form-control" value="' + escapeHtml(state.candidateName) + '"></div>' +
+          '      <div class="form-group"><label for="eval-judge">관찰 강사(평가자) 성명 / 소속</label><input id="eval-judge" class="form-control" value="' + escapeHtml(state.evaluatorName) + '"></div>' +
+          '    </div>' +
 
-      /* Reflective Observation 3-Box Record (성찰형 관찰 기록) */
-      '    <div class="reflection-obs-grid">' +
-      '      <div class="reflection-obs-box">' +
-      '        <label for="refl-strength">✨ ① 성찰형 관찰 · 빛난 장면 및 강점</label>' +
-      '        <textarea id="refl-strength" class="form-control" rows="2" placeholder="예: 3불 원칙 안내가 따뜻했고, 1분 원석 낭독 후 침묵을 지켜 주며 안전한 분위기를 이끎">' + escapeHtml(state.reflectionStrength) + '</textarea>' +
-      '      </div>' +
-      '      <div class="reflection-obs-box">' +
-      '        <label for="refl-coaching">🧭 ② 성찰형 관찰 · 현장 보완 및 코칭 포인트</label>' +
-      '        <textarea id="refl-coaching" class="form-control" rows="2" placeholder="예: 핑퐁 구술 전환 2분 안내를 1분 전 미리 예고하면 기기 조작 여유가 더 생김">' + escapeHtml(state.reflectionCoaching) + '</textarea>' +
-      '      </div>' +
-      '      <div class="reflection-obs-box">' +
-      '        <label for="refl-self">🪞 ③ 발표 강사 자기 성찰 메모</label>' +
-      '        <textarea id="refl-self" class="form-control" rows="2" placeholder="예: 다음 모의수업에서는 빨간 펜 3단어 수술 예시를 큰 글씨로 먼저 보여 주고 시작할 것">' + escapeHtml(state.reflectionSelf) + '</textarea>' +
-      '      </div>' +
-      '    </div>' +
+          /* Reflective Observation 3-Box Record (성찰형 관찰 기록) */
+          '    <div class="reflection-obs-grid">' +
+          '      <div class="reflection-obs-box">' +
+          '        <label for="refl-strength">✨ ① 성찰형 관찰 · 빛난 장면 및 강점</label>' +
+          '        <textarea id="refl-strength" class="form-control" rows="2" placeholder="예: 3불 원칙 안내가 따뜻했고, 1분 원석 낭독 후 침묵을 지켜 주며 안전한 분위기를 이끎">' + escapeHtml(state.reflectionStrength) + '</textarea>' +
+          '      </div>' +
+          '      <div class="reflection-obs-box">' +
+          '        <label for="refl-coaching">🧭 ② 성찰형 관찰 · 현장 보완 및 코칭 포인트</label>' +
+          '        <textarea id="refl-coaching" class="form-control" rows="2" placeholder="예: 핑퐁 구술 전환 2분 안내를 1분 전 미리 예고하면 기기 조작 여유가 더 생김">' + escapeHtml(state.reflectionCoaching) + '</textarea>' +
+          '      </div>' +
+          '      <div class="reflection-obs-box">' +
+          '        <label for="refl-self">🪞 ③ 발표 강사 자기 성찰 메모</label>' +
+          '        <textarea id="refl-self" class="form-control" rows="2" placeholder="예: 다음 모의수업에서는 빨간 펜 3단어 수술 예시를 큰 글씨로 먼저 보여 주고 시작할 것">' + escapeHtml(state.reflectionSelf) + '</textarea>' +
+          '      </div>' +
+          '    </div>' +
 
-      '    <div class="rubric-layout">' +
-      '      <div style="overflow-x:auto;">' +
-      '        <table class="rubric-table">' +
-      '          <thead><tr><th>수료 평가 영역 (시리즈 02 부록 E-3)</th><th>세부 관찰 기준</th><th style="width:150px; text-align:center;">척도 (1~3점)</th></tr></thead>' +
-      '          <tbody>' +
-                   rubricItems.map(function (r) {
-                     var sc = state.scores[r.id];
-                     return (
-                       '<tr>' +
-                       '  <td><strong style="color:var(--navy-900);">' + escapeHtml(r.domain) + '</strong></td>' +
-                       '  <td style="font-size:0.84rem; color:var(--ink-500);">' + escapeHtml(r.criteria) + '</td>' +
-                       '  <td style="text-align:center;">' +
-                       '    <div class="score-btn-group">' +
-                            [1, 2, 3].map(function (val) {
-                              return '<button type="button" class="score-btn ' + (sc === val ? "active" : "") + '" data-rubric-id="' + r.id + '" data-score="' + val + '" title="' + (val === 1 ? "보완 필요" : val === 2 ? "충족" : "우수") + '">' + val + '</button>';
-                            }).join("") +
-                       '    </div>' +
-                       '  </td>' +
-                       '</tr>'
-                     );
-                   }).join("") +
-      '          </tbody>' +
-      '        </table>' +
-      '      </div>' +
+          '    <div class="rubric-layout">' +
+          '      <div style="overflow-x:auto;">' +
+          '        <table class="rubric-table">' +
+          '          <thead><tr><th>수료 평가 영역 (시리즈 02 부록 E-3)</th><th>세부 관찰 기준</th><th style="width:150px; text-align:center;">척도 (1~3점)</th></tr></thead>' +
+          '          <tbody>' +
+                       rubricItems.map(function (r) {
+                         var sc = state.scores[r.id];
+                         return (
+                           '<tr>' +
+                           '  <td><strong style="color:var(--navy-900);">' + escapeHtml(r.domain) + '</strong></td>' +
+                           '  <td style="font-size:0.84rem; color:var(--ink-500);">' + escapeHtml(r.criteria) + '</td>' +
+                           '  <td style="text-align:center;">' +
+                           '    <div class="score-btn-group">' +
+                                [1, 2, 3].map(function (val) {
+                                  return '<button type="button" class="score-btn ' + (sc === val ? "active" : "") + '" data-rubric-id="' + r.id + '" data-score="' + val + '" title="' + (val === 1 ? "보완 필요" : val === 2 ? "충족" : "우수") + '">' + val + '</button>';
+                                }).join("") +
+                           '    </div>' +
+                           '  </td>' +
+                           '</tr>'
+                         );
+                       }).join("") +
+          '          </tbody>' +
+          '        </table>' +
+          '      </div>' +
 
-      '      <div>' +
-      '        <div class="verdict-box ' + (isPass ? "pass" : "fail") + '">' +
-      '          <div style="font-size:0.82rem; font-weight:800; letter-spacing:0.04em;">시리즈 02 부록 E-3 · 7대 영역 자동 집계</div>' +
-      '          <div class="verdict-score">' + totalScore + ' <span style="font-size:1.15rem; font-weight:600;">/ 21점</span></div>' +
-      '          <div style="font-weight:800; font-size:0.98rem; margin-top:6px;">' + (isPass ? "✅ 수료 기준 충족 — 강사 양성과정 모의수업 통과" : "⚠️ 보완 필요 — 15점 미만 (성찰 후 재관찰 권고)") + '</div>' +
-      '          <div style="font-size:0.78rem; margin-top:4px; opacity:0.85;">기준: 7대 영역(각 3점 만점) 합계 15점 이상</div>' +
-      '        </div>' +
+          '      <div>' +
+          '        <div class="verdict-box ' + (isPass ? "pass" : "fail") + '">' +
+          '          <div style="font-size:0.82rem; font-weight:800; letter-spacing:0.04em;">시리즈 02 부록 E-3 · 7대 영역 자동 집계</div>' +
+          '          <div class="verdict-score">' + totalScore + ' <span style="font-size:1.15rem; font-weight:600;">/ 21점</span></div>' +
+          '          <div style="font-weight:800; font-size:0.98rem; margin-top:6px;">' + (isPass ? "✅ 수료 기준 충족 — 강사 양성과정 모의수업 통과" : "⚠️ 보완 필요 — 15점 미만 (성찰 후 재관찰 권고)") + '</div>' +
+          '          <div style="font-size:0.78rem; margin-top:4px; opacity:0.85;">기준: 7대 영역(각 3점 만점) 합계 15점 이상</div>' +
+          '        </div>' +
 
-      '        <div style="background:var(--bg-paper); border:1px solid var(--border-subtle); border-radius:14px; padding:16px; margin-bottom:14px;">' +
-      '          <strong style="font-size:0.86rem; color:var(--navy-900); display:block; margin-bottom:10px;">📊 7대 영역 역량 프로파일</strong>' +
-                 rubricItems.map(function (r) {
-                   var sc = state.scores[r.id];
-                   var pct = Math.round((sc / 3) * 100);
+          '        <div style="background:var(--bg-paper); border:1px solid var(--border-subtle); border-radius:14px; padding:16px; margin-bottom:14px;">' +
+          '          <strong style="font-size:0.86rem; color:var(--navy-900); display:block; margin-bottom:10px;">📊 7대 영역 역량 프로파일</strong>' +
+                     rubricItems.map(function (r) {
+                       var sc = state.scores[r.id];
+                       var pct = Math.round((sc / 3) * 100);
+                       return (
+                         '<div class="rubric-bar-row">' +
+                         '  <span style="color:var(--ink-700); font-weight:600;">' + escapeHtml(r.short) + '</span>' +
+                         '  <div class="rubric-bar-track"><div class="rubric-bar-fill" style="width:' + pct + '%; background:' + (sc === 3 ? "var(--emerald-600)" : sc === 2 ? "var(--navy-700)" : "var(--redpen-600)") + ';"></div></div>' +
+                         '  <strong style="text-align:right;">' + sc + '/3</strong>' +
+                         '</div>'
+                       );
+                     }).join("") +
+          '        </div>' +
+
+          '        <div class="form-group">' +
+          '          <label for="eval-notes">관찰 강사 종합 의견</label>' +
+          '          <textarea id="eval-notes" class="form-control" rows="3" placeholder="모의수업 종합 강평 및 다음 회차 코칭 의견을 입력하세요.">' + escapeHtml(state.evalNotes) + '</textarea>' +
+          '        </div>' +
+          '        <button type="button" class="btn btn-emerald no-print" style="width:100%; margin-top:10px;" id="save-rubric-btn">💾 수료 평가표 · 성찰 기록 저장</button>' +
+          '      </div>' +
+          '    </div>' +
+
+          (state.savedRecords.length > 0
+            ? '<div class="saved-eval-records no-print">' +
+              '  <strong style="font-size:0.9rem; color:var(--navy-900); display:block; margin-bottom:8px;">🗂️ 저장된 수료 평가표 · 성찰형 관찰 기록 (' + state.savedRecords.length + '건)</strong>' +
+              '  <div class="saved-eval-list">' +
+                 state.savedRecords.slice(0, 6).map(function (rec) {
                    return (
-                     '<div class="rubric-bar-row">' +
-                     '  <span style="color:var(--ink-700); font-weight:600;">' + escapeHtml(r.short) + '</span>' +
-                     '  <div class="rubric-bar-track"><div class="rubric-bar-fill" style="width:' + pct + '%; background:' + (sc === 3 ? "var(--emerald-600)" : sc === 2 ? "var(--navy-700)" : "var(--redpen-600)") + ';"></div></div>' +
-                     '  <strong style="text-align:right;">' + sc + '/3</strong>' +
+                     '<div class="saved-eval-item">' +
+                     '  <div>' +
+                     '    <span class="badge ' + (rec.passed ? "badge-emerald" : "badge-red") + '">' + rec.totalScore + '/21점 · ' + (rec.passed ? "충족" : "보완") + '</span>' +
+                     '    <strong style="margin-left:8px; font-size:0.88rem; color:var(--navy-900);">' + escapeHtml(rec.candidate) + '</strong>' +
+                     '    <span style="margin-left:8px; font-size:0.78rem; color:var(--ink-500);">' + escapeHtml(rec.savedAt) + '</span>' +
+                     '  </div>' +
+                     '  <div style="display:flex; gap:6px;">' +
+                     '    <button type="button" class="btn btn-outline btn-sm" data-load-eval="' + escapeHtml(rec.id) + '">불러오기</button>' +
+                     '    <button type="button" class="btn btn-ghost btn-sm" data-del-eval="' + escapeHtml(rec.id) + '">삭제</button>' +
+                     '  </div>' +
                      '</div>'
                    );
                  }).join("") +
-      '        </div>' +
-
-      '        <div class="form-group">' +
-      '          <label for="eval-notes">관찰 강사 종합 의견</label>' +
-      '          <textarea id="eval-notes" class="form-control" rows="3" placeholder="모의수업 종합 강평 및 다음 회차 코칭 의견을 입력하세요.">' + escapeHtml(state.evalNotes) + '</textarea>' +
-      '        </div>' +
-      '        <button type="button" class="btn btn-emerald no-print" style="width:100%; margin-top:10px;" id="save-rubric-btn">💾 수료 평가표 · 성찰 기록 저장</button>' +
-      '      </div>' +
-      '    </div>' +
-
-      (state.savedRecords.length > 0
-        ? '<div class="saved-eval-records no-print">' +
-          '  <strong style="font-size:0.9rem; color:var(--navy-900); display:block; margin-bottom:8px;">🗂️ 저장된 수료 평가표 · 성찰형 관찰 기록 (' + state.savedRecords.length + '건)</strong>' +
-          '  <div class="saved-eval-list">' +
-             state.savedRecords.slice(0, 6).map(function (rec) {
-               return (
-                 '<div class="saved-eval-item">' +
-                 '  <div>' +
-                 '    <span class="badge ' + (rec.passed ? "badge-emerald" : "badge-red") + '">' + rec.totalScore + '/21점 · ' + (rec.passed ? "충족" : "보완") + '</span>' +
-                 '    <strong style="margin-left:8px; font-size:0.88rem; color:var(--navy-900);">' + escapeHtml(rec.candidate) + '</strong>' +
-                 '    <span style="margin-left:8px; font-size:0.78rem; color:var(--ink-500);">' + escapeHtml(rec.savedAt) + '</span>' +
-                 '  </div>' +
-                 '  <div style="display:flex; gap:6px;">' +
-                 '    <button type="button" class="btn btn-outline btn-sm" data-load-eval="' + escapeHtml(rec.id) + '">불러오기</button>' +
-                 '    <button type="button" class="btn btn-ghost btn-sm" data-del-eval="' + escapeHtml(rec.id) + '">삭제</button>' +
-                 '  </div>' +
-                 '</div>'
-               );
-             }).join("") +
-          '  </div>' +
-          '</div>'
-        : "") +
+              '  </div>' +
+              '</div>'
+            : "")
+        : '<div style="margin-top:8px; font-size:0.84rem; color:var(--ink-600);">부록 E-3 성찰형 관찰표가 접혀 있습니다. (현재 집계: <strong>' + totalScore + '/21점</strong> · 저장 기록 ' + state.savedRecords.length + '건)</div>') +
       '  </section>' +
       '</div>';
 
@@ -677,6 +727,41 @@ window.KGAB.dashboardView = (function () {
   }
 
   function bindEvents(container) {
+    /* 0. Global Dashboard Fold / Unfold Controls */
+    container.querySelectorAll("[data-dash-fold]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var key = btn.getAttribute("data-dash-fold");
+        if (!key || state.collapsedSections[key] === undefined) return;
+        state.collapsedSections[key] = !state.collapsedSections[key];
+        persistDashboardState();
+        render(container);
+      });
+    });
+
+    var dashExpandAll = document.getElementById("dash-expand-all-btn");
+    if (dashExpandAll) {
+      dashExpandAll.addEventListener("click", function () {
+        Object.keys(state.collapsedSections).forEach(function (k) { state.collapsedSections[k] = false; });
+        persistDashboardState();
+        render(container);
+        window.KGAB.app.toast("📂 대시보드의 모든 패널을 펼쳤습니다.", "emerald");
+      });
+    }
+
+    var dashFocusMode = document.getElementById("dash-focus-mode-btn");
+    if (dashFocusMode) {
+      dashFocusMode.addEventListener("click", function () {
+        state.collapsedSections.timerSection = false;
+        state.collapsedSections.checklistSection = true;
+        state.collapsedSections.fieldSummary = false;
+        state.collapsedSections.weekScript = true;
+        state.collapsedSections.rubricSection = true;
+        persistDashboardState();
+        render(container);
+        window.KGAB.app.toast("⏱️ 120분 타이머와 현장 요약 카드만 집중 보기로 정리했습니다.", "emerald");
+      });
+    }
+
     /* 1. 1·2~9·10주차 120분 표준 시간표 모드 전환 (주차 교안 카드와 양방향 동기화) */
     container.querySelectorAll("[data-schedule-mode]").forEach(function (btn) {
       btn.addEventListener("click", function () {
@@ -780,7 +865,7 @@ window.KGAB.dashboardView = (function () {
           '    <div class="three-bul-card"><h3>不訓 · 불충고</h3><p style="font-size:0.9rem; color:rgba(255,255,255,0.85); margin:8px 0 0;">섣부른 가르침이나 위로 대신<br>따뜻한 경청과 박수로 화답합니다.</p></div>' +
           '    <div class="three-bul-card"><h3>不洩 · 불누설</h3><p style="font-size:0.9rem; color:rgba(255,255,255,0.85); margin:8px 0 0;">이 방에서 나눈 소중한 이야기는<br>교실 문밖으로 옮기지 않습니다.</p></div>' +
           '  </div>' +
-          '  <div style="font-size:0.88rem; color:#F7E4BA;">K-GAB 한국형 유도된 자서전 · 곁에서 함께 걷는 안전한 자리</div>' +
+          '  <div style="font-size:0.88rem; color:#F7E4BA;">K-GAB 한국형 지시적 자서전 · 곁에서 함께 걷는 안전한 자리</div>' +
           '</div>';
         window.KGAB.app.openModal("🪧 교실 송출용 3불 원칙 삼각 명패", html, true);
       });

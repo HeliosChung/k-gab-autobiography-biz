@@ -3624,6 +3624,155 @@
   }
 }
 
+/* =========================================================
+   GLOBAL FOLD/UNFOLD TOOLBAR, 5x5 ENERGY BOXES & ULTRA-ZOOM (200%~230%) FLUID GUARD
+   ========================================================= */
+.workspace-fold-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.section-fold-btn {
+  min-height: 36px;
+  white-space: nowrap;
+}
+
+.energy-scale-btn small {
+  display: block;
+  font-size: 0.66rem;
+  opacity: 0.78;
+  font-weight: 700;
+}
+
+.energy-scale-btn span {
+  display: block;
+  font-size: 0.74rem;
+  line-height: 1.25;
+}
+
+.energy-rx-box {
+  padding: 9px 11px;
+  border-radius: 8px;
+  background: var(--bg-navy-soft);
+  border: 1px solid rgba(27, 42, 74, 0.16);
+  font-size: 0.82rem;
+  color: var(--navy-900);
+  margin-bottom: 8px;
+  line-height: 1.5;
+}
+
+.energy-warmup-box {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--emerald-100);
+  border: 1px solid var(--emerald-200);
+  font-size: 0.82rem;
+  color: var(--emerald-700);
+  margin-bottom: 10px;
+}
+
+/* Ultra-Zoom (200% ~ 230%) Fluid Single-Column Reflow — Zero Text Overlap & Zero Clipping */
+html.ultra-zoom .hero-grid,
+html.ultra-zoom .hero-cta-dual,
+html.ultra-zoom .kpi-strip,
+html.ultra-zoom .books-grid,
+html.ultra-zoom .method-grid,
+html.ultra-zoom .roadmap-grid,
+html.ultra-zoom .studio-grid,
+html.ultra-zoom .dash-grid-top,
+html.ultra-zoom .wizard-steps,
+html.ultra-zoom .theme-grid,
+html.ultra-zoom .energy-diag-grid,
+html.ultra-zoom .energy-visual-result,
+html.ultra-zoom .energy-scale-row,
+html.ultra-zoom .rp-side-grid,
+html.ultra-zoom .surgery-compare-grid,
+html.ultra-zoom .week-cards-grid,
+html.ultra-zoom .rubric-layout,
+html.ultra-zoom .fsc-tab-grid,
+html.ultra-zoom .fsc-all-grid,
+html.ultra-zoom .reflection-obs-grid,
+html.ultra-zoom .schedule-mode-tabs,
+html.ultra-zoom .mini-tools-grid,
+html.ultra-zoom .founder-banner,
+html.ultra-zoom .pod-spread {
+  grid-template-columns: 1fr !important;
+}
+
+html.ultra-zoom .trilogy-bridge {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+html.ultra-zoom .trilogy-bridge-arrow {
+  text-align: center;
+  transform: rotate(90deg);
+}
+
+html.ultra-zoom .timeline-segments {
+  grid-template-columns: repeat(3, 1fr) !important;
+}
+
+html.ultra-zoom .energy-quad-map {
+  width: 100%;
+  max-width: 240px;
+  height: 180px;
+  margin: 0 auto;
+}
+
+html.ultra-zoom .qa-card-top-bar,
+html.ultra-zoom .qa-quick-dropdown-bar,
+html.ultra-zoom .studio-action-bar,
+html.ultra-zoom .rp-decision-row,
+html.ultra-zoom .inline-editor-label,
+html.ultra-zoom .surgery-report-head {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+html.ultra-zoom .qa-quick-dropdown,
+html.ultra-zoom .qa-swap-select,
+html.ultra-zoom .qa-swap-wrap {
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+}
+
+html.ultra-zoom .rubric-table,
+html.ultra-zoom .rubric-table thead,
+html.ultra-zoom .rubric-table tbody,
+html.ultra-zoom .rubric-table tr,
+html.ultra-zoom .rubric-table td {
+  display: block;
+  width: 100%;
+}
+
+html.ultra-zoom .rubric-table thead {
+  display: none;
+}
+
+html.ultra-zoom .rubric-table tr {
+  margin-bottom: 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 10px;
+  background: var(--bg-surface);
+}
+
+html.ultra-zoom .rubric-table td {
+  border: none;
+  padding: 4px 0;
+  text-align: left !important;
+}
+
 /* Responsive */
 @media (max-width: 1040px) {
   .hero-grid,

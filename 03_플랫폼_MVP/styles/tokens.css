@@ -66,9 +66,18 @@
   --transition: 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Senior Accessibility: Large Text Mode (+18%) */
-html.large-text {
-  font-size: 19px;
+/* Senior Accessibility: 5-Step Continuous Font Zoom (100% -> 130% -> 165% -> 200% -> 230%) */
+html[data-font-zoom="100"] { font-size: 16px; }
+html[data-font-zoom="130"] { font-size: 20.8px; }
+html[data-font-zoom="165"] { font-size: 26.4px; }
+html[data-font-zoom="200"] { font-size: 32px; }
+html[data-font-zoom="230"] { font-size: 36.8px; }
+
+html.ultra-zoom {
+  --fs-3xl: 1.55rem;
+  --fs-2xl: 1.32rem;
+  --fs-xl: 1.18rem;
+  --header-height: auto;
 }
 
 @media (max-width: 768px) {

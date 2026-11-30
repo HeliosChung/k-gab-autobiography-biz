@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>K-GAB | 책과 웹이 하나로 작동하는 살아있는 AI 자서전 교과서</title>
-  <meta name="description" content="제임스 비렌(James E. Birren)의 GAB 이론과 시리즈 01·02·03 도서 3부작, 스마트폰 음성 구술(STT)·AI 지능형 필사 비서·빨간 펜 3단어 수술을 하나로 결합한 K-GAB 자서전 수업 및 강사 플랫폼">
+  <meta name="description" content="제임스 비렌(James E. Birren)의 지시적 자서전(GAB) 이론과 시리즈 01·02·03 도서 3부작, 스마트폰 음성 구술(STT)·AI 지능형 필사 비서·빨간 펜 3단어 수술을 하나로 결합한 K-GAB 자서전 수업 및 강사 플랫폼">
   <meta name="format-detection" content="telephone=no">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -35,7 +35,12 @@
         <span class="privacy-pill" title="AI 학습 데이터 비학습 설정 전수 점검 적용">
           <span class="privacy-dot"></span> AI 비학습(ZDR) 보호
         </span>
-        <button type="button" class="btn btn-ghost btn-sm" id="large-text-toggle" title="시니어 가독성 큰 글씨 전환">가+ 큰 글씨</button>
+        <div class="font-zoom-bar" role="group" aria-label="시니어 글씨 크기 5단계 연속 조절 (100%에서 230%)">
+          <button type="button" class="btn btn-ghost btn-sm font-zoom-btn" id="font-zoom-down" title="글씨 크기 한 단계 축소" aria-label="글씨 축소">가-</button>
+          <span class="font-zoom-badge" id="font-zoom-level" aria-live="polite" title="현재 글씨 크기 배율">100%</span>
+          <button type="button" class="btn btn-primary btn-sm font-zoom-btn" id="font-zoom-up" title="글씨 크기 한 단계 확대 (최대 230%)" aria-label="글씨 확대">가+</button>
+          <button type="button" class="btn btn-ghost btn-sm font-zoom-reset" id="font-zoom-reset" title="기본 글씨 크기(100%)로 복원">원래대로</button>
+        </div>
         <button type="button" class="btn btn-gold btn-sm" id="header-apply-btn">과정 문의</button>
       </div>
     </div>
@@ -55,7 +60,7 @@
         <div>
           <div class="footer-title">K-GAB (Korean Guided Autobiography)</div>
           <p style="font-size:0.86rem; line-height:1.7; margin:0;">
-            제임스 비렌(James E. Birren)의 GAB 이론에 출판 3부작(시리즈 01·02·03)과 스마트폰 음성 구술(STT), AI ‘지능형 필사 비서’, ‘빨간 펜 3단어 수술’을 결합해 평범한 개인의 생애를 품격 있는 한 권의 기록으로 완성하는 살아있는 교과서 플랫폼입니다.
+            제임스 비렌(James E. Birren)의 지시적 자서전(GAB) 이론에 출판 3부작(시리즈 01·02·03)과 스마트폰 음성 구술(STT), AI ‘지능형 필사 비서’, ‘빨간 펜 3단어 수술’을 결합해 평범한 개인의 생애를 품격 있는 한 권의 기록으로 완성하는 살아있는 교과서 플랫폼입니다.
           </p>
         </div>
         <div>
