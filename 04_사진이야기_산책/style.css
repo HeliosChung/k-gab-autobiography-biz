@@ -2410,3 +2410,363 @@ html.ultra-zoom .btn-redpen-run {
     width: 100%;
   }
 }
+
+
+/* ==========================================================================
+   3단계: 내 목소리 AI 학습·복제 브릿지 · 영상 자서전 극장 · 가족 카톡 공유
+   ========================================================================== */
+.theater-studio {
+  margin-top: 32px;
+  padding: 28px 24px;
+  border-radius: var(--radius-xl);
+  background: linear-gradient(180deg, #FFFDF9 0%, #F7F2E7 100%);
+  border: 3px solid var(--gold-600);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.theater-badge {
+  background: linear-gradient(135deg, var(--gold-700) 0%, var(--navy-800) 100%);
+}
+
+.narration-mode-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: var(--radius-pill);
+  background: var(--navy-100);
+  color: var(--navy-900);
+  border: 1.5px solid #BACAE0;
+  font-size: 0.86rem;
+  font-weight: 800;
+}
+
+.narration-mode-badge.is-ai-voice {
+  background: var(--emerald-100);
+  color: var(--emerald-700);
+  border-color: var(--emerald-600);
+}
+
+.bridge-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.bridge-card {
+  background: var(--bg-paper);
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bridge-card-accent {
+  background: linear-gradient(180deg, #F3FBF7 0%, #FFFFFF 100%);
+  border-color: var(--emerald-200);
+}
+
+.bridge-card-title {
+  font-size: 1.04rem;
+  font-weight: 900;
+  color: var(--navy-900);
+}
+
+.bridge-card-desc {
+  font-size: 0.92rem;
+  color: var(--ink-700);
+  margin: 0;
+}
+
+.bridge-btn-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.bridge-btn-stack .btn {
+  width: 100%;
+}
+
+.ai-voice-loaded-box {
+  background: var(--emerald-100);
+  border: 1.5px solid var(--emerald-600);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ai-voice-loaded-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.9rem;
+  color: var(--emerald-700);
+}
+
+/* F5-TTS 가이드 아코디언 */
+.f5tts-guide-details {
+  background: var(--bg-soft-blue);
+  border: 1.5px solid #BACAE0;
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+}
+
+.f5tts-guide-summary {
+  cursor: pointer;
+  font-weight: 900;
+  font-size: 0.96rem;
+  color: var(--navy-900);
+}
+
+.f5tts-guide-steps {
+  margin: 12px 0 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.92rem;
+  color: var(--ink-700);
+}
+
+.f5tts-guide-steps code {
+  background: #FFFFFF;
+  padding: 2px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  font-weight: 700;
+}
+
+/* 극장 화면비 & 피아노 BGM 컨트롤 */
+.theater-settings-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  background: var(--bg-paper);
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  padding: 14px 16px;
+  margin-bottom: 18px;
+}
+
+.aspect-toggle-group {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.aspect-btn {
+  background: #FFFFFF;
+  color: var(--ink-900);
+  border: 2px solid var(--border-strong);
+  min-height: 46px;
+  padding: 8px 16px;
+  font-size: 0.92rem;
+}
+
+.aspect-btn.active {
+  background: var(--navy-800);
+  color: #FFFFFF;
+  border-color: var(--navy-900);
+}
+
+.bgm-control-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.bgm-vol-label {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--navy-900);
+}
+
+.bgm-slider {
+  width: 130px;
+  accent-color: var(--emerald-600);
+  cursor: pointer;
+}
+
+/* 대형 시네마 캔버스 스테이지 */
+.theater-stage-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.theater-canvas-frame {
+  width: 100%;
+  background: #0D1526;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  border: 3px solid var(--navy-900);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.theater-canvas-frame.ratio-16-9 {
+  max-width: 100%;
+  aspect-ratio: 16 / 9;
+}
+
+.theater-canvas-frame.ratio-9-16 {
+  max-width: 410px;
+  aspect-ratio: 9 / 16;
+}
+
+#theater-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.theater-progress-bar {
+  width: 100%;
+  background: var(--bg-paper);
+  border: 1.5px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 12px 16px;
+}
+
+.theater-progress-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 0.92rem;
+  color: var(--navy-900);
+  margin-bottom: 8px;
+}
+
+.theater-progress-track {
+  width: 100%;
+  height: 12px;
+  background: var(--bg-paper-warm);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+
+.theater-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--emerald-600), var(--gold-600));
+  transition: width 0.15s linear;
+}
+
+.theater-actions-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1.15fr 0.75fr 1.3fr;
+  gap: 12px;
+}
+
+.export-complete-banner {
+  width: 100%;
+  background: var(--emerald-100);
+  border: 2.5px solid var(--emerald-600);
+  border-radius: var(--radius-lg);
+  padding: 16px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.export-complete-banner strong {
+  display: block;
+  font-size: 1.04rem;
+  color: var(--emerald-700);
+  margin-bottom: 4px;
+}
+
+.export-complete-banner p {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--ink-700);
+}
+
+/* 가족 카톡 공유 카드 */
+.kakao-share-panel {
+  background: linear-gradient(135deg, #FFFDF2 0%, #FDF5D4 100%);
+  border-color: #E2C667;
+}
+
+.kakao-textarea {
+  width: 100%;
+  min-height: 138px;
+  padding: 16px;
+  border-radius: var(--radius-md);
+  border: 2px solid #D4B54F;
+  background: #FFFFFF;
+  color: var(--ink-900);
+  font-size: 1.04rem;
+  line-height: 1.72;
+  resize: vertical;
+  margin-bottom: 14px;
+}
+
+.kakao-action-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.btn-kakao {
+  background: #FEE500;
+  color: #191919;
+  border: 2px solid #D9C200;
+  font-weight: 900;
+  font-size: 1.08rem;
+  min-height: 58px;
+  padding: 14px 26px;
+}
+
+.btn-kakao:hover {
+  background: #F4DC00;
+}
+
+.kakao-copied-badge {
+  font-size: 0.94rem;
+  font-weight: 900;
+  color: var(--emerald-700);
+  background: var(--emerald-100);
+  padding: 8px 16px;
+  border-radius: var(--radius-pill);
+}
+
+/* 초확대(ultra-zoom) 및 모바일 3단계 유동 리플로우 */
+html.ultra-zoom .bridge-grid,
+html.ultra-zoom .theater-actions-row {
+  grid-template-columns: 1fr;
+}
+
+@media (max-width: 768px) {
+  .theater-studio {
+    padding: 20px 14px;
+  }
+
+  .bridge-grid,
+  .theater-actions-row {
+    grid-template-columns: 1fr;
+  }
+}

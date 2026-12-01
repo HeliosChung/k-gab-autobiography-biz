@@ -477,8 +477,168 @@
 
           <div class="stage3-footer-action">
             <button type="button" class="btn btn-gold-solid btn-lg" id="stage3-handoff-btn">
-              🎬 3단계(영상 자서전 제작실) 연결 데이터 확인하기
+              🎬 3단계: 내 목소리 영상 자서전 극장 열기 →
             </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3단계: 내 목소리 영상 자서전 극장 -->
+      <section class="theater-studio hidden" id="theater-studio" aria-labelledby="theater-studio-title">
+        <div class="studio-top-bar">
+          <div>
+            <span class="studio-step-badge theater-badge">🎬 3단계 · 내 목소리 영상 자서전 극장</span>
+            <h2 class="studio-main-title serif" id="theater-studio-title">내 목소리로 완성하는 영상 자서전 극장</h2>
+            <p class="studio-meta-summary" id="theater-meta-summary">확정된 원고와 사진·영상, 내 목소리가 극장 상영 준비를 마쳤습니다.</p>
+          </div>
+          <div class="studio-top-actions">
+            <button type="button" class="btn btn-ghost btn-sm" id="back-to-stage2-btn">↑ 2단계 원고실로 올라가기</button>
+          </div>
+        </div>
+
+        <!-- 3-1. 내 목소리 AI 학습·복제 브릿지 (F5-TTS 연동) -->
+        <div class="studio-panel theater-bridge-panel" aria-labelledby="voice-bridge-heading">
+          <div class="panel-header-flex">
+            <div>
+              <h3 class="studio-panel-title" id="voice-bridge-heading">🎙️ 1. 내 목소리 AI 학습·복제 브릿지 (F5-TTS 연동)</h3>
+              <p class="studio-panel-sub">
+                2단계에서 채집한 15초 기준 음성을 F5-TTS 학습용 <strong>WAV 파일</strong>로 내려받거나, F5-TTS로 생성한 <strong>AI 학습 내 목소리 파일(MP3/WAV)</strong>을 바로 입힐 수 있습니다.
+              </p>
+            </div>
+            <span class="narration-mode-badge" id="narration-mode-badge">🎙️ 기본 상영: 오프닝 실제 내 목소리 + 자동 낭독</span>
+          </div>
+
+          <div class="bridge-grid">
+            <!-- 좌측: 15초 기준 음성 미리듣기 & WAV 내려받기 -->
+            <div class="bridge-card">
+              <strong class="bridge-card-title">① 채집된 15초 내 목소리 기준 음성</strong>
+              <p class="bridge-card-desc" id="theater-ref-voice-status">15초 기준 음성을 불러오는 중입니다.</p>
+              <audio id="theater-ref-voice-player" class="audio-player hidden" controls preload="metadata"></audio>
+              <div class="bridge-btn-stack">
+                <button type="button" class="btn btn-navy btn-lg" id="download-ref-wav-btn">
+                  🎙️ AI 학습용 15초 기준 음성(WAV) 내려받기
+                </button>
+                <button type="button" class="btn btn-ghost btn-sm" id="copy-manuscript-for-tts-btn">
+                  📋 F5-TTS 입력용 확정 원고 텍스트 복사
+                </button>
+              </div>
+            </div>
+
+            <!-- 우측: F5-TTS 복제 음성 MP3/WAV 입히기 -->
+            <div class="bridge-card bridge-card-accent">
+              <strong class="bridge-card-title">② AI 학습 복제 내 목소리 입히기 (선택)</strong>
+              <p class="bridge-card-desc">
+                F5-TTS에서 만든 내 목소리 낭독 파일(<code>MP3</code> / <code>WAV</code>)을 올리면 전체 원고 내레이션으로 즉시 입혀집니다. 파일이 없어도 아래 극장에서 바로 상영하실 수 있어요!
+              </p>
+              <input type="file" id="ai-voice-file-input" class="sr-only" accept="audio/*,.mp3,.wav,.m4a,.ogg" aria-label="AI 학습 내 목소리 파일 선택">
+              <div class="bridge-btn-stack">
+                <button type="button" class="btn btn-emerald btn-lg" id="upload-ai-voice-btn">
+                  🔊 AI 학습 내 목소리 파일 입히기
+                </button>
+              </div>
+              <div class="ai-voice-loaded-box hidden" id="ai-voice-loaded-box">
+                <div class="ai-voice-loaded-head">
+                  <strong id="ai-voice-file-label">AI 내 목소리 파일 장착됨</strong>
+                  <button type="button" class="btn btn-danger-ghost btn-sm" id="clear-ai-voice-btn">기본 낭독으로 되돌리기</button>
+                </div>
+                <audio id="theater-ai-voice-player" class="audio-player" controls preload="metadata"></audio>
+              </div>
+            </div>
+          </div>
+
+          <!-- F5-TTS 연동 3단계 따라하기 가이드 -->
+          <details class="f5tts-guide-details" id="f5tts-guide-box">
+            <summary class="f5tts-guide-summary">📖 F5-TTS (Zero-Shot 음성 복제) 3단계 연동 가이드 펼쳐 보기</summary>
+            <ol class="f5tts-guide-steps">
+              <li><strong>기준 음성 준비</strong>: 위의 <code>[🎙️ AI 학습용 15초 기준 음성(WAV) 내려받기]</code> 버튼을 눌러 16-bit PCM WAV 파일을 저장하고, <code>[📋 확정 원고 텍스트 복사]</code>를 누릅니다.</li>
+              <li><strong>F5-TTS 음성 생성</strong>: 로컬 또는 Colab F5-TTS 화면의 <em>Reference Audio</em>에 내려받은 WAV를 올리고, <em>Text to Generate</em>에 복사한 확정 원고를 붙여넣어 내 목소리 낭독 파일(WAV/MP3)을 생성합니다. *(AI 학습 데이터 비학습 설정 전수 점검 원칙에 따라 외부 공개 저장소에 업로드하지 마세요.)*</li>
+              <li><strong>극장 입히기</strong>: 생성된 파일을 위의 <code>[🔊 AI 학습 내 목소리 파일 입히기]</code> 버튼으로 불러오면, 전체 영상 자막이 내 목소리 길이에 맞춰 자동 동기화됩니다.</li>
+            </ol>
+          </details>
+        </div>
+
+        <!-- 3-2. 내 목소리 영상 자서전 극장 (Canvas 상영 + BGM + 동영상 파일 저장) -->
+        <div class="studio-panel theater-cinema-panel" aria-labelledby="cinema-player-heading">
+          <h3 class="studio-panel-title" id="cinema-player-heading">🎞️ 2. 내 목소리 영상 자서전 극장 &amp; 동영상 저장</h3>
+          <p class="studio-panel-sub">
+            확정된 모든 사진(부드러운 Ken Burns 줌인)과 짧은 영상(기본 음소거), 고대비 대형 자막, 잔잔한 피아노 배경음악을 한 편의 영상 자서전으로 상영하고 파일로 저장합니다.
+          </p>
+
+          <!-- 화면 비율 & 감성 피아노 BGM 컨트롤 바 -->
+          <div class="theater-settings-bar">
+            <div class="aspect-toggle-group" role="group" aria-label="영상 화면 비율 선택">
+              <button type="button" class="btn aspect-btn active" id="aspect-16-9-btn" data-aspect="16:9" aria-pressed="true">
+                🖥️ 가로형 16:9 (TV·PC용)
+              </button>
+              <button type="button" class="btn aspect-btn" id="aspect-9-16-btn" data-aspect="9:16" aria-pressed="false">
+                📱 세로형 9:16 (스마트폰·카톡용)
+              </button>
+            </div>
+
+            <div class="bgm-control-box" role="group" aria-label="감성 피아노 배경음악 조절">
+              <button type="button" class="btn btn-emerald-outline btn-sm" id="bgm-toggle-btn" aria-pressed="true">
+                🎹 피아노 배경음악 ON
+              </button>
+              <label for="bgm-volume-slider" class="bgm-vol-label">
+                음량 <strong id="bgm-volume-label">35%</strong>
+              </label>
+              <input type="range" id="bgm-volume-slider" class="bgm-slider" min="0" max="100" value="35" aria-label="피아노 배경음악 음량 조절">
+            </div>
+          </div>
+
+          <!-- 대형 시네마 캔버스 영역 -->
+          <div class="theater-stage-wrap">
+            <div class="theater-canvas-frame ratio-16-9" id="theater-canvas-frame">
+              <canvas id="theater-canvas" width="1280" height="720" aria-label="내 목소리 영상 자서전 상영 화면"></canvas>
+            </div>
+
+            <!-- 상영 진행 표시줄 -->
+            <div class="theater-progress-bar">
+              <div class="theater-progress-meta">
+                <strong id="theater-chapter-label">상영 대기 중 · 아래 재생 버튼을 눌러 보세요</strong>
+                <span id="theater-time-label">00:00 / 00:00</span>
+              </div>
+              <div class="theater-progress-track">
+                <div class="theater-progress-fill" id="theater-progress-fill" style="width: 0%;"></div>
+              </div>
+            </div>
+
+            <!-- 극장 대형 컨트롤 버튼 -->
+            <div class="theater-actions-row">
+              <button type="button" class="btn btn-navy btn-lg" id="theater-play-btn">
+                ▶️ 영상 자서전 상영하기
+              </button>
+              <button type="button" class="btn btn-ghost btn-lg" id="theater-stop-btn" disabled>
+                ⏹️ 상영 멈추기
+              </button>
+              <button type="button" class="btn btn-redpen-run btn-lg" id="theater-export-btn">
+                🎬 영상 자서전 파일로 저장하기
+              </button>
+            </div>
+
+            <!-- 영상 파일 저장 완료 안내 배너 -->
+            <div class="export-complete-banner hidden" id="export-complete-banner" role="status" aria-live="polite">
+              <div>
+                <strong id="export-complete-title">🎉 영상 자서전 파일이 내 기기에 저장되었습니다!</strong>
+                <p id="export-complete-desc">다운로드 폴더에서 영상 파일을 확인하신 뒤, 아래 가족 카톡 인사말과 함께 전해 보세요.</p>
+              </div>
+              <a href="#" class="btn btn-emerald btn-sm" id="export-redownload-link" download>💾 파일 다시 내려받기</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3-3. 가족 공유 카톡 메시지 카드 -->
+        <div class="studio-panel kakao-share-panel" aria-labelledby="kakao-share-heading">
+          <h3 class="studio-panel-title" id="kakao-share-heading">💌 3. 자녀·손주에게 보낼 가족 카톡 공유 인사말</h3>
+          <p class="studio-panel-sub">
+            저장한 영상 자서전 파일을 카카오톡 가족방에 올리실 때 함께 붙일 따뜻한 인사말입니다. 문구를 고치신 뒤 원클릭으로 복사해 보세요.
+          </p>
+          <textarea id="kakao-share-textarea" class="kakao-textarea" rows="5" aria-label="가족 카톡 공유 인사말 편집창"></textarea>
+          <div class="kakao-action-row">
+            <button type="button" class="btn btn-kakao btn-lg" id="copy-kakao-btn">
+              💌 가족 카톡 공유 문구 복사
+            </button>
+            <span class="kakao-copied-badge hidden" id="kakao-copied-badge" role="status" aria-live="polite">✓ 복사 완료! 카톡에 붙여넣기 하세요</span>
           </div>
         </div>
       </section>
@@ -495,7 +655,7 @@
         </p>
       </div>
       <div class="footer-links">
-        <a href="../03_플랫폼_MVP/index.html" class="footer-link">🏛️ 기존 K-GAB 10주 자서전 플랫폼 바로가기</a>
+        <a href="../03_플랫폼_MVP/index.html" class="footer-link" id="footer-mvp-link">🏛️ 기존 K-GAB 10주 자서전 플랫폼 바로가기</a>
         <span class="footer-copy">© 2026 시니어리부트팩토리 · K-GAB Project</span>
       </div>
     </div>
@@ -519,6 +679,7 @@
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
 
   <script defer src="scribeEngine.js"></script>
+  <script defer src="theaterEngine.js"></script>
   <script defer src="app.js"></script>
 </body>
 </html>

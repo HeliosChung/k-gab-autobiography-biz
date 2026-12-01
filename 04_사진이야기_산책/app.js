@@ -2103,29 +2103,427 @@
       : (hasFinalText ? "🎙️ 원고 확정 완료 · 15초 기준 음성 확인 필요" : "⏳ 최종 확정 저장 대기 중");
   }
 
-  function showStage3HandoffModal() {
-    var ms = state.manuscript;
-    if (!ms || !ms.finalized) {
-      finalizeManuscriptForStage3();
-    }
-    var voiceRef = getActiveVoiceReferenceForStage3();
-    var savedJson = "";
+  /* ------------------------------------------------------------------------
+     3단계: 내 목소리 AI 학습·복제 브릿지 · 영상 자서전 극장 · 가족 카톡 공유
+     ------------------------------------------------------------------------ */
+  var theaterRuntime = {
+    isOpen: false,
+    player: null,
+    aspect: "16:9",
+    bgmEnabled: true,
+    bgmVolume: 0.35,
+    aiVoice: null,      // { url, name, durationSec }
+    exportedUrl: "",
+    kakaoEdited: false,
+    currentTimeline: null
+  };
+
+  function formatMMSS(sec) {
+    var total = Math.max(0, Math.floor(sec || 0));
+    var mm = String(Math.floor(total / 60)).padStart(2, "0");
+    var ss = String(total % 60).padStart(2, "0");
+    return mm + ":" + ss;
+  }
+
+  function sanitizeFilename(name) {
+    return String(name || "KGAB_영상자서전")
+      .replace(/[\\/:*?"<>|]/g, "")
+      .replace(/\s+/g, "_")
+      .slice(0, 42) || "KGAB_영상자서전";
+  }
+
+  function copyTextToClipboard(text) {
+    return new Promise(function (resolve, reject) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(resolve).catch(function () {
+          fallbackCopy(text, resolve, reject);
+        });
+      } else {
+        fallbackCopy(text, resolve, reject);
+      }
+    });
+  }
+
+  function fallbackCopy(text, resolve, reject) {
     try {
-      savedJson = window.localStorage.getItem(STAGE3_READY_KEY) || "";
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      var ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      if (ok) resolve();
+      else reject(new Error("복사에 실패했습니다."));
+    } catch (e) {
+      reject(e);
+    }
+  }
+
+  function readStage3ReadyData() {
+    var stored = null;
+    try {
+      var raw = window.localStorage.getItem(STAGE3_READY_KEY);
+      if (raw) stored = JSON.parse(raw);
     } catch (e) {}
 
-    openModal({
-      title: "🎬 3단계(내 목소리 영상 자서전 제작실) 연결 준비 완료",
-      message:
-        "제목 「" + (state.manuscript.title || "나의 사진·이야기 자서전") + "」 (" +
-        (state.manuscript.text || "").length + "자, " +
-        (state.manuscript.episodes || []).length + "개 장면)과 " +
-        (voiceRef ? ((voiceRef.durationSec || 15) + "초 기준 목소리") : "텍스트 원고") +
-        "가 브라우저 저장소(localStorage)에 안전하게 저장되었습니다.",
-      detail:
-        "저장 키: " + STAGE3_READY_KEY + " (" + (savedJson ? Math.max(1, Math.round(savedJson.length / 1024)) + "KB 동기화 확인" : "저장 준비") + ") · 다음 3단계 제작실을 열면 이 확정 원고와 내 목소리가 자동으로 불러와집니다.",
-      okText: "확인했습니다"
+    // 라이브 2단계 상태가 있으면 최신 본문·제목·에피소드로 보강
+    var ms = state.manuscript;
+    if (ms && ms.text && ms.text.trim()) {
+      return {
+        title: (ms.title || (stored && stored.title) || "내 목소리로 남기는 영상 자서전").trim(),
+        finalManuscript: ms.text.trim(),
+        episodes: (ms.episodes && ms.episodes.length) ? ms.episodes : ((stored && stored.episodes) || []),
+        voiceReference: getActiveVoiceReferenceForStage3() || (stored && stored.voiceReference) || null,
+        finalized: Boolean(ms.finalized || (stored && stored.finalized))
+      };
+    }
+    return stored;
+  }
+
+  function ensureTheaterPlayer() {
+    if (theaterRuntime.player) return theaterRuntime.player;
+    var canvas = $("theater-canvas");
+    var engine = window.KGAB_WALK && window.KGAB_WALK.theaterEngine;
+    if (!canvas || !engine) return null;
+    theaterRuntime.player = engine.createTheaterPlayer(canvas);
+    return theaterRuntime.player;
+  }
+
+  function buildDefaultKakaoMessage(stage3Data, chapterCount) {
+    var title = (stage3Data && stage3Data.title) || "내 목소리로 남기는 영상 자서전";
+    return (
+      "사랑하는 우리 가족에게 🌿\n\n" +
+      "오늘 옛 사진과 기억을 천천히 꺼내어 내 목소리로 짧은 영상 자서전을 만들어 보았단다.\n" +
+      "제목은 「" + title + "」이고, 총 " + Math.max(1, chapterCount) + "개의 장면에 내 이야기를 고스란히 담았어.\n\n" +
+      "함께 보내는 영상을 편할 때 천천히 보면서, 우리가 함께 걸어온 따뜻한 날들을 떠올려 주면 좋겠구나. 늘 건강하고 고맙다!"
+    );
+  }
+
+  function refreshTheaterTimelineAndPreview() {
+    var engine = window.KGAB_WALK && window.KGAB_WALK.theaterEngine;
+    var player = ensureTheaterPlayer();
+    if (!engine || !player) return null;
+
+    var data = readStage3ReadyData();
+    if (!data || !data.finalManuscript) return null;
+
+    var parsed = engine.parseChaptersFromStage3Data(data, state.scenes);
+    var timeline = engine.buildTimeline(parsed, {
+      aiAudioDurationSec: theaterRuntime.aiVoice ? theaterRuntime.aiVoice.durationSec : 0
     });
+    theaterRuntime.currentTimeline = timeline;
+
+    player.setAspect(theaterRuntime.aspect);
+    player.setBgmEnabled(theaterRuntime.bgmEnabled);
+    player.setBgmVolume(theaterRuntime.bgmVolume);
+    player.drawStaticPreview(timeline);
+
+    var metaEl = $("theater-meta-summary");
+    if (metaEl) {
+      metaEl.textContent =
+        "제목 「" + timeline.title + "」 · 시간순 " + timeline.chapterCount + "개 챕터 · 예상 상영 시간 " +
+        formatMMSS(timeline.totalDuration) + " (" + theaterRuntime.aspect + ")";
+    }
+
+    var timeEl = $("theater-time-label");
+    if (timeEl) {
+      timeEl.textContent = "00:00 / " + formatMMSS(timeline.totalDuration);
+    }
+
+    var kakaoTa = $("kakao-share-textarea");
+    if (kakaoTa && (!theaterRuntime.kakaoEdited || !kakaoTa.value.trim())) {
+      kakaoTa.value = buildDefaultKakaoMessage(data, timeline.chapterCount);
+    }
+
+    return timeline;
+  }
+
+  function renderTheaterVoiceBridge() {
+    var data = readStage3ReadyData();
+    var refVoice = (data && data.voiceReference) || getActiveVoiceReferenceForStage3();
+    var refStatus = $("theater-ref-voice-status");
+    var refPlayer = $("theater-ref-voice-player");
+    var dlBtn = $("download-ref-wav-btn");
+
+    if (refVoice && (refVoice.dataUrl || refVoice.durationSec)) {
+      if (refStatus) {
+        refStatus.textContent =
+          "✓ " + (refVoice.sceneNumber || 1) + "번 장면에서 채집한 " + (refVoice.durationSec || 15) + "초 기준 음성이 준비되었습니다." +
+          (refVoice.isDemo ? " (시연용 15초 WAV)" : " (실제 내 목소리)");
+      }
+      if (refPlayer && refVoice.dataUrl) {
+        if (refPlayer.src !== refVoice.dataUrl) refPlayer.src = refVoice.dataUrl;
+        refPlayer.classList.remove("hidden");
+      } else if (refPlayer) {
+        refPlayer.classList.add("hidden");
+      }
+      if (dlBtn) dlBtn.disabled = !refVoice.dataUrl;
+    } else {
+      if (refStatus) {
+        refStatus.textContent = "1단계에서 15초 내 목소리를 채집하면 이곳에서 WAV 파일로 내려받을 수 있습니다.";
+      }
+      if (refPlayer) refPlayer.classList.add("hidden");
+      if (dlBtn) dlBtn.disabled = true;
+    }
+
+    // AI 학습 복제 음성 장착 상태 동기화
+    var loadedBox = $("ai-voice-loaded-box");
+    var aiFileLabel = $("ai-voice-file-label");
+    var aiPlayer = $("theater-ai-voice-player");
+    var modeBadge = $("narration-mode-badge");
+
+    if (theaterRuntime.aiVoice && theaterRuntime.aiVoice.url) {
+      if (loadedBox) loadedBox.classList.remove("hidden");
+      if (aiFileLabel) {
+        aiFileLabel.textContent =
+          "✓ " + theaterRuntime.aiVoice.name + " (" + formatMMSS(theaterRuntime.aiVoice.durationSec) + ")";
+      }
+      if (aiPlayer && aiPlayer.src !== theaterRuntime.aiVoice.url) {
+        aiPlayer.src = theaterRuntime.aiVoice.url;
+      }
+      if (modeBadge) {
+        modeBadge.textContent = "✨ AI 학습 내 목소리 전체 내레이션 장착됨";
+        modeBadge.classList.add("is-ai-voice");
+      }
+    } else {
+      if (loadedBox) loadedBox.classList.add("hidden");
+      if (aiPlayer) {
+        aiPlayer.pause();
+        aiPlayer.removeAttribute("src");
+      }
+      if (modeBadge) {
+        modeBadge.textContent = "🎙️ 기본 상영: 오프닝 실제 내 목소리 + 장면별 자동 낭독";
+        modeBadge.classList.remove("is-ai-voice");
+      }
+    }
+  }
+
+  function openTheaterStudio(shouldScroll) {
+    var ms = state.manuscript;
+    if (ms && ms.text && !ms.finalized) {
+      finalizeManuscriptForStage3();
+    }
+
+    var data = readStage3ReadyData();
+    if (!data || !data.finalManuscript) {
+      openModal({
+        title: "2단계 통합 원고가 먼저 필요해요",
+        message: "3개 이상의 장면을 모아 2단계 [지능형 필사 비서로 내 이야기 엮기]와 최종 확정을 마친 뒤 극장을 열어 주세요.",
+        isAlert: true
+      });
+      return;
+    }
+
+    theaterRuntime.isOpen = true;
+    var studio = $("theater-studio");
+    if (studio) studio.classList.remove("hidden");
+
+    renderTheaterVoiceBridge();
+    refreshTheaterTimelineAndPreview();
+
+    if (shouldScroll && studio) {
+      studio.scrollIntoView({ behavior: "smooth", block: "start" });
+      toast("🎬 3단계 내 목소리 영상 자서전 극장이 열렸습니다! 바로 상영하거나 파일로 저장해 보세요.", "emerald");
+    }
+  }
+
+  function handleDownloadReferenceWav() {
+    var engine = window.KGAB_WALK && window.KGAB_WALK.theaterEngine;
+    var data = readStage3ReadyData();
+    var refVoice = (data && data.voiceReference) || getActiveVoiceReferenceForStage3();
+
+    if (!engine || !refVoice || !refVoice.dataUrl) {
+      openModal({
+        title: "내려받을 15초 기준 음성이 없어요",
+        message: "1단계에서 빨간 마이크(또는 시연용 예시 음성 채우기)로 15초 기준 음성을 먼저 담아 주세요.",
+        isAlert: true
+      });
+      return;
+    }
+
+    toast("🎙️ F5-TTS 학습용 16-bit PCM WAV 파일을 준비하고 있어요...", "");
+    engine.convertAudioUrlToWavBlob(refVoice.dataUrl).then(function (wavBlob) {
+      var dlUrl = URL.createObjectURL(wavBlob);
+      var a = document.createElement("a");
+      a.href = dlUrl;
+      a.download = "K-GAB_내목소리_15초기준_F5TTS학습용.wav";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () {
+        try { URL.revokeObjectURL(dlUrl); } catch (e) {}
+      }, 4000);
+      toast("✓ AI 학습용 15초 기준 음성(WAV) 내려받기가 시작되었습니다!", "emerald");
+    }).catch(function () {
+      openModal({
+        title: "WAV 변환 중 문제가 생겼어요",
+        message: "1단계에서 음성을 다시 한 번 담은 뒤 시도해 주세요.",
+        isAlert: true
+      });
+    });
+  }
+
+  function handleAiVoiceFileSelected(file) {
+    var input = $("ai-voice-file-input");
+    if (input) input.value = "";
+    if (!file) return;
+
+    var mime = (file.type || "").toLowerCase();
+    var isAudio = mime.indexOf("audio/") === 0 || /\.(mp3|wav|m4a|ogg|aac|webm)$/i.test(file.name);
+    if (!isAudio) {
+      openModal({
+        title: "음성 파일(MP3·WAV)만 입힐 수 있어요",
+        message: "F5-TTS에서 생성한 MP3 또는 WAV 음성 파일을 선택해 주세요.",
+        isAlert: true
+      });
+      return;
+    }
+
+    var objUrl = URL.createObjectURL(file);
+    var probe = document.createElement("audio");
+    probe.preload = "metadata";
+    probe.onloadedmetadata = function () {
+      var dur = isFinite(probe.duration) && probe.duration > 0 ? probe.duration : 30;
+      if (theaterRuntime.aiVoice && theaterRuntime.aiVoice.url) {
+        try { URL.revokeObjectURL(theaterRuntime.aiVoice.url); } catch (e) {}
+      }
+      theaterRuntime.aiVoice = {
+        url: objUrl,
+        name: file.name,
+        durationSec: dur
+      };
+      renderTheaterVoiceBridge();
+      refreshTheaterTimelineAndPreview();
+      toast("🔊 AI 학습 내 목소리 파일(" + formatMMSS(dur) + ")이 전체 원고 내레이션으로 입혀졌습니다!", "emerald");
+    };
+    probe.onerror = function () {
+      URL.revokeObjectURL(objUrl);
+      openModal({
+        title: "음성 파일을 읽지 못했어요",
+        message: "정상적인 MP3 또는 WAV 음성 파일인지 확인해 주세요.",
+        isAlert: true
+      });
+    };
+    probe.src = objUrl;
+  }
+
+  function syncTheaterTransportButtons(isPlaying, isRecording) {
+    var playBtn = $("theater-play-btn");
+    var stopBtn = $("theater-stop-btn");
+    var exportBtn = $("theater-export-btn");
+
+    if (playBtn) {
+      playBtn.disabled = isPlaying;
+      playBtn.textContent = isPlaying && !isRecording ? "▶️ 상영 중..." : "▶️ 영상 자서전 상영하기";
+    }
+    if (stopBtn) {
+      stopBtn.disabled = !isPlaying;
+    }
+    if (exportBtn) {
+      exportBtn.disabled = isPlaying;
+      exportBtn.textContent = isRecording ? "⏺️ 영상 자서전 녹화·저장 중..." : "🎬 영상 자서전 파일로 저장하기";
+    }
+  }
+
+  function startTheaterPlayback(recordToFile) {
+    var player = ensureTheaterPlayer();
+    var timeline = refreshTheaterTimelineAndPreview();
+    if (!player || !timeline) {
+      toast("상영할 확정 원고가 없습니다. 2단계 원고 엮기를 먼저 진행해 주세요.", "warn");
+      return;
+    }
+
+    var data = readStage3ReadyData();
+    var refVoice = (data && data.voiceReference) || getActiveVoiceReferenceForStage3();
+    var exportBanner = $("export-complete-banner");
+    if (recordToFile && exportBanner) {
+      exportBanner.classList.add("hidden");
+    }
+
+    syncTheaterTransportButtons(true, Boolean(recordToFile));
+    if (recordToFile) {
+      toast("🎬 영상 자서전 상영과 파일 저장(화면+내레이션+피아노 BGM)을 시작합니다. 끝까지 잠시만 기다려 주세요!", "emerald");
+    }
+
+    player.play({
+      timeline: timeline,
+      aspect: theaterRuntime.aspect,
+      aiVoiceUrl: theaterRuntime.aiVoice ? theaterRuntime.aiVoice.url : "",
+      openingVoiceUrl: refVoice && refVoice.dataUrl ? refVoice.dataUrl : "",
+      recordToFile: Boolean(recordToFile),
+      onProgress: function (elapsed, total, label) {
+        var fill = $("theater-progress-fill");
+        var chLabel = $("theater-chapter-label");
+        var tLabel = $("theater-time-label");
+        var pct = Math.min(100, Math.round((elapsed / Math.max(0.1, total)) * 100));
+        if (fill) fill.style.width = pct + "%";
+        if (chLabel) {
+          chLabel.textContent = (recordToFile ? "⏺️ 저장 녹화 중 · " : "▶️ 상영 중 · ") + label;
+        }
+        if (tLabel) {
+          tLabel.textContent = formatMMSS(elapsed) + " / " + formatMMSS(total);
+        }
+      },
+      onRecorded: function (videoBlob, ext) {
+        if (theaterRuntime.exportedUrl) {
+          try { URL.revokeObjectURL(theaterRuntime.exportedUrl); } catch (e) {}
+        }
+        var dlUrl = URL.createObjectURL(videoBlob);
+        theaterRuntime.exportedUrl = dlUrl;
+        var filename = sanitizeFilename(timeline.title) + "_" + theaterRuntime.aspect.replace(":", "x") + "." + ext;
+
+        var a = document.createElement("a");
+        a.href = dlUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+
+        var banner = $("export-complete-banner");
+        var titleEl = $("export-complete-title");
+        var descEl = $("export-complete-desc");
+        var redl = $("export-redownload-link");
+        if (titleEl) {
+          titleEl.textContent = "🎉 영상 자서전 파일(" + filename + ", " + formatSizeMB(videoBlob.size) + ") 저장 완료!";
+        }
+        if (descEl) {
+          descEl.textContent = "내 기기 다운로드 폴더에 저장되었습니다. 아래 [💌 가족 카톡 공유 문구 복사]를 눌러 자녀·손주에게 전해 보세요!";
+        }
+        if (redl) {
+          redl.href = dlUrl;
+          redl.download = filename;
+        }
+        if (banner) {
+          banner.classList.remove("hidden");
+          banner.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+        toast("🎉 영상 자서전 동영상 파일이 성공적으로 저장되었습니다!", "emerald");
+      },
+      onError: function (msg) {
+        openModal({
+          title: "영상 파일 저장 안내",
+          message: msg || "이 브라우저에서는 동영상 파일 녹화를 지원하지 않을 수 있습니다. Chrome 또는 Edge 최신 브라우저에서 시도해 주세요.",
+          isAlert: true
+        });
+      },
+      onComplete: function () {
+        syncTheaterTransportButtons(false, false);
+        var chLabel = $("theater-chapter-label");
+        if (chLabel) chLabel.textContent = "✨ 상영 완료 · 다시 보시려면 재생 버튼을 눌러 주세요";
+      }
+    });
+  }
+
+  function configureCrossAppLinks() {
+    var isLocal = window.location.protocol === "file:" || /^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname);
+    var targetHref = isLocal ? "../03_플랫폼_MVP/index.html" : "https://k-gab-autobiography-biz.netlify.app";
+    var headerLink = $("return-mvp-link");
+    var footerLink = $("footer-mvp-link");
+    if (headerLink) headerLink.setAttribute("href", targetHref);
+    if (footerLink) footerLink.setAttribute("href", targetHref);
   }
 
   /* ------------------------------------------------------------------------
@@ -2345,7 +2743,133 @@
     });
 
     $("finalize-manuscript-btn").addEventListener("click", finalizeManuscriptForStage3);
-    $("stage3-handoff-btn").addEventListener("click", showStage3HandoffModal);
+    $("stage3-handoff-btn").addEventListener("click", function () {
+      openTheaterStudio(true);
+    });
+
+    // 3단계 내 목소리 AI 학습·복제 브릿지 & 영상 자서전 극장 이벤트
+    $("back-to-stage2-btn").addEventListener("click", function () {
+      var msStudio = $("manuscript-studio");
+      if (msStudio) msStudio.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+    $("download-ref-wav-btn").addEventListener("click", handleDownloadReferenceWav);
+
+    $("copy-manuscript-for-tts-btn").addEventListener("click", function () {
+      var data = readStage3ReadyData();
+      if (!data || !data.finalManuscript) {
+        toast("복사할 확정 원고가 없습니다.", "warn");
+        return;
+      }
+      copyTextToClipboard(data.finalManuscript).then(function () {
+        toast("📋 F5-TTS 입력용 확정 원고 텍스트가 복사되었습니다!", "emerald");
+      }).catch(function () {
+        toast("복사에 실패했습니다. 2단계 편집창에서 직접 복사해 주세요.", "warn");
+      });
+    });
+
+    var aiVoiceInput = $("ai-voice-file-input");
+    $("upload-ai-voice-btn").addEventListener("click", function () {
+      aiVoiceInput.click();
+    });
+    aiVoiceInput.addEventListener("change", function (ev) {
+      var file = ev.target.files && ev.target.files[0];
+      handleAiVoiceFileSelected(file);
+    });
+
+    $("clear-ai-voice-btn").addEventListener("click", function () {
+      if (theaterRuntime.aiVoice && theaterRuntime.aiVoice.url) {
+        try { URL.revokeObjectURL(theaterRuntime.aiVoice.url); } catch (e) {}
+      }
+      theaterRuntime.aiVoice = null;
+      renderTheaterVoiceBridge();
+      refreshTheaterTimelineAndPreview();
+      toast("기본 상영 모드(오프닝 실제 내 목소리 + 자동 낭독)로 전환했습니다.", "");
+    });
+
+    // 화면 비율 선택 (16:9 / 9:16)
+    document.querySelectorAll(".aspect-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var aspect = btn.getAttribute("data-aspect") || "16:9";
+        theaterRuntime.aspect = aspect;
+        document.querySelectorAll(".aspect-btn").forEach(function (b) {
+          var isMatch = b === btn;
+          b.classList.toggle("active", isMatch);
+          b.setAttribute("aria-pressed", isMatch ? "true" : "false");
+        });
+        var frame = $("theater-canvas-frame");
+        if (frame) {
+          frame.classList.toggle("ratio-16-9", aspect === "16:9");
+          frame.classList.toggle("ratio-9-16", aspect === "9:16");
+        }
+        var player = ensureTheaterPlayer();
+        if (player) player.setAspect(aspect);
+        refreshTheaterTimelineAndPreview();
+        toast("🖼️ 화면 비율을 " + (aspect === "9:16" ? "세로형 9:16 (스마트폰·카톡용)" : "가로형 16:9 (TV·PC용)") + "으로 맞추었습니다.", "emerald");
+      });
+    });
+
+    // 감성 피아노 배경음악 ON/OFF & 음량 슬라이더
+    $("bgm-toggle-btn").addEventListener("click", function () {
+      theaterRuntime.bgmEnabled = !theaterRuntime.bgmEnabled;
+      var btn = $("bgm-toggle-btn");
+      if (btn) {
+        btn.textContent = theaterRuntime.bgmEnabled ? "🎹 피아노 배경음악 ON" : "🔇 피아노 배경음악 OFF";
+        btn.setAttribute("aria-pressed", theaterRuntime.bgmEnabled ? "true" : "false");
+      }
+      var player = ensureTheaterPlayer();
+      if (player) player.setBgmEnabled(theaterRuntime.bgmEnabled);
+    });
+
+    $("bgm-volume-slider").addEventListener("input", function (e) {
+      var val = Math.max(0, Math.min(100, parseInt(e.target.value, 10) || 0));
+      theaterRuntime.bgmVolume = val / 100;
+      var lbl = $("bgm-volume-label");
+      if (lbl) lbl.textContent = val + "%";
+      var player = ensureTheaterPlayer();
+      if (player) player.setBgmVolume(theaterRuntime.bgmVolume);
+    });
+
+    // 극장 상영 / 멈춤 / 동영상 파일 저장
+    $("theater-play-btn").addEventListener("click", function () {
+      startTheaterPlayback(false);
+    });
+
+    $("theater-stop-btn").addEventListener("click", function () {
+      var player = ensureTheaterPlayer();
+      if (player) {
+        player.stop(function () {
+          syncTheaterTransportButtons(false, false);
+          var chLabel = $("theater-chapter-label");
+          if (chLabel) chLabel.textContent = "⏹️ 상영을 멈추었습니다 · 다시 보시려면 재생 버튼을 눌러 주세요";
+        });
+      }
+    });
+
+    $("theater-export-btn").addEventListener("click", function () {
+      startTheaterPlayback(true);
+    });
+
+    // 가족 카톡 공유 문구 편집 & 복사
+    $("kakao-share-textarea").addEventListener("input", function () {
+      theaterRuntime.kakaoEdited = true;
+    });
+
+    $("copy-kakao-btn").addEventListener("click", function () {
+      var ta = $("kakao-share-textarea");
+      var text = ta ? ta.value.trim() : "";
+      if (!text) {
+        toast("복사할 인사말이 비어 있습니다.", "warn");
+        return;
+      }
+      copyTextToClipboard(text).then(function () {
+        var badge = $("kakao-copied-badge");
+        if (badge) badge.classList.remove("hidden");
+        toast("💌 가족 카톡 공유 문구가 복사되었습니다! 카카오톡에 바로 붙여넣기 하세요.", "emerald");
+      }).catch(function () {
+        toast("복사에 실패했습니다. 글상자 내용을 직접 선택해 복사해 주세요.", "warn");
+      });
+    });
 
     // 모달 닫기
     $("modal-close-btn").addEventListener("click", closeModal);
@@ -2358,10 +2882,17 @@
   }
 
   function init() {
+    configureCrossAppLinks();
     restoreState();
     applyFontZoom(state.fontZoomIdx, false);
     bindEvents();
     renderAll();
+
+    // 이미 2단계 확정 데이터(kgab_photo_walk_stage3_ready_v1)가 존재하면 3단계 극장도 즉시 연동 준비
+    var savedStage3 = readStage3ReadyData();
+    if (savedStage3 && savedStage3.finalized && savedStage3.finalManuscript) {
+      openTheaterStudio(false);
+    }
   }
 
   if (document.readyState === "loading") {
