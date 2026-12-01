@@ -92,6 +92,12 @@
             <span id="milestone-std-label">🏅 표준 추천 (5장)</span>
           </div>
         </div>
+
+        <!-- 3장 완주 달성 축하 배지 -->
+        <div class="walk-complete-banner hidden" id="walk-complete-banner" role="status" aria-live="polite">
+          <span class="walk-complete-text">🎉 산책 완주 달성! 내 이야기 원고 엮기 가능</span>
+          <button type="button" class="btn btn-emerald btn-sm" id="banner-jump-weave-btn">📖 원고 엮기 버튼으로 이동 ↓</button>
+        </div>
       </section>
 
       <!-- 현재 선택된 장면 작업 카드 -->
@@ -314,6 +320,168 @@
           </div>
         </section>
       </article>
+
+      <!-- 2단계 관문 카드: 3장 완주 시 [📖 지능형 필사 비서로 내 이야기 엮기] 활성화 -->
+      <section class="stage2-gate-card" id="stage2-gate-card" aria-labelledby="stage2-gate-title">
+        <div class="stage2-gate-copy">
+          <span class="stage2-gate-pill" id="stage2-gate-pill">🔒 2단계 관문 · 3장 완주 시 열림</span>
+          <h2 class="stage2-gate-title serif" id="stage2-gate-title">모아 둔 장면을 한 편의 생애사 원고로 엮어 볼까요?</h2>
+          <p class="stage2-gate-desc" id="stage2-gate-desc">
+            사진·영상과 이야기가 담긴 장면이 <strong>3개 이상</strong> 모이면, <strong>지능형 필사 비서</strong>가 장면별 에피소드와 통합 자서전 원고를 정성껏 엮어 드립니다.
+          </p>
+        </div>
+        <button type="button" class="btn btn-weave-cta btn-lg" id="weave-manuscript-btn" disabled>
+          📖 지능형 필사 비서로 내 이야기 엮기
+        </button>
+      </section>
+
+      <!-- 2단계: 지능형 필사 비서 통합 원고 & 빨간 펜 3단어 수술 작업실 -->
+      <section class="manuscript-studio hidden" id="manuscript-studio" aria-labelledby="manuscript-studio-title">
+        <div class="studio-top-bar">
+          <div>
+            <span class="studio-step-badge">📖 2단계 · 지능형 필사 비서 &amp; 빨간 펜 3단어 수술</span>
+            <h2 class="studio-main-title serif" id="manuscript-studio-title">내 사진·이야기 통합 원고실</h2>
+            <p class="studio-meta-summary" id="manuscript-meta-summary">완성된 장면이 한 편의 회고록으로 엮였습니다.</p>
+          </div>
+          <div class="studio-top-actions">
+            <button type="button" class="btn btn-ghost btn-sm" id="back-to-walk-btn">↑ 사진 산책으로 올라가기</button>
+            <button type="button" class="btn btn-gold-outline btn-sm" id="reweave-manuscript-btn">🔄 1단계 구술로 다시 엮기</button>
+          </div>
+        </div>
+
+        <!-- 2-1. 통합 제목 3종 추천 & 직접 수정 -->
+        <div class="studio-panel" aria-labelledby="title-panel-heading">
+          <h3 class="studio-panel-title" id="title-panel-heading">🏷️ 1. 내 영상 자서전 통합 제목 고르기 (3종 추천)</h3>
+          <p class="studio-panel-sub">마음에 드는 추천 제목을 누르시거나, 아래 입력창에서 어르신이 원하시는 제목으로 직접 고쳐 쓰실 수 있어요.</p>
+          <div class="title-choices-grid" id="title-choices-grid" role="group" aria-label="추천 통합 제목 3종"></div>
+          <div class="title-input-row">
+            <label for="manuscript-title-input" class="title-input-label">최종 자서전 제목</label>
+            <input type="text" id="manuscript-title-input" class="title-text-input" placeholder="자서전 제목을 직접 입력하거나 위에서 선택해 주세요">
+          </div>
+        </div>
+
+        <!-- 2-2. 장면별 에피소드 카드 (소제목 + 400~600자) -->
+        <div class="studio-panel" aria-labelledby="episodes-panel-heading">
+          <div class="panel-header-flex">
+            <div>
+              <h3 class="studio-panel-title" id="episodes-panel-heading">🎞️ 2. 장면별 1인칭 회고 에피소드 (장면당 400~600자)</h3>
+              <p class="studio-panel-sub">사진·영상마다 지능형 필사 비서가 어르신의 실제 구술을 바탕으로 따뜻하게 정리한 장면 원고입니다.</p>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" id="toggle-episodes-btn" aria-expanded="true">접어 두기 ▲</button>
+          </div>
+          <div class="episode-cards-list" id="episode-cards-list"></div>
+        </div>
+
+        <!-- 2-3. 주체적 퇴고: 빨간 펜 3단어 수술 -->
+        <div class="studio-panel studio-panel-redpen" aria-labelledby="redpen-panel-heading">
+          <div class="redpen-header-row">
+            <div>
+              <h3 class="studio-panel-title" id="redpen-panel-heading">🖊️ 3. 주체적 퇴고 — 빨간 펜 3단어 수술</h3>
+              <p class="studio-panel-sub">
+                AI 초고에 섞이기 쉬운 <strong>① 상투적 미화</strong> · <strong>② 기계적 번역투</strong> · <strong>③ 허구의 수식</strong>을 빨간 취소선으로 짚어 내고, 어르신의 실제 입말과 오감(냄새·소리·촉감)을 되살립니다.
+              </p>
+            </div>
+            <button type="button" class="btn btn-redpen-run btn-lg" id="run-surgery-btn">
+              🖊️ 빨간 펜 3단어 수술 실행
+            </button>
+          </div>
+
+          <!-- 빨간 펜 3단어 수술 결과 비교 패널 -->
+          <div class="surgery-result-panel hidden" id="surgery-result-panel" aria-live="polite">
+            <div class="surgery-summary-bar">
+              <p class="surgery-summary-text" id="surgery-summary-text"></p>
+              <div class="surgery-counters" id="surgery-counters">
+                <span class="s-count-chip s-chip-cliche" id="count-cliche">① 상투적 미화 0건</span>
+                <span class="s-count-chip s-chip-trans" id="count-trans">② 기계적 번역투 0건</span>
+                <span class="s-count-chip s-chip-fiction" id="count-fiction">③ 허구의 수식 0건</span>
+              </div>
+            </div>
+
+            <div class="surgery-compare-grid">
+              <div class="compare-box compare-before">
+                <div class="compare-box-head">🔴 교정 전 (빨간 펜 취소선 표시)</div>
+                <div class="compare-box-body" id="surgery-before-diff"></div>
+              </div>
+              <div class="compare-box compare-after">
+                <div class="compare-box-head">🟢 교정 후 (어르신 입말·오감 복원)</div>
+                <div class="compare-box-body" id="surgery-after-diff"></div>
+              </div>
+            </div>
+
+            <div class="surgery-ops-wrap">
+              <strong class="surgery-ops-heading">🔍 빨간 펜 교정 내역 상세</strong>
+              <ul class="surgery-ops-list" id="surgery-ops-list"></ul>
+            </div>
+
+            <div class="surgery-apply-row">
+              <button type="button" class="btn btn-emerald btn-lg" id="apply-surgery-btn">
+                ✓ 빨간 펜 수술 결과 원클릭 적용하기
+              </button>
+              <span class="surgery-applied-pill hidden" id="surgery-applied-pill">✓ 본문 편집창에 적용 완료</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2-4. 어르신 직접 고쳐 쓰기 큰 글씨 편집창 -->
+        <div class="studio-panel" aria-labelledby="final-editor-heading">
+          <div class="panel-header-flex">
+            <div>
+              <h3 class="studio-panel-title" id="final-editor-heading">✍️ 4. 전체 통합 원고 확인 및 직접 고쳐 쓰기</h3>
+              <p class="studio-panel-sub">마음에 들지 않는 단어나 어르신이 더 보태고 싶은 기억이 있다면 큰 글씨 편집창에서 자유롭게 고쳐 쓰세요.</p>
+            </div>
+            <span class="manuscript-char-badge" id="final-char-count">0자</span>
+          </div>
+
+          <div class="preserved-facts-wrap" id="preserved-facts-wrap">
+            <span class="facts-label">🌿 원고에 살아 있는 어르신의 실제 기억·오감:</span>
+            <div class="preserved-facts-chips" id="preserved-facts-chips"></div>
+          </div>
+
+          <textarea
+            id="final-manuscript-textarea"
+            class="final-manuscript-textarea"
+            rows="14"
+            aria-label="전체 통합 자서전 원고 큰 글씨 편집창"
+            placeholder="지능형 필사 비서가 엮은 통합 원고가 이곳에 나타납니다."
+          ></textarea>
+
+          <div class="final-editor-actions">
+            <span class="save-status-badge" id="manuscript-save-badge" aria-live="polite">원고 저장 대기 중</span>
+            <button type="button" class="btn btn-navy btn-lg" id="finalize-manuscript-btn">
+              💾 최종 확정 원고 저장 &amp; 3단계 준비하기
+            </button>
+          </div>
+        </div>
+
+        <!-- 2-5. 3단계(내 목소리 영상 자서전 제작실) 연결 준비 상태 카드 -->
+        <div class="stage3-ready-card" id="stage3-ready-card" aria-labelledby="stage3-ready-title">
+          <div class="stage3-ready-head">
+            <span class="stage3-pill" id="stage3-status-pill">⏳ 최종 확정 저장 대기</span>
+            <h3 class="stage3-title serif" id="stage3-ready-title">🎬 다음 3단계: 내 목소리 영상 자서전 제작실 연결 준비</h3>
+            <p class="stage3-desc" id="stage3-ready-desc">
+              빨간 펜 3단어 수술을 마친 확정 원고와 채집된 15초 내 목소리 기준 음성이 브라우저에 안전하게 보관되어, 3단계 영상 자서전 제작실로 즉시 이어집니다.
+            </p>
+          </div>
+
+          <div class="stage3-checklist">
+            <div class="stage3-check-item" id="s3-check-manuscript">
+              <strong>📖 최종 확정 원고</strong>
+              <span id="s3-manuscript-info">아직 최종 확정 전입니다.</span>
+            </div>
+            <div class="stage3-check-item" id="s3-check-voice">
+              <strong>🎙️ 15초 내 목소리 기준 음성</strong>
+              <span id="s3-voice-info">채집된 음성을 확인하는 중입니다.</span>
+              <audio id="stage3-voice-player" class="stage3-audio-player hidden" controls preload="metadata"></audio>
+            </div>
+          </div>
+
+          <div class="stage3-footer-action">
+            <button type="button" class="btn btn-gold-solid btn-lg" id="stage3-handoff-btn">
+              🎬 3단계(영상 자서전 제작실) 연결 데이터 확인하기
+            </button>
+          </div>
+        </div>
+      </section>
     </div>
   </main>
 
@@ -350,6 +518,7 @@
   <!-- 실시간 피드백 토스트 -->
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
 
+  <script defer src="scribeEngine.js"></script>
   <script defer src="app.js"></script>
 </body>
 </html>

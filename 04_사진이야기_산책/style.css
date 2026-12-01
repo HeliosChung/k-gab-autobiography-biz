@@ -1690,3 +1690,723 @@ html.ultra-zoom .footer-links {
     align-items: flex-start;
   }
 }
+
+
+/* ==========================================================================
+   2단계: 3장 완주 축하 배지 · 관문 카드 · 지능형 필사 비서 & 빨간 펜 3단어 수술
+   ========================================================================== */
+.walk-complete-banner {
+  margin-top: 16px;
+  padding: 14px 18px;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(135deg, var(--emerald-100) 0%, var(--gold-100) 100%);
+  border: 2.5px solid var(--emerald-600);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  box-shadow: var(--shadow-sm);
+}
+
+.walk-complete-text {
+  font-size: 1.08rem;
+  font-weight: 900;
+  color: var(--emerald-700);
+}
+
+/* 2단계 관문 CTA 카드 */
+.stage2-gate-card {
+  margin-top: 28px;
+  padding: 26px 28px;
+  border-radius: var(--radius-xl);
+  background: linear-gradient(135deg, #F5F2EB 0%, #ECE6D8 100%);
+  border: 2px dashed var(--border-strong);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  transition: var(--transition);
+}
+
+.stage2-gate-card.is-unlocked {
+  background: linear-gradient(135deg, #E8F6EF 0%, #FBF4E4 100%);
+  border: 3px solid var(--emerald-600);
+  box-shadow: var(--shadow-md);
+}
+
+.stage2-gate-copy {
+  flex: 1 1 360px;
+}
+
+.stage2-gate-pill {
+  display: inline-block;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  font-size: 0.84rem;
+  font-weight: 800;
+  background: var(--bg-surface);
+  color: var(--ink-500);
+  border: 1px solid var(--border-strong);
+  margin-bottom: 10px;
+}
+
+.stage2-gate-card.is-unlocked .stage2-gate-pill {
+  background: var(--emerald-600);
+  color: #FFFFFF;
+  border-color: var(--emerald-700);
+}
+
+.stage2-gate-title {
+  font-size: 1.42rem;
+  font-weight: 900;
+  margin-bottom: 6px;
+}
+
+.stage2-gate-desc {
+  font-size: 0.98rem;
+  color: var(--ink-700);
+  margin-bottom: 0;
+}
+
+.btn-weave-cta {
+  flex: 0 1 auto;
+  min-height: 68px;
+  padding: 16px 28px;
+  font-size: 1.14rem;
+  font-weight: 900;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(135deg, var(--emerald-600) 0%, var(--navy-800) 100%);
+  color: #FFFFFF;
+  box-shadow: var(--shadow-md);
+}
+
+.btn-weave-cta:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lg);
+}
+
+.btn-weave-cta:disabled {
+  background: #B8B2A6;
+  color: #FFFFFF;
+  box-shadow: none;
+  opacity: 0.85;
+}
+
+/* 2단계 통합 원고 작업실 */
+.manuscript-studio {
+  margin-top: 32px;
+  padding: 28px 24px;
+  border-radius: var(--radius-xl);
+  background: var(--bg-elevated);
+  border: 3px solid var(--navy-800);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.studio-top-bar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding-bottom: 16px;
+  border-bottom: 2px solid var(--border-subtle);
+}
+
+.studio-step-badge {
+  display: inline-block;
+  padding: 5px 14px;
+  border-radius: var(--radius-pill);
+  background: var(--navy-800);
+  color: #FFFFFF;
+  font-size: 0.84rem;
+  font-weight: 800;
+  margin-bottom: 8px;
+}
+
+.studio-main-title {
+  font-size: 1.65rem;
+  font-weight: 900;
+  margin-bottom: 6px;
+}
+
+.studio-meta-summary {
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--emerald-700);
+  margin-bottom: 0;
+}
+
+.studio-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.studio-panel {
+  background: var(--bg-surface);
+  border: 2px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 22px;
+}
+
+.studio-panel-redpen {
+  border-color: var(--redpen-200);
+  background: linear-gradient(180deg, #FFFFFF 0%, #FFF9F8 100%);
+}
+
+.studio-panel-title {
+  font-size: 1.24rem;
+  font-weight: 900;
+  margin-bottom: 6px;
+}
+
+.studio-panel-sub {
+  font-size: 0.95rem;
+  color: var(--ink-700);
+  margin-bottom: 14px;
+}
+
+.panel-header-flex {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* 2-1. 통합 제목 추천 3종 */
+.title-choices-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.title-choice-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: var(--bg-paper);
+  border: 2px solid var(--border-strong);
+  text-align: left;
+  transition: var(--transition);
+}
+
+.title-choice-btn:hover {
+  border-color: var(--navy-800);
+  background: var(--navy-100);
+}
+
+.title-choice-btn.selected {
+  background: var(--navy-800);
+  border-color: var(--navy-900);
+  color: #FFFFFF;
+}
+
+.title-choice-tag {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--gold-700);
+  background: var(--gold-100);
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+}
+
+.title-choice-btn.selected .title-choice-tag {
+  background: rgba(255, 255, 255, 0.2);
+  color: #FDE7B0;
+}
+
+.title-choice-text {
+  font-size: 0.98rem;
+  font-weight: 800;
+  line-height: 1.4;
+}
+
+.title-input-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.title-input-label {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--navy-900);
+}
+
+.title-text-input {
+  width: 100%;
+  min-height: 54px;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  border: 2px solid var(--border-strong);
+  font-size: 1.12rem;
+  font-weight: 800;
+  color: var(--navy-900);
+  background: #FFFFFF;
+}
+
+.title-text-input:focus {
+  border-color: var(--navy-800);
+  outline: none;
+}
+
+/* 2-2. 장면별 에피소드 카드 */
+.episode-cards-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.episode-card {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 16px;
+  padding: 16px;
+  border-radius: var(--radius-md);
+  background: var(--bg-paper);
+  border: 1.5px solid var(--border-strong);
+}
+
+.episode-thumb-box {
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: #1C2434;
+  min-height: 112px;
+  max-height: 140px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.episode-thumb-box img,
+.episode-thumb-box video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.episode-media-tag {
+  position: absolute;
+  bottom: 6px;
+  left: 6px;
+  background: rgba(19, 32, 58, 0.84);
+  color: #FFFFFF;
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: var(--radius-pill);
+}
+
+.episode-body-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.episode-subtitle {
+  font-size: 1.06rem;
+  font-weight: 900;
+  color: var(--navy-900);
+  margin: 0;
+}
+
+.episode-len-pill {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--emerald-700);
+  background: var(--emerald-100);
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+}
+
+.episode-text {
+  font-size: 0.96rem;
+  color: var(--ink-900);
+  line-height: 1.72;
+  margin-bottom: 0;
+}
+
+/* 2-3. 빨간 펜 3단어 수술 */
+.redpen-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.btn-redpen-run {
+  background: linear-gradient(135deg, #D94335 0%, #9E2A1F 100%);
+  color: #FFFFFF;
+  font-size: 1.08rem;
+  font-weight: 900;
+  min-height: 60px;
+  padding: 14px 24px;
+  box-shadow: 0 8px 22px rgba(192, 57, 43, 0.28);
+}
+
+.btn-redpen-run:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(192, 57, 43, 0.36);
+}
+
+.surgery-result-panel {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 2px dashed var(--redpen-200);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.surgery-summary-bar {
+  background: var(--redpen-100);
+  border: 2px solid var(--redpen-200);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+}
+
+.surgery-summary-text {
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--redpen-700);
+  margin-bottom: 10px;
+}
+
+.surgery-counters {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.s-count-chip {
+  font-size: 0.86rem;
+  font-weight: 800;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  background: #FFFFFF;
+  border: 1.5px solid var(--border-strong);
+}
+
+.s-chip-cliche { color: #B3281C; border-color: #E7A9A2; }
+.s-chip-trans { color: #1B4E89; border-color: #A8C5E5; }
+.s-chip-fiction { color: #7D5714; border-color: #E2C686; }
+
+.surgery-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.compare-box {
+  border-radius: var(--radius-md);
+  border: 2px solid var(--border-strong);
+  overflow: hidden;
+  background: #FFFFFF;
+}
+
+.compare-before { border-color: #E7A9A2; }
+.compare-after { border-color: var(--emerald-600); }
+
+.compare-box-head {
+  padding: 10px 14px;
+  font-size: 0.92rem;
+  font-weight: 900;
+}
+
+.compare-before .compare-box-head {
+  background: var(--redpen-100);
+  color: var(--redpen-700);
+}
+
+.compare-after .compare-box-head {
+  background: var(--emerald-100);
+  color: var(--emerald-700);
+}
+
+.compare-box-body {
+  padding: 16px;
+  font-size: 0.98rem;
+  line-height: 1.82;
+  max-height: 400px;
+  overflow-y: auto;
+  color: var(--ink-900);
+}
+
+/* 빨간 취소선 & 화자 입말 복원 하이라이트 */
+.rp-del {
+  background: #FDE2DF;
+  color: #B3281C;
+  text-decoration: line-through;
+  text-decoration-thickness: 2.5px;
+  text-decoration-color: #C0392B;
+  font-weight: 800;
+  padding: 1px 4px;
+  border-radius: 4px;
+}
+
+.rp-ins {
+  background: #D7F4E6;
+  color: #124A38;
+  text-decoration: none;
+  font-weight: 900;
+  padding: 1px 5px;
+  border-radius: 4px;
+  border-bottom: 2px solid var(--emerald-600);
+}
+
+.rp-omit {
+  display: inline-block;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--gold-700);
+  background: var(--gold-100);
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  margin: 0 2px;
+}
+
+.surgery-ops-wrap {
+  background: var(--bg-paper);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  border: 1px solid var(--border-subtle);
+}
+
+.surgery-ops-heading {
+  display: block;
+  font-size: 0.94rem;
+  color: var(--navy-900);
+  margin-bottom: 8px;
+}
+
+.surgery-ops-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.92rem;
+}
+
+.surgery-apply-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.surgery-applied-pill {
+  font-size: 0.9rem;
+  font-weight: 900;
+  color: var(--emerald-700);
+  background: var(--emerald-100);
+  padding: 8px 14px;
+  border-radius: var(--radius-pill);
+}
+
+/* 2-4. 큰 글씨 직접 편집창 */
+.manuscript-char-badge {
+  font-size: 0.95rem;
+  font-weight: 900;
+  color: var(--navy-900);
+  background: var(--gold-100);
+  border: 1.5px solid var(--gold-600);
+  padding: 6px 14px;
+  border-radius: var(--radius-pill);
+}
+
+.preserved-facts-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: var(--emerald-100);
+}
+
+.facts-label {
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: var(--emerald-700);
+}
+
+.preserved-facts-chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.fact-chip {
+  font-size: 0.82rem;
+  font-weight: 800;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: #FFFFFF;
+  color: var(--emerald-700);
+  border: 1px solid var(--emerald-200);
+}
+
+.final-manuscript-textarea {
+  width: 100%;
+  min-height: 300px;
+  padding: 20px;
+  border-radius: var(--radius-lg);
+  border: 2.5px solid var(--navy-800);
+  background: #FFFDFB;
+  color: var(--ink-900);
+  font-size: 1.14rem;
+  line-height: 1.85;
+  resize: vertical;
+  margin-bottom: 14px;
+}
+
+.final-editor-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* 2-5. 3단계 연결 준비 카드 */
+.stage3-ready-card {
+  background: linear-gradient(135deg, #13203A 0%, #243963 100%);
+  color: #FFFDF9;
+  border-radius: var(--radius-xl);
+  padding: 24px;
+  border: 2.5px solid var(--gold-600);
+}
+
+.stage3-pill {
+  display: inline-block;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.16);
+  color: #FDE7B0;
+  font-size: 0.84rem;
+  font-weight: 800;
+  margin-bottom: 10px;
+}
+
+.stage3-pill.is-ready {
+  background: var(--emerald-600);
+  color: #FFFFFF;
+}
+
+.stage3-title {
+  color: #FFFFFF;
+  font-size: 1.38rem;
+  font-weight: 900;
+  margin-bottom: 6px;
+}
+
+.stage3-desc {
+  color: rgba(255, 253, 249, 0.88);
+  font-size: 0.96rem;
+  margin-bottom: 18px;
+}
+
+.stage3-checklist {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.stage3-check-item {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1.5px solid rgba(255, 255, 255, 0.24);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.stage3-check-item.is-ok {
+  background: rgba(30, 107, 82, 0.34);
+  border-color: #7CE0B9;
+}
+
+.stage3-check-item strong {
+  font-size: 0.96rem;
+  color: #FDE7B0;
+}
+
+.stage3-check-item span {
+  font-size: 0.9rem;
+  color: #FFFFFF;
+}
+
+.stage3-audio-player {
+  width: 100%;
+  margin-top: 6px;
+  height: 42px;
+}
+
+.btn-gold-solid {
+  width: 100%;
+  background: linear-gradient(135deg, #D4A13E 0%, #B8862D 100%);
+  color: #13203A;
+  font-weight: 900;
+  font-size: 1.08rem;
+  min-height: 60px;
+}
+
+.btn-gold-solid:hover {
+  background: linear-gradient(135deg, #E2B14F 0%, #C69334 100%);
+}
+
+/* 초확대(ultra-zoom) 및 모바일 2단계 유동 리플로우 */
+html.ultra-zoom .title-choices-grid,
+html.ultra-zoom .surgery-compare-grid,
+html.ultra-zoom .stage3-checklist,
+html.ultra-zoom .episode-card {
+  grid-template-columns: 1fr;
+}
+
+html.ultra-zoom .btn-weave-cta,
+html.ultra-zoom .btn-redpen-run {
+  width: 100%;
+}
+
+@media (max-width: 768px) {
+  .manuscript-studio {
+    padding: 20px 14px;
+  }
+
+  .studio-panel {
+    padding: 16px 14px;
+  }
+
+  .title-choices-grid,
+  .surgery-compare-grid,
+  .stage3-checklist,
+  .episode-card {
+    grid-template-columns: 1fr;
+  }
+
+  .btn-weave-cta,
+  .btn-redpen-run {
+    width: 100%;
+  }
+}

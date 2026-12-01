@@ -14,6 +14,7 @@
      ------------------------------------------------------------------------ */
   var FONT_ZOOM_STEPS = [100, 130, 165, 200, 230];
   var STORAGE_KEY = "kgab_photo_walk_state_v1";
+  var STAGE3_READY_KEY = "kgab_photo_walk_stage3_ready_v1";
   var ZOOM_STORAGE_KEY = "kgab_photo_walk_zoom_v1";
 
   var MAX_IMAGE_BYTES = 20 * 1024 * 1024; // 20MB
@@ -22,6 +23,7 @@
   var MAX_VIDEO_SECONDS = 30;             // 30초 이내
   var TARGET_VOICE_SECONDS = 15;          // 내 목소리 15초 기준
   var MAX_VOICE_SECONDS = 60;             // 안전 최대 60초
+  var MIN_SCENES_FOR_WEAVE = 3;           // 3장 완주 관문 기준
 
   var SENSORY_PROMPTS = {
     whenWhere: {
@@ -88,6 +90,23 @@
     };
   }
 
+  function createEmptyManuscript() {
+    return {
+      isOpen: false,
+      recommendedTitles: [],
+      title: "",
+      titleUserEdited: false,
+      episodes: [],
+      text: "",
+      textUserEdited: false,
+      surgery: null,
+      surgeryApplied: false,
+      finalized: false,
+      finalizedAt: "",
+      episodesExpanded: true
+    };
+  }
+
   var state = {
     fontZoomIdx: 0,
     voiceConsent: false,
@@ -98,7 +117,9 @@
       createEmptyScene(3),
       createEmptyScene(4),
       createEmptyScene(5)
-    ]
+    ],
+    manuscript: createEmptyManuscript(),
+    voiceReference: null // { dataUrl, mimeType, durationSec, isDemo, sceneNumber, capturedAt }
   };
 
   /* 녹음 및 음성인식 런타임 핸들 */
@@ -259,10 +280,89 @@
     return hh + ":" + mm;
   }
 
+  function saveVoiceBlobAsReference(blob, durationSec, isDemo, sceneNumber, callback) {
+    if (!blob || typeof FileReader === "undefined") {
+      if (typeof callback === "function") callback(null);
+      return;
+    }
+    var reader = new FileReader();
+    reader.onloadend = function () {
+      var dataUrl = typeof reader.result === "string" ? reader.result : "";
+      var refObj = {
+        dataUrl: dataUrl.length < 1400000 ? dataUrl : "",
+        mimeType: blob.type || "audio/wav",
+        durationSec: durationSec,
+        isDemo: Boolean(isDemo),
+        sceneNumber: sceneNumber,
+        capturedAt: formatTimeNow()
+      };
+      // 15초 이상 음성이거나 아직 기준 음성이 없을 때 우선 갱신
+      if (!state.voiceReference || durationSec >= TARGET_VOICE_SECONDS || durationSec >= (state.voiceReference.durationSec || 0)) {
+        state.voiceReference = refObj;
+      }
+      persistState(false);
+      syncStage3ReadyStorage();
+      renderStage3ReadyCard();
+      if (typeof callback === "function") callback(refObj);
+    };
+    try {
+      reader.readAsDataURL(blob);
+    } catch (e) {
+      if (typeof callback === "function") callback(null);
+    }
+  }
+
+  function syncStage3ReadyStorage() {
+    var ms = state.manuscript;
+    if (!ms || (!ms.text && !ms.finalized)) return;
+
+    var stage3Payload = {
+      version: "stage2-to-stage3-v1",
+      title: (ms.title || "나의 사진·이야기 자서전").trim(),
+      finalManuscript: (ms.text || "").trim(),
+      charCount: (ms.text || "").trim().length,
+      sceneCount: (ms.episodes || []).length,
+      episodes: (ms.episodes || []).map(function (ep) {
+        return {
+          sceneId: ep.sceneId,
+          sceneNumber: ep.sceneNumber,
+          subtitle: ep.subtitle,
+          mediaType: ep.mediaType,
+          mediaUrl: ep.mediaType === "image" && ep.mediaUrl && ep.mediaUrl.length < 400000 ? ep.mediaUrl : "",
+          text: ep.text
+        };
+      }),
+      surgeryApplied: Boolean(ms.surgeryApplied),
+      surgerySummary: ms.surgery ? ms.surgery.summary : "",
+      voiceConsent: Boolean(state.voiceConsent),
+      voiceReference: state.voiceReference || null,
+      finalized: Boolean(ms.finalized),
+      finalizedAt: ms.finalizedAt || formatTimeNow()
+    };
+
+    try {
+      window.localStorage.setItem(STAGE3_READY_KEY, JSON.stringify(stage3Payload));
+    } catch (e) {
+      // 이미지/오디오 포함 용량 초과 시 핵심 원고와 음성 메타만 우선 보관
+      try {
+        stage3Payload.episodes = stage3Payload.episodes.map(function (ep) {
+          return {
+            sceneId: ep.sceneId,
+            sceneNumber: ep.sceneNumber,
+            subtitle: ep.subtitle,
+            mediaType: ep.mediaType,
+            mediaUrl: "",
+            text: ep.text
+          };
+        });
+        window.localStorage.setItem(STAGE3_READY_KEY, JSON.stringify(stage3Payload));
+      } catch (err) {}
+    }
+  }
+
   function persistState(showSavedBadge) {
     var serializableScenes = state.scenes.map(function (sc) {
       var savedMedia = null;
-      // 압축된 dataURL 이미지만 크기 여유가 있을 때 저장(영상 Blob URL은 세션 메모리 유지)
       if (sc.media && sc.media.type === "image" && sc.media.url && sc.media.url.indexOf("data:image/") === 0 && sc.media.url.length < 450000) {
         savedMedia = {
           type: "image",
@@ -272,25 +372,66 @@
           isObjectUrl: false
         };
       }
+      var savedAudio = null;
+      if (sc.audio && sc.audio.dataUrl && sc.audio.dataUrl.length < 450000) {
+        savedAudio = {
+          url: sc.audio.dataUrl,
+          dataUrl: sc.audio.dataUrl,
+          durationSec: sc.audio.durationSec,
+          isDemo: Boolean(sc.audio.isDemo),
+          isObjectUrl: false
+        };
+      }
       return {
         id: sc.id,
         promptId: sc.promptId || "",
         story: sc.story || "",
         media: savedMedia,
+        audio: savedAudio,
         savedAt: sc.savedAt || ""
       };
     });
 
+    var serializableManuscript = {
+      isOpen: Boolean(state.manuscript.isOpen),
+      recommendedTitles: state.manuscript.recommendedTitles || [],
+      title: state.manuscript.title || "",
+      titleUserEdited: Boolean(state.manuscript.titleUserEdited),
+      episodes: (state.manuscript.episodes || []).map(function (ep) {
+        return {
+          sceneId: ep.sceneId,
+          sceneNumber: ep.sceneNumber,
+          orderIndex: ep.orderIndex,
+          mediaType: ep.mediaType,
+          mediaUrl: ep.mediaType === "image" && ep.mediaUrl && ep.mediaUrl.length < 300000 ? ep.mediaUrl : "",
+          subtitle: ep.subtitle,
+          rawStory: ep.rawStory,
+          text: ep.text,
+          charCount: ep.charCount,
+          facts: ep.facts
+        };
+      }),
+      text: state.manuscript.text || "",
+      textUserEdited: Boolean(state.manuscript.textUserEdited),
+      surgery: state.manuscript.surgery || null,
+      surgeryApplied: Boolean(state.manuscript.surgeryApplied),
+      finalized: Boolean(state.manuscript.finalized),
+      finalizedAt: state.manuscript.finalizedAt || "",
+      episodesExpanded: state.manuscript.episodesExpanded !== false
+    };
+
     var payload = {
       voiceConsent: state.voiceConsent,
       activeIndex: state.activeIndex,
-      scenes: serializableScenes
+      scenes: serializableScenes,
+      manuscript: serializableManuscript,
+      voiceReference: state.voiceReference || null
     };
 
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     } catch (e) {
-      // 용량 초과 시 이미지 제외한 텍스트·구성만 안전 저장
+      // 용량 초과 시 대용량 이미지·오디오 사본을 줄여 텍스트·원고·기준 음성 보존
       try {
         payload.scenes = payload.scenes.map(function (sc) {
           return {
@@ -298,11 +439,34 @@
             promptId: sc.promptId,
             story: sc.story,
             media: null,
+            audio: null,
             savedAt: sc.savedAt
           };
         });
+        payload.manuscript.episodes = payload.manuscript.episodes.map(function (ep) {
+          ep.mediaUrl = "";
+          return ep;
+        });
         window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-      } catch (err) {}
+      } catch (err) {
+        try {
+          if (payload.voiceReference) {
+            payload.voiceReference = {
+              dataUrl: "",
+              mimeType: payload.voiceReference.mimeType,
+              durationSec: payload.voiceReference.durationSec,
+              isDemo: payload.voiceReference.isDemo,
+              sceneNumber: payload.voiceReference.sceneNumber,
+              capturedAt: payload.voiceReference.capturedAt
+            };
+          }
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        } catch (err2) {}
+      }
+    }
+
+    if (state.manuscript.isOpen || state.manuscript.finalized) {
+      syncStage3ReadyStorage();
     }
 
     if (showSavedBadge) {
@@ -330,11 +494,23 @@
             promptId: sc.promptId || "",
             story: typeof sc.story === "string" ? sc.story : "",
             media: sc.media || null,
-            audio: null,
+            audio: sc.audio || null,
             savedAt: sc.savedAt || ""
           };
         });
         state.activeIndex = Math.max(0, Math.min(state.scenes.length - 1, Number(parsed.activeIndex) || 0));
+      }
+      if (parsed && parsed.manuscript && typeof parsed.manuscript === "object") {
+        var base = createEmptyManuscript();
+        Object.keys(base).forEach(function (k) {
+          if (typeof parsed.manuscript[k] !== "undefined") {
+            base[k] = parsed.manuscript[k];
+          }
+        });
+        state.manuscript = base;
+      }
+      if (parsed && parsed.voiceReference && typeof parsed.voiceReference === "object") {
+        state.voiceReference = parsed.voiceReference;
       }
     } catch (e) {}
   }
@@ -440,6 +616,58 @@
     if (fillEl) fillEl.style.width = pct + "%";
     if (minLabel) minLabel.classList.toggle("achieved", completedCount >= 3);
     if (stdLabel) stdLabel.classList.toggle("achieved", completedCount >= 5);
+
+    // 3장 완주 판정 및 축하 배지 / 2단계 관문 버튼 동기화
+    var completeBanner = $("walk-complete-banner");
+    if (completeBanner) {
+      completeBanner.classList.toggle("hidden", completedCount < MIN_SCENES_FOR_WEAVE);
+    }
+    renderStage2Gate(completedCount);
+  }
+
+  function getCompletedSceneEntries() {
+    var list = [];
+    state.scenes.forEach(function (sc, idx) {
+      if (isSceneCompleted(sc)) {
+        list.push({ scene: sc, sceneNumber: idx + 1 });
+      }
+    });
+    return list;
+  }
+
+  function renderStage2Gate(completedCount) {
+    var gateCard = $("stage2-gate-card");
+    var gatePill = $("stage2-gate-pill");
+    var gateDesc = $("stage2-gate-desc");
+    var weaveBtn = $("weave-manuscript-btn");
+    if (!gateCard || !weaveBtn) return;
+
+    var unlocked = completedCount >= MIN_SCENES_FOR_WEAVE;
+    gateCard.classList.toggle("is-unlocked", unlocked);
+    weaveBtn.disabled = !unlocked;
+
+    if (unlocked) {
+      if (gatePill) {
+        gatePill.textContent = "🔓 산책 완주 달성 · 총 " + completedCount + "개 장면 통합 준비 완료";
+      }
+      if (gateDesc) {
+        gateDesc.innerHTML =
+          "축하합니다! 미디어와 이야기가 담긴 <strong>" + completedCount + "개 장면</strong>이 모두 모였습니다. 아래 버튼을 누르면 <strong>지능형 필사 비서</strong>가 한 편의 생애사 원고로 엮어 드립니다.";
+      }
+      weaveBtn.textContent = state.manuscript.isOpen
+        ? "📖 지능형 필사 비서로 내 이야기 엮기 (" + completedCount + "장 반영)"
+        : "📖 지능형 필사 비서로 내 이야기 엮기";
+    } else {
+      var remain = MIN_SCENES_FOR_WEAVE - completedCount;
+      if (gatePill) {
+        gatePill.textContent = "🔒 2단계 관문 · 3장 완주까지 " + remain + "장 남음";
+      }
+      if (gateDesc) {
+        gateDesc.innerHTML =
+          "현재 <strong>" + completedCount + "장</strong> 완성되었습니다. 사진·영상과 이야기가 담긴 장면이 <strong>3개 이상</strong> 모이면 <strong>지능형 필사 비서</strong> 원고 엮기 버튼이 열립니다.";
+      }
+      weaveBtn.textContent = "📖 지능형 필사 비서로 내 이야기 엮기 (" + completedCount + "/3장)";
+    }
   }
 
   function addNewScene() {
@@ -719,6 +947,7 @@
   function renderAll() {
     renderStampBar();
     renderActiveScene();
+    renderManuscriptStudio();
   }
 
   /* ------------------------------------------------------------------------
@@ -1176,11 +1405,18 @@
               }
               targetScene.audio = {
                 url: audioUrl,
+                dataUrl: "",
                 durationSec: durSec,
                 isDemo: false,
                 isObjectUrl: true
               };
               targetScene.savedAt = formatTimeNow();
+              saveVoiceBlobAsReference(audioBlob, durSec, false, capturedSceneIdx + 1, function (refObj) {
+                if (refObj && refObj.dataUrl && targetScene.audio) {
+                  targetScene.audio.dataUrl = refObj.dataUrl;
+                  persistState(false);
+                }
+              });
               persistState(true);
               renderAll();
               toast("🎙️ " + durSec + "초 내 목소리 녹음과 받아쓰기가 저장되었습니다!", "emerald");
@@ -1333,7 +1569,7 @@
      마이크 미지원 환경용 15초 실제 재생 WAV 오디오 합성 + 예시 이야기 채우기
      ------------------------------------------------------------------------ */
   function createDemoWavBlob(durationSec) {
-    var sampleRate = 16000;
+    var sampleRate = 8000;
     var numSamples = sampleRate * durationSec;
     var buffer = new ArrayBuffer(44 + numSamples * 2);
     var view = new DataView(buffer);
@@ -1395,11 +1631,19 @@
       var wavBlob = createDemoWavBlob(TARGET_VOICE_SECONDS);
       scene.audio = {
         url: URL.createObjectURL(wavBlob),
+        dataUrl: "",
         durationSec: TARGET_VOICE_SECONDS,
         isDemo: true,
         isObjectUrl: true
       };
       scene.savedAt = formatTimeNow();
+
+      saveVoiceBlobAsReference(wavBlob, TARGET_VOICE_SECONDS, true, idx + 1, function (refObj) {
+        if (refObj && refObj.dataUrl && scene.audio) {
+          scene.audio.dataUrl = refObj.dataUrl;
+          persistState(false);
+        }
+      });
 
       persistState(true);
       renderAll();
@@ -1417,6 +1661,471 @@
     } else {
       doFill();
     }
+  }
+
+  /* ------------------------------------------------------------------------
+     2단계: 지능형 필사 비서 원고 엮기 & 빨간 펜 3단어 수술 & 3단계 연결 준비
+     ------------------------------------------------------------------------ */
+  function weaveManuscript(shouldScroll) {
+    var engine = window.KGAB_WALK && window.KGAB_WALK.scribeEngine;
+    if (!engine) {
+      toast("지능형 필사 비서 엔진을 불러오지 못했습니다. 페이지를 새로고침해 주세요.", "warn");
+      return;
+    }
+
+    var completed = getCompletedSceneEntries();
+    if (completed.length < MIN_SCENES_FOR_WEAVE) {
+      openModal({
+        title: "3개 이상의 장면이 필요해요",
+        message: "사진·영상과 이야기가 모두 담긴 장면이 3개 이상 모이면 한 편의 생애사 원고로 엮을 수 있습니다.",
+        detail: "현재 완성 장면: " + completed.length + "장 (남은 장면: " + (MIN_SCENES_FOR_WEAVE - completed.length) + "장)",
+        isAlert: true
+      });
+      return;
+    }
+
+    var runCompose = function () {
+      if (recRuntime.isRecording) {
+        stopVoiceCapture(true);
+      }
+
+      var result = engine.composeFullManuscript(completed);
+      var prevTitle = state.manuscript.title;
+      var keepUserTitle = Boolean(state.manuscript.titleUserEdited && prevTitle && prevTitle.trim());
+
+      state.manuscript.isOpen = true;
+      state.manuscript.recommendedTitles = result.recommendedTitles;
+      state.manuscript.title = keepUserTitle ? prevTitle : result.selectedTitle;
+      state.manuscript.episodes = result.episodes;
+      state.manuscript.text = result.draftText;
+      state.manuscript.textUserEdited = false;
+      state.manuscript.surgery = null;
+      state.manuscript.surgeryApplied = false;
+      state.manuscript.finalized = false;
+
+      // 채집된 15초 기준 음성이 아직 연결되지 않았다면 현재 장면 중 가장 긴 음성을 자동 확인
+      if (!state.voiceReference) {
+        var bestAudio = null;
+        var bestNum = 1;
+        state.scenes.forEach(function (sc, i) {
+          if (sc.audio && (sc.audio.dataUrl || sc.audio.url)) {
+            if (!bestAudio || (sc.audio.durationSec || 0) > (bestAudio.durationSec || 0)) {
+              bestAudio = sc.audio;
+              bestNum = i + 1;
+            }
+          }
+        });
+        if (bestAudio) {
+          state.voiceReference = {
+            dataUrl: bestAudio.dataUrl || "",
+            mimeType: "audio/wav",
+            durationSec: bestAudio.durationSec || TARGET_VOICE_SECONDS,
+            isDemo: Boolean(bestAudio.isDemo),
+            sceneNumber: bestNum,
+            capturedAt: formatTimeNow()
+          };
+        }
+      }
+
+      persistState(false);
+      syncStage3ReadyStorage();
+      renderAll();
+
+      toast("📖 총 " + result.sceneCount + "개 장면이 " + result.charCount + "자 자서전 원고로 엮였습니다! 이제 빨간 펜 3단어 수술을 실행해 보세요.", "emerald");
+
+      if (shouldScroll) {
+        var studioEl = $("manuscript-studio");
+        if (studioEl) {
+          studioEl.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      }
+    };
+
+    if (state.manuscript.isOpen && state.manuscript.textUserEdited) {
+      openModal({
+        title: "직접 고쳐 쓰신 통합 원고를 새로 엮을까요?",
+        message: "1단계 구술 내용으로 원고를 새로 엮으면, 어르신이 직접 고쳐 쓰신 본문이 새 초고로 바뀝니다.",
+        detail: "직접 수정해 두신 자서전 제목은 그대로 지켜 드립니다.",
+        confirmText: "네, 새로 엮기",
+        cancelText: "아니요, 지금 원고 지키기",
+        onConfirm: runCompose
+      });
+    } else {
+      runCompose();
+    }
+  }
+
+  function renderManuscriptStudio() {
+    var studioEl = $("manuscript-studio");
+    if (!studioEl) return;
+
+    var ms = state.manuscript;
+    if (!ms || !ms.isOpen) {
+      studioEl.classList.add("hidden");
+      return;
+    }
+
+    studioEl.classList.remove("hidden");
+
+    // 상단 메타 요약
+    var summaryEl = $("manuscript-meta-summary");
+    if (summaryEl) {
+      var charLen = (ms.text || "").length;
+      summaryEl.textContent =
+        "통합 장면 " + (ms.episodes || []).length + "개 · 전체 원고 " + charLen + "자" +
+        (ms.surgeryApplied ? " · 🖊️ 빨간 펜 3단어 수술 적용 완료" : " · 🖊️ 빨간 펜 3단어 수술 권장");
+    }
+
+    // 2-1. 통합 제목 3종 추천 렌더링
+    var titleGrid = $("title-choices-grid");
+    if (titleGrid) {
+      titleGrid.innerHTML = "";
+      (ms.recommendedTitles || []).forEach(function (item) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "title-choice-btn" + (ms.title === item.title ? " selected" : "");
+        btn.innerHTML =
+          '<span class="title-choice-tag">' + item.label + "</span>" +
+          '<span class="title-choice-text">' + item.title + "</span>";
+        btn.addEventListener("click", function () {
+          ms.title = item.title;
+          ms.titleUserEdited = false;
+          persistState(false);
+          syncStage3ReadyStorage();
+          renderManuscriptStudio();
+          toast("🏷️ 자서전 제목이 선택되었습니다.", "emerald");
+        });
+        titleGrid.appendChild(btn);
+      });
+    }
+
+    var titleInput = $("manuscript-title-input");
+    if (titleInput && titleInput.value !== (ms.title || "")) {
+      titleInput.value = ms.title || "";
+    }
+
+    // 2-2. 장면별 에피소드 카드 렌더링
+    var epHost = $("episode-cards-list");
+    var toggleBtn = $("toggle-episodes-btn");
+    if (toggleBtn) {
+      var expanded = ms.episodesExpanded !== false;
+      toggleBtn.textContent = expanded ? "접어 두기 ▲" : "펼쳐 보기 ▼";
+      toggleBtn.setAttribute("aria-expanded", expanded ? "true" : "false");
+    }
+    if (epHost) {
+      epHost.classList.toggle("hidden", ms.episodesExpanded === false);
+      epHost.innerHTML = "";
+      (ms.episodes || []).forEach(function (ep) {
+        var card = document.createElement("div");
+        card.className = "episode-card";
+
+        // 라이브 세션의 미디어 URL 우선 조회(동영상 Object URL 등)
+        var liveScene = state.scenes.find(function (s) { return s.id === ep.sceneId; });
+        var mediaUrl = (liveScene && liveScene.media && liveScene.media.url) || ep.mediaUrl || "";
+        var mediaType = (liveScene && liveScene.media && liveScene.media.type) || ep.mediaType || "image";
+
+        var thumbHtml = "";
+        if (mediaUrl && mediaType === "video") {
+          thumbHtml = '<video src="' + mediaUrl + '" muted playsinline preload="metadata"></video><span class="episode-media-tag">🎬 ' + ep.sceneNumber + "번 영상</span>";
+        } else if (mediaUrl) {
+          thumbHtml = '<img src="' + mediaUrl + '" alt="' + ep.sceneNumber + '번 장면 썸네일"><span class="episode-media-tag">📷 ' + ep.sceneNumber + "번 사진</span>";
+        } else {
+          thumbHtml = '<span class="episode-media-tag">' + ep.sceneNumber + "번 장면</span>";
+        }
+
+        card.innerHTML =
+          '<div class="episode-thumb-box">' + thumbHtml + "</div>" +
+          '<div class="episode-body">' +
+            '<div class="episode-body-head">' +
+              '<h4 class="episode-subtitle">' + ep.subtitle + "</h4>" +
+              '<span class="episode-len-pill">' + (ep.text || "").length + "자</span>" +
+            "</div>" +
+            '<p class="episode-text"></p>' +
+          "</div>";
+        card.querySelector(".episode-text").textContent = ep.text || "";
+        epHost.appendChild(card);
+      });
+    }
+
+    // 2-3. 빨간 펜 3단어 수술 패널 렌더링
+    renderSurgeryPanel();
+
+    // 2-4. 큰 글씨 직접 편집창 동기화
+    var finalTa = $("final-manuscript-textarea");
+    if (finalTa && finalTa.value !== (ms.text || "")) {
+      finalTa.value = ms.text || "";
+    }
+    var finalCharEl = $("final-char-count");
+    if (finalCharEl) {
+      finalCharEl.textContent = String((ms.text || "").length) + "자";
+    }
+
+    // 원고 속 보존된 오감·사실 앵커 칩
+    var factsHost = $("preserved-facts-chips");
+    if (factsHost) {
+      factsHost.innerHTML = "";
+      var engine = window.KGAB_WALK && window.KGAB_WALK.scribeEngine;
+      var anchors = (ms.surgery && ms.surgery.preservedFacts && ms.surgery.preservedFacts.length)
+        ? ms.surgery.preservedFacts
+        : (engine ? engine.extractSceneFacts(ms.text || "").anchors : []);
+      if (anchors.length === 0) {
+        var emptyChip = document.createElement("span");
+        emptyChip.className = "fact-chip";
+        emptyChip.textContent = "화자의 실제 구술 원문 보존 중";
+        factsHost.appendChild(emptyChip);
+      } else {
+        anchors.forEach(function (anchor) {
+          var chip = document.createElement("span");
+          chip.className = "fact-chip";
+          chip.textContent = "#" + anchor;
+          factsHost.appendChild(chip);
+        });
+      }
+    }
+
+    var saveBadge = $("manuscript-save-badge");
+    if (saveBadge) {
+      saveBadge.textContent = ms.finalized && ms.finalizedAt
+        ? "✓ 최종 확정 저장됨 (" + ms.finalizedAt + ")"
+        : "편집 중 · 마지막에 저장 버튼을 눌러 주세요";
+    }
+
+    // 2-5. 3단계 연결 준비 카드 렌더링
+    renderStage3ReadyCard();
+  }
+
+  function renderSurgeryPanel() {
+    var panel = $("surgery-result-panel");
+    var ms = state.manuscript;
+    if (!panel) return;
+
+    if (!ms || !ms.surgery) {
+      panel.classList.add("hidden");
+      return;
+    }
+
+    var s = ms.surgery;
+    panel.classList.remove("hidden");
+
+    var summaryEl = $("surgery-summary-text");
+    if (summaryEl) summaryEl.textContent = s.summary;
+
+    var c1 = $("count-cliche");
+    var c2 = $("count-trans");
+    var c3 = $("count-fiction");
+    if (c1) c1.textContent = "① 상투적 미화 " + (s.counts["상투적 미화"] || 0) + "건";
+    if (c2) c2.textContent = "② 기계적 번역투 " + (s.counts["기계적 번역투"] || 0) + "건";
+    if (c3) c3.textContent = "③ 허구의 수식 " + (s.counts["허구의 수식"] || 0) + "건";
+
+    var beforeEl = $("surgery-before-diff");
+    var afterEl = $("surgery-after-diff");
+    if (beforeEl) beforeEl.innerHTML = s.beforeDiffHtml;
+    if (afterEl) afterEl.innerHTML = s.afterDiffHtml;
+
+    var opsList = $("surgery-ops-list");
+    if (opsList) {
+      opsList.innerHTML = "";
+      if (!s.operations || s.operations.length === 0) {
+        var liEmpty = document.createElement("li");
+        liEmpty.textContent = "AI 상투어·번역투·허구 수식이 발견되지 않았습니다. 어르신의 담백한 입말이 그대로 살아 있습니다!";
+        opsList.appendChild(liEmpty);
+      } else {
+        s.operations.forEach(function (op) {
+          var li = document.createElement("li");
+          li.innerHTML =
+            "<strong>[" + op.category + "]</strong> " +
+            '<del class="rp-del">' + op.removedWord + "</del> → " +
+            '<ins class="rp-ins">' + op.replacedWith + "</ins> " +
+            '<span style="color:#5E574F;">(' + op.reason + ")</span>";
+          opsList.appendChild(li);
+        });
+      }
+    }
+
+    var applyBtn = $("apply-surgery-btn");
+    var appliedPill = $("surgery-applied-pill");
+    if (applyBtn) {
+      applyBtn.disabled = Boolean(ms.surgeryApplied || s.totalCount === 0);
+      applyBtn.textContent = ms.surgeryApplied
+        ? "✓ 빨간 펜 수술 결과 적용 완료"
+        : "✓ 빨간 펜 수술 결과 원클릭 적용하기";
+    }
+    if (appliedPill) {
+      appliedPill.classList.toggle("hidden", !ms.surgeryApplied);
+    }
+  }
+
+  function handleRunSurgery() {
+    var engine = window.KGAB_WALK && window.KGAB_WALK.scribeEngine;
+    var ms = state.manuscript;
+    if (!engine || !ms) return;
+
+    var finalTa = $("final-manuscript-textarea");
+    var currentText = (finalTa ? finalTa.value : ms.text) || "";
+    if (!currentText.trim()) {
+      toast("먼저 원고를 엮거나 내용을 입력해 주세요.", "warn");
+      return;
+    }
+
+    ms.text = currentText;
+    var rawStories = (ms.episodes || []).map(function (ep) { return ep.rawStory || ""; });
+    var result = engine.runThreeWordSurgery(currentText, rawStories);
+    ms.surgery = result;
+    ms.surgeryApplied = false;
+
+    persistState(false);
+    renderManuscriptStudio();
+
+    var panel = $("surgery-result-panel");
+    if (panel) {
+      panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+    toast("🖊️ 빨간 펜 3단어 수술 완료! 총 " + result.totalCount + "곳을 짚어 드렸습니다.", "emerald");
+  }
+
+  function handleApplySurgery() {
+    var ms = state.manuscript;
+    if (!ms || !ms.surgery || !ms.surgery.afterText) return;
+
+    ms.text = ms.surgery.afterText;
+    ms.surgeryApplied = true;
+    ms.finalized = false;
+
+    persistState(false);
+    syncStage3ReadyStorage();
+    renderManuscriptStudio();
+
+    var ta = $("final-manuscript-textarea");
+    if (ta) {
+      ta.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+    toast("✓ 빨간 펜 수술 결과가 본문 편집창에 원클릭 적용되었습니다!", "emerald");
+  }
+
+  function finalizeManuscriptForStage3() {
+    var ms = state.manuscript;
+    var ta = $("final-manuscript-textarea");
+    var titleInput = $("manuscript-title-input");
+    if (!ms) return;
+
+    var text = (ta ? ta.value : ms.text || "").trim();
+    if (!text) {
+      toast("확정 저장할 원고 내용이 비어 있습니다.", "warn");
+      return;
+    }
+
+    ms.text = text;
+    if (titleInput && titleInput.value.trim()) {
+      ms.title = titleInput.value.trim();
+    }
+    ms.finalized = true;
+    ms.finalizedAt = formatTimeNow();
+
+    persistState(false);
+    syncStage3ReadyStorage();
+    renderManuscriptStudio();
+
+    var card = $("stage3-ready-card");
+    if (card) {
+      card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+    toast("💾 최종 확정 원고와 15초 내 목소리가 3단계 준비함에 안전하게 저장되었습니다!", "emerald");
+  }
+
+  function getActiveVoiceReferenceForStage3() {
+    if (state.voiceReference && (state.voiceReference.dataUrl || state.voiceReference.durationSec)) {
+      return state.voiceReference;
+    }
+    // 세션 메모리 내 장면 오디오 폴백 탐색
+    for (var i = 0; i < state.scenes.length; i++) {
+      var sc = state.scenes[i];
+      if (sc.audio && (sc.audio.dataUrl || sc.audio.url)) {
+        return {
+          dataUrl: sc.audio.dataUrl || sc.audio.url,
+          durationSec: sc.audio.durationSec || TARGET_VOICE_SECONDS,
+          isDemo: Boolean(sc.audio.isDemo),
+          sceneNumber: i + 1,
+          capturedAt: sc.savedAt || ""
+        };
+      }
+    }
+    return null;
+  }
+
+  function renderStage3ReadyCard() {
+    var ms = state.manuscript;
+    var pill = $("stage3-status-pill");
+    var msCheck = $("s3-check-manuscript");
+    var msInfo = $("s3-manuscript-info");
+    var voiceCheck = $("s3-check-voice");
+    var voiceInfo = $("s3-voice-info");
+    var voicePlayer = $("stage3-voice-player");
+    if (!pill || !msInfo || !voiceInfo) return;
+
+    var hasFinalText = Boolean(ms && ms.finalized && ms.text && ms.text.trim());
+    var voiceRef = getActiveVoiceReferenceForStage3();
+    var hasVoice = Boolean(voiceRef && (voiceRef.dataUrl || voiceRef.durationSec));
+
+    if (msCheck) msCheck.classList.toggle("is-ok", hasFinalText);
+    if (hasFinalText) {
+      msInfo.textContent =
+        "✓ 확정 완료 · 「" + (ms.title || "나의 사진·이야기 자서전") + "」 (" + ms.text.length + "자" +
+        (ms.surgeryApplied ? " · 빨간 펜 수술 완료" : "") + ")";
+    } else if (ms && ms.text) {
+      msInfo.textContent = "편집 중 (" + ms.text.length + "자) · 위 [💾 최종 확정 원고 저장] 버튼을 눌러 주세요.";
+    } else {
+      msInfo.textContent = "아직 최종 확정 전입니다.";
+    }
+
+    if (voiceCheck) voiceCheck.classList.toggle("is-ok", hasVoice);
+    if (hasVoice) {
+      voiceInfo.textContent =
+        "✓ " + (voiceRef.sceneNumber || 1) + "번 장면 기준 음성 " + (voiceRef.durationSec || 15) + "초 보관됨" +
+        (voiceRef.isDemo ? " (시연용 15초 WAV)" : " (직접 녹음)") +
+        (voiceRef.dataUrl ? " · localStorage 영구 동기화 완료" : "");
+      if (voicePlayer && voiceRef.dataUrl) {
+        if (voicePlayer.src !== voiceRef.dataUrl) {
+          voicePlayer.src = voiceRef.dataUrl;
+        }
+        voicePlayer.classList.remove("hidden");
+      } else if (voicePlayer) {
+        voicePlayer.classList.add("hidden");
+      }
+    } else {
+      voiceInfo.textContent = "1단계에서 빨간 마이크(또는 시연용 예시 음성)로 15초 내 목소리를 담아 주세요.";
+      if (voicePlayer) voicePlayer.classList.add("hidden");
+    }
+
+    var allReady = hasFinalText && hasVoice;
+    pill.classList.toggle("is-ready", allReady);
+    pill.textContent = allReady
+      ? "✅ 3단계(내 목소리 영상 자서전 제작실) 즉시 연결 준비 완료!"
+      : (hasFinalText ? "🎙️ 원고 확정 완료 · 15초 기준 음성 확인 필요" : "⏳ 최종 확정 저장 대기 중");
+  }
+
+  function showStage3HandoffModal() {
+    var ms = state.manuscript;
+    if (!ms || !ms.finalized) {
+      finalizeManuscriptForStage3();
+    }
+    var voiceRef = getActiveVoiceReferenceForStage3();
+    var savedJson = "";
+    try {
+      savedJson = window.localStorage.getItem(STAGE3_READY_KEY) || "";
+    } catch (e) {}
+
+    openModal({
+      title: "🎬 3단계(내 목소리 영상 자서전 제작실) 연결 준비 완료",
+      message:
+        "제목 「" + (state.manuscript.title || "나의 사진·이야기 자서전") + "」 (" +
+        (state.manuscript.text || "").length + "자, " +
+        (state.manuscript.episodes || []).length + "개 장면)과 " +
+        (voiceRef ? ((voiceRef.durationSec || 15) + "초 기준 목소리") : "텍스트 원고") +
+        "가 브라우저 저장소(localStorage)에 안전하게 저장되었습니다.",
+      detail:
+        "저장 키: " + STAGE3_READY_KEY + " (" + (savedJson ? Math.max(1, Math.round(savedJson.length / 1024)) + "KB 동기화 확인" : "저장 준비") + ") · 다음 3단계 제작실을 열면 이 확정 원고와 내 목소리가 자동으로 불러와집니다.",
+      okText: "확인했습니다"
+    });
   }
 
   /* ------------------------------------------------------------------------
@@ -1589,6 +2298,54 @@
         window.scrollTo({ top: 0, behavior: "smooth" });
       }
     });
+
+    // 2단계 관문 & 지능형 필사 비서 · 빨간 펜 3단어 수술 이벤트
+    $("banner-jump-weave-btn").addEventListener("click", function () {
+      var gate = $("stage2-gate-card");
+      if (gate) gate.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+
+    $("weave-manuscript-btn").addEventListener("click", function () {
+      weaveManuscript(true);
+    });
+
+    $("reweave-manuscript-btn").addEventListener("click", function () {
+      weaveManuscript(false);
+    });
+
+    $("back-to-walk-btn").addEventListener("click", function () {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    $("toggle-episodes-btn").addEventListener("click", function () {
+      state.manuscript.episodesExpanded = state.manuscript.episodesExpanded === false;
+      persistState(false);
+      renderManuscriptStudio();
+    });
+
+    $("manuscript-title-input").addEventListener("input", function (e) {
+      state.manuscript.title = e.target.value;
+      state.manuscript.titleUserEdited = true;
+      persistState(false);
+      syncStage3ReadyStorage();
+      renderStage3ReadyCard();
+    });
+
+    $("run-surgery-btn").addEventListener("click", handleRunSurgery);
+    $("apply-surgery-btn").addEventListener("click", handleApplySurgery);
+
+    $("final-manuscript-textarea").addEventListener("input", function (e) {
+      state.manuscript.text = e.target.value;
+      state.manuscript.textUserEdited = true;
+      state.manuscript.finalized = false;
+      var charEl = $("final-char-count");
+      if (charEl) charEl.textContent = String(state.manuscript.text.length) + "자";
+      persistState(false);
+      renderStage3ReadyCard();
+    });
+
+    $("finalize-manuscript-btn").addEventListener("click", finalizeManuscriptForStage3);
+    $("stage3-handoff-btn").addEventListener("click", showStage3HandoffModal);
 
     // 모달 닫기
     $("modal-close-btn").addEventListener("click", closeModal);
