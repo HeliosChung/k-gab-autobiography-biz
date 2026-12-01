@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="ko" data-font-zoom="100">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>K-GAB 사진·이야기 산책 — 내 목소리로 남기는 영상 자서전</title>
+  <meta name="description" content="제임스 비렌의 지시적 자서전(K-GAB)을 기반으로 옛 사진이나 짧은 영상 1장부터 가볍게 시작해 내 목소리와 이야기로 남기는 시니어 친화 영상 자서전 산책 앱">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800;900&family=Noto+Serif+KR:wght@600;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- 상단 고정 접근성 & 네비게이션 바 -->
+  <header class="site-header" role="banner">
+    <div class="container header-inner">
+      <div class="brand-area">
+        <div class="brand-mark" aria-hidden="true">산책</div>
+        <div class="brand-copy">
+          <strong class="brand-title">K-GAB 사진·이야기 산책</strong>
+          <span class="brand-sub">내 목소리로 남기는 영상 자서전</span>
+        </div>
+      </div>
+
+      <div class="accessibility-bar" role="region" aria-label="접근성 및 플랫폼 이동 도구">
+        <span class="privacy-pill" title="AI 학습 데이터 비학습 설정 전수 점검 적용">
+          <span class="privacy-dot" aria-hidden="true"></span>
+          AI 비학습(ZDR) 보호
+        </span>
+
+        <div class="font-zoom-bar" role="group" aria-label="시니어 글씨 크기 5단계 연속 확대 (100%에서 230%)">
+          <button type="button" class="btn btn-ghost btn-zoom" id="font-zoom-down" aria-label="글씨 한 단계 작게" title="글씨 한 단계 작게">가-</button>
+          <span class="font-zoom-badge" id="font-zoom-level" aria-live="polite" title="현재 글씨 크기 배율">100%</span>
+          <button type="button" class="btn btn-navy btn-zoom" id="font-zoom-up" aria-label="글씨 한 단계 크게 (최대 230%)" title="글씨 한 단계 크게 (100% → 130% → 165% → 200% → 230%)">가+</button>
+          <button type="button" class="btn btn-ghost btn-zoom-reset" id="font-zoom-reset" title="기본 글씨 크기(100%)로 복원">원래대로</button>
+        </div>
+
+        <a href="../03_플랫폼_MVP/index.html" class="btn btn-mvp-return" id="return-mvp-link" title="기존 K-GAB 10주 자서전 플랫폼(03_플랫폼_MVP)으로 돌아가기">
+          ← K-GAB 본 플랫폼
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- 메인 앱 영역 -->
+  <main class="app-main" id="main-content">
+    <div class="container">
+      <!-- 따뜻한 산책 안내 헤더 -->
+      <section class="walk-hero" aria-label="앱 소개">
+        <div class="walk-hero-badge">🌿 지시적 자서전(K-GAB) 감성 확장 · 1단계 산책 채집</div>
+        <h1 class="walk-hero-title serif">
+          사진이나 짧은 영상 <em>1장</em>부터,<br>
+          내 목소리로 천천히 산책하듯 남겨 보세요
+        </h1>
+        <p class="walk-hero-desc">
+          빈 화면에 글을 쓰지 않아도 괜찮습니다. 앨범 속 옛 사진이나 30초 이내 짧은 영상을 올리고,
+          마중물 질문을 보며 편하게 말씀하시면 <strong>지능형 필사 비서</strong>가 어르신의 이야기를 그대로 받아 적습니다.
+        </p>
+      </section>
+
+      <!-- 탄력형 산책 스탬프 바 (기본 1~3장 최소 완주 + 4~5장 표준 추천 + 무제한 추가) -->
+      <section class="stamp-bar-section" aria-label="탄력형 산책 스탬프 진행 바">
+        <div class="stamp-header">
+          <div class="stamp-header-left">
+            <h2 class="stamp-section-title">🥾 나의 산책 스탬프 코스</h2>
+            <p class="stamp-status-text" id="walk-progress-summary" aria-live="polite">
+              아직 완성된 장면이 없어요. 1번 장면부터 가볍게 시작해 볼까요?
+            </p>
+          </div>
+          <div class="stamp-legend" aria-label="구간 안내">
+            <span class="legend-chip legend-min">1~3장 · 최소 완주</span>
+            <span class="legend-chip legend-std">4~5장 · 표준 추천</span>
+            <span class="legend-chip legend-ext">6장+ · 자유 확장</span>
+          </div>
+        </div>
+
+        <div class="stamp-track-wrap">
+          <div class="stamp-tabs" id="stamp-tabs" role="tablist" aria-label="장면 선택 탭">
+            <!-- JS가 장면 탭(1~5 기본 + 동적 추가 장면)과 [+ 장면 더 추가하기] 버튼을 렌더링 -->
+          </div>
+        </div>
+
+        <!-- 진행 게이지 -->
+        <div class="walk-milestone-bar" aria-label="산책 완주 진행도">
+          <div class="milestone-progress-track">
+            <div class="milestone-progress-fill" id="milestone-progress-fill" style="width: 0%;"></div>
+          </div>
+          <div class="milestone-labels">
+            <span id="milestone-start-label">시작 (0장)</span>
+            <span id="milestone-min-label">🥉 최소 완주 (3장)</span>
+            <span id="milestone-std-label">🏅 표준 추천 (5장)</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 현재 선택된 장면 작업 카드 -->
+      <article class="scene-workspace" id="scene-workspace" aria-live="polite">
+        <div class="scene-workspace-header">
+          <div class="scene-heading-group">
+            <span class="scene-tier-badge" id="active-scene-tier">최소 완주 구간</span>
+            <h2 class="scene-heading serif" id="active-scene-title">1번째 장면 산책</h2>
+            <span class="scene-stamp-pill" id="active-scene-stamp-pill">스탬프 대기 중</span>
+          </div>
+          <div class="scene-header-actions">
+            <span class="save-status-badge" id="save-status-badge" aria-live="polite">자동 저장 준비됨</span>
+            <button type="button" class="btn btn-danger-ghost btn-sm hidden" id="remove-extra-scene-btn">
+              이 추가 장면 삭제
+            </button>
+          </div>
+        </div>
+
+        <!-- ① 사진 또는 짧은 영상 올리기 카드 -->
+        <section class="step-card" id="card-media" aria-labelledby="step1-title">
+          <div class="step-card-header">
+            <span class="step-num" aria-hidden="true">①</span>
+            <div>
+              <h3 class="step-title" id="step1-title">사진 또는 짧은 영상 올리기</h3>
+              <p class="step-subtitle">
+                사진(최대 20MB · 자동 풀HD 1920px 압축) 또는 30초 이내 짧은 영상(최대 50MB · 자동 음소거)을 골라 주세요.
+              </p>
+            </div>
+          </div>
+
+          <!-- 숨김 파일 입력 -->
+          <input
+            type="file"
+            id="media-file-input"
+            class="sr-only"
+            accept="image/*,video/*"
+            aria-label="사진 또는 30초 이내 짧은 영상 선택"
+          >
+
+          <!-- 업로드 전 빈 상태 드롭존 -->
+          <div class="media-upload-zone" id="media-upload-zone">
+            <div class="upload-icon" aria-hidden="true">🖼️ 🎬</div>
+            <p class="upload-headline">스마트폰 앨범이나 컴퓨터에서<br>옛 사진 또는 짧은 영상을 골라 주세요</p>
+            <div class="upload-rules">
+              <span>📷 사진: 20MB 이하 (1920px 자동 최적화)</span>
+              <span>🎬 영상: 50MB 이하 · 30초 이내 (기본 음소거)</span>
+            </div>
+            <div class="upload-btn-row">
+              <button type="button" class="btn btn-navy btn-lg" id="pick-media-btn">
+                📁 앨범에서 사진·영상 고르기
+              </button>
+              <button type="button" class="btn btn-gold-outline btn-lg" id="demo-photo-btn">
+                🖼️ 시연용 옛 사진 넣어보기
+              </button>
+            </div>
+          </div>
+
+          <!-- 압축·검증 중 로딩 표시 -->
+          <div class="media-loading hidden" id="media-loading" role="status" aria-live="polite">
+            <div class="spinner" aria-hidden="true"></div>
+            <p id="media-loading-text">사진을 가볍고 선명하게 다듬고 있어요...</p>
+          </div>
+
+          <!-- 업로드 완료 미리보기 -->
+          <div class="media-preview-box hidden" id="media-preview-box">
+            <div class="media-frame" id="media-frame">
+              <img id="preview-image" class="preview-media hidden" alt="선택한 추억 사진 미리보기">
+              <video id="preview-video" class="preview-media hidden" controls muted playsinline preload="metadata"></video>
+            </div>
+            <div class="media-meta-bar">
+              <div class="media-meta-info" id="media-meta-info"></div>
+              <div class="media-meta-actions">
+                <button type="button" class="btn btn-ghost btn-sm" id="change-media-btn">🔄 다른 사진·영상으로 바꾸기</button>
+                <button type="button" class="btn btn-danger-ghost btn-sm" id="clear-media-btn">🗑️ 비우기</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ② 3가지 오감 마중물 질문 카드 -->
+        <section class="step-card" id="card-prompts" aria-labelledby="step2-title">
+          <div class="step-card-header">
+            <span class="step-num" aria-hidden="true">②</span>
+            <div>
+              <h3 class="step-title" id="step2-title">말문을 여는 3가지 오감 마중물 질문</h3>
+              <p class="step-subtitle">
+                무슨 말을 해야 할지 막막할 때, 아래 큰 버튼 중 하나를 눌러 보세요. 떠오르는 기억을 천천히 꺼내 드립니다.
+              </p>
+            </div>
+          </div>
+
+          <div class="prompt-buttons-grid" role="group" aria-label="오감 마중물 질문 3종">
+            <button type="button" class="prompt-big-btn" data-prompt-id="whenWhere" aria-pressed="false">
+              <span class="prompt-num">①</span>
+              <span class="prompt-label">언제·어디서 찍은 장면인가요?</span>
+            </button>
+            <button type="button" class="prompt-big-btn" data-prompt-id="whoWith" aria-pressed="false">
+              <span class="prompt-num">②</span>
+              <span class="prompt-label">함께 있는 분은 누구인가요?</span>
+            </button>
+            <button type="button" class="prompt-big-btn" data-prompt-id="senses" aria-pressed="false">
+              <span class="prompt-num">③</span>
+              <span class="prompt-label">그날의 냄새·소리·날씨는 어땠나요?</span>
+            </button>
+          </div>
+
+          <!-- 선택된 마중물 안내 문구 큰 카드 -->
+          <div class="prompt-guide-card" id="prompt-guide-card" aria-live="polite">
+            <div class="prompt-guide-tag" id="prompt-guide-tag">💡 마중물 안내</div>
+            <p class="prompt-guide-main" id="prompt-guide-main">
+              위의 3가지 버튼 중 마음에 끌리는 질문을 눌러 보세요. 말문을 여는 다정한 안내 문구가 크게 나타납니다.
+            </p>
+            <p class="prompt-guide-example hidden" id="prompt-guide-example"></p>
+          </div>
+        </section>
+
+        <!-- ③ 내 목소리 학습 동의 및 원버튼 마이크 채집 카드 -->
+        <section class="step-card step-card-voice" id="card-voice" aria-labelledby="step3-title">
+          <div class="step-card-header">
+            <span class="step-num step-num-red" aria-hidden="true">③</span>
+            <div>
+              <h3 class="step-title" id="step3-title">이야기 들려주기 &amp; 내 목소리 15초 담기</h3>
+              <p class="step-subtitle">
+                빨간 마이크 버튼을 누르고 편하게 말씀하시면, <strong>지능형 필사 비서</strong>의 음성 받아쓰기(STT)와 15초 내 목소리 녹음이 동시에 진행됩니다.
+              </p>
+            </div>
+          </div>
+
+          <!-- 원클릭 내 목소리 보호 동의 박스 -->
+          <label class="consent-box" id="voice-consent-box" for="voice-consent-checkbox">
+            <input type="checkbox" id="voice-consent-checkbox" class="consent-checkbox">
+            <span class="consent-checkmark" aria-hidden="true"></span>
+            <span class="consent-text-group">
+              <strong class="consent-badge">🔒 필수 안전 동의 (AI 학습 데이터 비학습 설정 전수 점검)</strong>
+              <span class="consent-copy">
+                녹음된 목소리는 오직 본인의 영상 자서전 낭독에만 사용되며 외부 AI 학습에 절대 쓰이지 않습니다
+              </span>
+            </span>
+          </label>
+
+          <!-- 시니어 전용 대형 빨간 마이크 버튼 영역 -->
+          <div class="mic-stage" id="mic-stage">
+            <button type="button" class="big-red-mic-btn" id="big-mic-btn" aria-pressed="false">
+              <span class="mic-pulse-ring" aria-hidden="true"></span>
+              <span class="mic-icon" id="mic-btn-icon" aria-hidden="true">🎙️</span>
+              <span class="mic-btn-text-wrap">
+                <strong class="mic-btn-main" id="mic-btn-main">🎙️ 이야기 들려주기 &amp; 내 목소리 15초 담기</strong>
+                <span class="mic-btn-sub" id="mic-btn-sub">눌러서 말씀 시작 · 다시 누르면 저장됩니다</span>
+              </span>
+            </button>
+
+            <!-- 실시간 녹음 계기판 (녹음 중 표시) -->
+            <div class="recording-meter hidden" id="recording-meter" role="status" aria-live="polite">
+              <div class="recording-meter-top">
+                <span class="rec-live-dot" aria-hidden="true"></span>
+                <strong id="rec-timer-label">녹음 중 · 0초 / 15초 목표</strong>
+                <span class="rec-milestone-pill" id="rec-milestone-pill">15초까지 편하게 말씀해 주세요</span>
+              </div>
+              <div class="rec-bar-track">
+                <div class="rec-bar-fill" id="rec-bar-fill" style="width: 0%;"></div>
+              </div>
+              <p class="rec-interim-text" id="rec-interim-text">🎤 목소리를 듣고 있어요...</p>
+            </div>
+
+            <!-- 마이크 미지원·현장 시연용 보조 버튼 -->
+            <div class="demo-voice-row">
+              <button type="button" class="btn btn-emerald-outline btn-demo-voice" id="demo-story-voice-btn">
+                ✨ 시연용 예시 이야기·음성 채우기 (마이크 없이 테스트)
+              </button>
+            </div>
+          </div>
+
+          <!-- 채집된 15초 내 목소리 미리듣기 카드 -->
+          <div class="audio-result-card hidden" id="audio-result-card">
+            <div class="audio-result-header">
+              <div>
+                <span class="audio-badge" id="audio-status-badge">✓ 내 목소리 채집 완료</span>
+                <strong class="audio-title" id="audio-title-text">1번째 장면 내 목소리 녹음 파일</strong>
+              </div>
+              <button type="button" class="btn btn-danger-ghost btn-sm" id="clear-audio-btn">🗑️ 음성 다시 담기</button>
+            </div>
+            <audio id="recorded-audio-player" class="audio-player" controls preload="metadata"></audio>
+            <p class="audio-helper-note" id="audio-helper-note">
+              녹음된 내 목소리를 먼저 들어 보세요. 15초 이상 담기면 추후 영상 자서전 낭독 품질이 더욱 또렷해집니다.
+            </p>
+          </div>
+
+          <!-- 지능형 필사 비서 받아쓰기 구술 이야기 창 -->
+          <div class="story-editor-box">
+            <div class="story-editor-header">
+              <label for="story-textarea" class="story-editor-label">
+                ✍️ 지능형 필사 비서가 받아 적은 나의 이야기
+              </label>
+              <span class="story-char-count" id="story-char-count">0자</span>
+            </div>
+            <textarea
+              id="story-textarea"
+              class="story-textarea"
+              rows="5"
+              placeholder="빨간 마이크 버튼을 눌러 말씀하시면 이곳에 자동으로 받아 적힙니다. 키보드로 직접 고치거나 보태어 적으실 수도 있어요."
+            ></textarea>
+
+            <div class="story-editor-footer">
+              <div class="redpen-promise-box">
+                <strong>🖊️ 빨간 펜 3단어 수술(상투적 미화·기계적 번역투·허구의 수식) 약속</strong>
+                <p>
+                  어르신이 들려주신 소중한 구술은 <strong>지능형 필사 비서</strong>가 사실 그대로 받아 적으며,
+                  억지로 꾸미거나 지어내지 않고 어르신 본래의 말투와 기억을 온전히 지킵니다.
+                </p>
+              </div>
+              <div class="story-action-btns">
+                <button type="button" class="btn btn-emerald btn-lg" id="save-scene-btn">
+                  💾 이 장면 이야기 저장하기
+                </button>
+                <button type="button" class="btn btn-navy-outline btn-lg" id="next-scene-btn">
+                  다음 장면으로 이동 →
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </article>
+    </div>
+  </main>
+
+  <!-- 푸터 -->
+  <footer class="site-footer" role="contentinfo">
+    <div class="container footer-inner">
+      <div>
+        <strong class="footer-brand">K-GAB 사진·이야기 산책 — 내 목소리로 남기는 영상 자서전</strong>
+        <p class="footer-desc">
+          제임스 비렌(James E. Birren)의 지시적 자서전(K-GAB) 이론 · 지능형 필사 비서 · 빨간 펜 3단어 수술(상투적 미화·기계적 번역투·허구의 수식) · AI 학습 데이터 비학습 설정 전수 점검 적용
+        </p>
+      </div>
+      <div class="footer-links">
+        <a href="../03_플랫폼_MVP/index.html" class="footer-link">🏛️ 기존 K-GAB 10주 자서전 플랫폼 바로가기</a>
+        <span class="footer-copy">© 2026 시니어리부트팩토리 · K-GAB Project</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- 시니어 친화 큰 글씨 안내 모달 (용량·30초 초과 경고 및 덮어쓰기 보호 확인용) -->
+  <div class="modal-backdrop" id="app-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title" id="modal-title">안내 말씀</h3>
+        <button type="button" class="modal-close-btn" id="modal-close-btn" aria-label="안내창 닫기">✕</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+      <div class="modal-footer" id="modal-footer">
+        <button type="button" class="btn btn-navy btn-lg" id="modal-ok-btn">확인했습니다</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 실시간 피드백 토스트 -->
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <script defer src="app.js"></script>
+</body>
+</html>
