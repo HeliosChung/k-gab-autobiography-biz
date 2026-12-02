@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0">
+  <title>K-GAB 가족대화 자서전 — 목소리와 이야기로 엮는 세대공감 자서전</title>
+  <meta name="description" content="손자·손녀, 딸·아들, 다정한 기록가와 카카오톡처럼 대화하며 한 편의 자서전을 완성하는 K-GAB 세대공감 대화 자서전 앱">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- 카카오톡 인앱 브라우저 외부 전환 안내 배너 -->
+  <div id="kakaoBanner" class="kakao-banner hidden" role="alert">
+    <div class="kakao-banner-inner">
+      <div class="kakao-banner-text">
+        <strong>📱 카카오톡 안에서 열리셨어요!</strong>
+        <span>말로 대답하기(음성 받아쓰기)를 더 편하게 쓰시려면 화면 오른쪽 아래 <strong>점 세 개(⋮) → 다른 브라우저로 열기</strong>를 눌러 주세요.</span>
+      </div>
+      <div class="kakao-banner-actions">
+        <button type="button" id="btnOpenExternalBrowser" class="btn-kakao-external">외부 브라우저로 열기</button>
+        <button type="button" id="btnDismissKakao" class="btn-kakao-close" aria-label="안내 닫기">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3대 앱 통합 상단 헤더 -->
+  <header class="app-header no-print">
+    <div class="header-top-row">
+      <div class="brand-area">
+        <span class="brand-badge">K-GAB 세대공감</span>
+        <h1 class="brand-title">가족대화 자서전</h1>
+      </div>
+
+      <nav class="app-switch-nav" aria-label="K-GAB 앱 이동">
+        <a href="https://k-gab-autobiography-biz.netlify.app" class="nav-app-link" target="_blank" rel="noopener noreferrer">← 정규 10주 교과서</a>
+        <a href="https://k-gab-photo-walk.netlify.app" class="nav-app-link nav-app-photo" target="_blank" rel="noopener noreferrer">📸 사진·이야기 산책</a>
+      </nav>
+    </div>
+
+    <div class="header-controls-row">
+      <!-- 5단계 연속 글씨 확대 (100%~230%) -->
+      <div class="zoom-control" role="group" aria-label="글씨 크기 조절">
+        <span class="zoom-label">글씨 크기</span>
+        <button type="button" id="btnZoomOut" class="btn-zoom" aria-label="글씨 작게">가-</button>
+        <span id="zoomPercent" class="zoom-value" aria-live="polite">100%</span>
+        <button type="button" id="btnZoomIn" class="btn-zoom" aria-label="글씨 크게">가+</button>
+        <button type="button" id="btnZoomReset" class="btn-zoom-reset">원래대로</button>
+      </div>
+
+      <div class="header-right-tools">
+        <span id="autosaveStatus" class="autosave-pill" aria-live="polite">✓ 자동 저장 준비됨</span>
+        <button type="button" id="btnOpenResetModal" class="btn-reset-tablet">🔄 새 저자님 시작(비우기)</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 메인 앱 영역 -->
+  <main class="app-main no-print">
+
+    <!-- ==========================================
+         화면 1: 극단적으로 단순화된 첫 화면 카드
+         ========================================== -->
+    <section id="viewStart" class="view-section start-section" aria-label="대화 상대 정하기">
+      <div class="start-card">
+        <p class="start-eyebrow">전화·카톡처럼 편하게 주고받는 내 인생 이야기</p>
+
+        <!-- 핵심 한 줄 시작 문장 -->
+        <div class="start-sentence-box">
+          <div class="sentence-line">
+            <label for="inputPartnerName" class="sr-only">질문해 줄 사람 이름</label>
+            <input type="text" id="inputPartnerName" class="inline-blank-input" placeholder="누구" maxlength="20" autocomplete="off">
+            <span class="sentence-particle" id="partnerParticle">가</span>
+            <label for="inputAuthorName" class="sr-only">저자님(나) 호칭</label>
+            <input type="text" id="inputAuthorName" class="inline-blank-input" placeholder="저자님(나)" maxlength="20" autocomplete="off">
+            <span class="sentence-particle">에게 묻는 이야기</span>
+          </div>
+          <p class="sentence-helper">예: 큰딸 예지, 손자 민준이, 10년 뒤의 나, 인생 인터뷰어 등 편하게 적어 보세요.</p>
+        </div>
+
+        <!-- 원터치 추천 버튼 3개 -->
+        <div class="preset-group" role="group" aria-label="대화 상대 빠른 추천">
+          <button type="button" class="btn-preset" data-role="grandchild" data-partner="손자 민준이" data-author="할머니">
+            <span class="preset-emoji">👦</span>
+            <span class="preset-name">손자·손녀</span>
+            <span class="preset-desc">살가운 손주 말투</span>
+          </button>
+          <button type="button" class="btn-preset" data-role="child" data-partner="큰딸 예지" data-author="엄마">
+            <span class="preset-emoji">👩</span>
+            <span class="preset-name">딸·아들</span>
+            <span class="preset-desc">다정한 자녀 말투</span>
+          </button>
+          <button type="button" class="btn-preset" data-role="chronicler" data-partner="다정한 기록가" data-author="저자님">
+            <span class="preset-emoji">📖</span>
+            <span class="preset-name">다정한 기록가</span>
+            <span class="preset-desc">정중한 인터뷰 말투</span>
+          </button>
+        </div>
+
+        <!-- 상대방 앨범 사진 선택 옵션 -->
+        <div class="avatar-upload-row">
+          <div id="startAvatarPreview" class="avatar-preview-circle" aria-hidden="true">💬</div>
+          <div class="avatar-upload-controls">
+            <label for="inputPartnerPhoto" class="btn-photo-pick">📷 상대방 사진 넣기 (선택)</label>
+            <input type="file" id="inputPartnerPhoto" accept="image/*" class="sr-only">
+            <button type="button" id="btnRemovePhoto" class="btn-photo-clear hidden">사진 빼기</button>
+            <p class="avatar-hint">가족 사진을 넣으면 대화방 말풍선 옆에 반갑게 떠요.</p>
+          </div>
+        </div>
+
+        <!-- 대화 시작 대형 버튼 -->
+        <div class="start-cta-group">
+          <button type="button" id="btnStartChat" class="btn-primary-large">💬 이야기 나누기 시작하기</button>
+          <button type="button" id="btnOpenInviteModal" class="btn-invite-cta">💌 자녀·손주용 효도 질문 링크 만들기</button>
+        </div>
+
+        <p class="privacy-mini-note">🔒 내 대화·목소리 외부 유출 차단 — 모든 이야기는 이 기기 안에만 안전하게 보관됩니다.</p>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         화면 2: 소리 나는 단일 카카오톡형 대화방
+         ========================================== -->
+    <section id="viewChat" class="view-section chat-section hidden" aria-label="가족 대화방">
+
+      <!-- 초대 링크 도착 환영 배너 -->
+      <div id="inviteArrivalBanner" class="invite-arrival-banner hidden" role="status">
+        <div class="invite-arrival-content">
+          <span class="invite-arrival-icon">💌</span>
+          <div>
+            <strong id="inviteArrivalText">가족에게서 안부 대화가 도착했습니다</strong>
+            <p id="inviteArrivalSub">아래 질문을 귀로 들으시거나, 편하게 말로 대답해 보세요.</p>
+          </div>
+        </div>
+        <button type="button" id="btnCloseArrivalBanner" class="btn-mini-close" aria-label="환영 안내 닫기">✕</button>
+      </div>
+
+      <!-- 대화방 상단 정보 및 컨트롤 바 -->
+      <div class="chat-top-bar">
+        <div class="chat-partner-row">
+          <div class="chat-partner-identity">
+            <div id="chatPartnerAvatar" class="chat-avatar-circle" aria-hidden="true">👦</div>
+            <div class="chat-partner-meta">
+              <div class="chat-partner-title-line">
+                <strong id="chatPartnerNameDisplay">손자 민준이</strong>
+                <span id="chatToneBadge" class="tone-badge">살가운 손주 말투</span>
+              </div>
+              <span id="chatAuthorSubDisplay" class="chat-author-sub">저자님께 여쭙는 이야기</span>
+            </div>
+          </div>
+          <button type="button" id="btnBackToStart" class="btn-change-partner">상대 바꾸기</button>
+        </div>
+
+        <!-- K-GAB 10주 주제 선택기 + 음성 버튼 -->
+        <div class="chat-toolbar-row">
+          <div class="week-selector-wrap">
+            <label for="selectWeek" class="week-label">📚 주제</label>
+            <select id="selectWeek" class="week-select" aria-label="K-GAB 10주 주제 선택"></select>
+          </div>
+
+          <div class="voice-controls-wrap">
+            <button type="button" id="btnReplayQuestion" class="btn-voice-action">🔊 질문 다시 듣기</button>
+            <button type="button" id="btnToggleAutoRead" class="btn-voice-toggle is-on" aria-pressed="true">목소리 자동 읽기 ON</button>
+          </div>
+        </div>
+
+        <!-- 원고 엮기 유도 바 (대화 2회 이상 시 강하게 활성화) -->
+        <div class="weave-bar-row">
+          <span id="turnProgressLabel" class="turn-progress-label">💬 대화를 2번 이상 나누면 한 편의 자서전 글로 엮어드려요 (현재 0회)</span>
+          <button type="button" id="btnWeaveManuscript" class="btn-weave-manuscript" disabled>📖 오늘 대화 한 편의 글로 엮기</button>
+        </div>
+      </div>
+
+      <!-- 개인정보 보호 실시간 알림 배너 -->
+      <div id="piiChatAlert" class="pii-alert hidden" role="alert">
+        <div class="pii-alert-body">
+          <strong>🔒 개인정보 보호 안내</strong>
+          <span id="piiChatAlertText">전화번호나 자세한 집 주소가 들어간 것 같아요. 책이나 가족 공유 글에서는 빼 두시는 편이 안전해요.</span>
+        </div>
+        <div class="pii-alert-actions">
+          <button type="button" id="btnMaskChatPii" class="btn-pii-mask">개인정보 가리기</button>
+          <button type="button" id="btnDismissChatPii" class="btn-pii-close">괜찮아요</button>
+        </div>
+      </div>
+
+      <!-- 카카오톡형 말풍선 대화창 -->
+      <div id="chatMessages" class="chat-messages" role="log" aria-live="polite" aria-label="대화 내용"></div>
+
+      <!-- 음성 받아쓰기(말로 대답하기) 진행 중 대기 패널 -->
+      <div id="voiceListeningPanel" class="voice-listening-panel hidden" role="region" aria-label="말로 대답하는 중">
+        <div class="listening-header">
+          <span class="listening-dot" aria-hidden="true"></span>
+          <strong id="listeningStatusText">천천히 기억을 떠올려 보세요, 듣고 있어요...</strong>
+        </div>
+        <label for="voiceDraftTextarea" class="sr-only">받아쓴 내용 확인 및 수정</label>
+        <textarea id="voiceDraftTextarea" class="voice-draft-textarea" rows="3" placeholder="말씀하시면 여기에 글자로 차곡차곡 적힙니다. 중간에 잠깐 멈추셔도 끊지 않고 기다려요."></textarea>
+        <div class="listening-actions">
+          <button type="button" id="btnVoiceCancel" class="btn-voice-cancel">취소</button>
+          <button type="button" id="btnVoiceSend" class="btn-voice-send">✅ 다 말했어요 · 보내기</button>
+        </div>
+      </div>
+
+      <!-- 하단 입력 바: 모드 전환 없이 [말로 대답하기] + [글자로 입력하기] 상시 나란히 배치 -->
+      <div class="chat-input-bar">
+        <button type="button" id="btnStartVoice" class="btn-voice-large">
+          <span class="voice-icon">🎙️</span>
+          <span class="voice-btn-label">말로 대답하기</span>
+        </button>
+
+        <div class="text-input-group">
+          <label for="inputChatText" class="sr-only">글자로 대답 입력</label>
+          <textarea id="inputChatText" class="chat-text-input" rows="1" placeholder="⌨️ 글자로 입력하기"></textarea>
+          <button type="button" id="btnSendText" class="btn-send-text">전송</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         화면 3: 대화 원고 통합 (지능형 필사 비서 & 빨간 펜 3단어 수술)
+         ========================================== -->
+    <section id="viewManuscript" class="view-section manuscript-section hidden" aria-label="완성 자서전 원고">
+      <div class="manuscript-card">
+        <div class="manuscript-header">
+          <div>
+            <span id="msWeekBadge" class="ms-week-badge">1주 뿌리와 가족</span>
+            <h2 class="ms-heading">지능형 필사 비서가 엮은 내 자서전 원고</h2>
+          </div>
+          <button type="button" id="btnBackToChat" class="btn-back-chat">💬 대화방으로 돌아가기</button>
+        </div>
+
+        <p class="ms-intro">나눈 짧은 이야기 조각들을 저자님의 목소리 그대로 한 편의 따뜻한 1인칭 글로 정성껏 엮었습니다. 제목과 본문을 자유롭게 고쳐 쓰실 수 있어요.</p>
+
+        <!-- 제목 입력 & 추천 3종 -->
+        <div class="ms-field-block">
+          <label for="inputManuscriptTitle" class="ms-label">이야기 제목</label>
+          <input type="text" id="inputManuscriptTitle" class="ms-title-input" placeholder="이야기 제목을 입력하거나 아래 추천을 눌러 보세요">
+          <div id="msTitleSuggestions" class="ms-title-chips" aria-label="추천 제목 선택"></div>
+        </div>
+
+        <!-- 원고 개인정보 알림 -->
+        <div id="piiMsAlert" class="pii-alert hidden" role="alert">
+          <div class="pii-alert-body">
+            <strong>🔒 원고 속 개인정보 확인</strong>
+            <span id="piiMsAlertText">원고 안에 전화번호나 자세한 집 주소가 보입니다. 인쇄·공유 전에 가려 두시겠어요?</span>
+          </div>
+          <div class="pii-alert-actions">
+            <button type="button" id="btnMaskMsPii" class="btn-pii-mask">개인정보 가리기</button>
+            <button type="button" id="btnDismissMsPii" class="btn-pii-close">그대로 둘게요</button>
+          </div>
+        </div>
+
+        <!-- 원고 본문 편집기 + 글자 수 게이지 -->
+        <div class="ms-field-block">
+          <div class="ms-body-label-row">
+            <label for="textareaManuscriptBody" class="ms-label">자서전 본문 (직접 고쳐 쓰기 가능)</label>
+            <span id="msCharCount" class="ms-char-badge">공백 포함 0자 · 적정 400~1,200자</span>
+          </div>
+          <textarea id="textareaManuscriptBody" class="ms-body-textarea" rows="12" placeholder="대화를 바탕으로 엮인 자서전 원고가 여기에 표시됩니다."></textarea>
+          <div class="ms-regenerate-row">
+            <button type="button" id="btnRegenerateMs" class="btn-secondary-soft">🔄 최신 대화 내용으로 다시 엮기</button>
+            <button type="button" id="btnRunRedPen" class="btn-redpen-cta">🖊️ 빨간 펜 3단어 수술</button>
+          </div>
+        </div>
+
+        <!-- 빨간 펜 3단어 수술 결과 패널 -->
+        <div id="redPenPanel" class="redpen-panel hidden" aria-live="polite">
+          <div class="redpen-header">
+            <h3>🖊️ 빨간 펜 3단어 수술 결과</h3>
+            <p class="redpen-principle">💛 <strong>저자님 고유의 구수한 사투리와 정겨운 입말은 고치지 않고 소중히 살려 둡니다.</strong></p>
+          </div>
+
+          <!-- 지켜낸 사투리·입말 상자 -->
+          <div id="preservedDialectBox" class="dialect-box"></div>
+
+          <!-- 3대 교정 항목(상투적 미화 · 기계적 번역투 · 허구의 수식) -->
+          <div id="redPenFindings" class="redpen-findings"></div>
+
+          <div class="redpen-actions">
+            <button type="button" id="btnApplyRedPen" class="btn-apply-redpen">✅ 깔끔하게 다듬은 문장 원고에 적용하기</button>
+            <button type="button" id="btnCloseRedPen" class="btn-secondary-soft">닫기</button>
+          </div>
+        </div>
+
+        <!-- 가족 답장 카드 · 복사 · 큰 글씨 인쇄 버튼 -->
+        <div class="ms-export-actions">
+          <button type="button" id="btnCopyFamilyReply" class="btn-export-family">💌 질문해 준 가족에게 답장 카드 복사</button>
+          <button type="button" id="btnCopyFullManuscript" class="btn-export-copy">📋 원고 전체 복사</button>
+          <button type="button" id="btnPrintLarge" class="btn-export-print">🖨️ 수업 지참용 큰 글씨(16pt) 인쇄하기</button>
+        </div>
+
+        <!-- 가족 답장 카드 미리보기 -->
+        <div id="familyReplyPreviewBox" class="reply-preview-box hidden">
+          <div class="reply-preview-head">
+            <strong>💌 카카오톡에 바로 붙여넣을 가족 답장 카드</strong>
+            <button type="button" id="btnCloseReplyPreview" class="btn-mini-close">✕</button>
+          </div>
+          <pre id="familyReplyPreviewText" class="reply-preview-text"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         화면 하단 접힘 영역: 강사 시연 도구
+         ========================================== -->
+    <section class="demo-tools-wrap" aria-label="강사 시연 도구">
+      <details id="instructorDemoDetails" class="demo-details">
+        <summary class="demo-summary">강사 시연 도구 열기</summary>
+        <div class="demo-body">
+          <p class="demo-desc">강의 현장에서 어르신께 대화방·음성 읽기·원고 엮기·빨간 펜 3단어 수술을 바로 시연하실 때 사용하세요.</p>
+          <div class="demo-buttons">
+            <button type="button" id="btnLoadDemoSample" class="btn-demo-load">🎬 시연용 샘플 대화 불러오기 (홍길동 · 손자 민준이)</button>
+            <button type="button" id="btnDemoInvitePreview" class="btn-demo-secondary">💌 큰딸 예지 초대 링크 도착 화면 시연</button>
+          </div>
+        </div>
+      </details>
+
+      <footer class="app-footer">
+        <p><strong>K-GAB 가족대화 자서전</strong> · 지시적 자서전(K-GAB) 세대공감 확장 앱</p>
+        <p class="footer-sub">🔒 내 대화·목소리 외부 유출 차단 · 모든 기록은 외부 서버에 전송되지 않고 이 기기에만 자동 저장됩니다.</p>
+      </footer>
+    </section>
+  </main>
+
+  <!-- ==========================================
+       모달 1: 자녀·손주용 효도 질문 링크 만들기
+       ========================================== -->
+  <div id="inviteModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="inviteModalTitle">
+    <div class="modal-dialog modal-large">
+      <div class="modal-header">
+        <h2 id="inviteModalTitle">💌 자녀·손주용 효도 질문 링크 만들기</h2>
+        <button type="button" id="btnCloseInviteModal" class="btn-modal-close" aria-label="창 닫기">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-intro">부모님이나 조부모님께 꼭 여쭤보고 싶었던 질문 3~5개를 적어 보세요. 만들어진 링크를 카카오톡으로 보내드리면, 어르신이 누르자마자 내 이름과 질문이 반갑게 열립니다.</p>
+
+        <div class="invite-form-grid">
+          <div class="form-field">
+            <label for="invSenderName">보내는 사람 호칭 (나)</label>
+            <input type="text" id="invSenderName" placeholder="예: 큰딸 예지, 손자 민준이" maxlength="20">
+          </div>
+          <div class="form-field">
+            <label for="invAuthorName">받으실 어르신 호칭</label>
+            <input type="text" id="invAuthorName" placeholder="예: 엄마, 아빠, 할머니, 할아버지" maxlength="20">
+          </div>
+          <div class="form-field">
+            <label for="invRoleSelect">말투 선택</label>
+            <select id="invRoleSelect">
+              <option value="child">👩 딸·아들 (다정한 자녀 말투)</option>
+              <option value="grandchild">👦 손자·손녀 (살가운 손주 말투)</option>
+              <option value="chronicler">📖 다정한 기록가 (정중한 존댓말)</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="invWeekSelect">어울리는 10주 주제</label>
+            <select id="invWeekSelect"></select>
+          </div>
+        </div>
+
+        <div class="invite-questions-block">
+          <div class="invite-q-head">
+            <label>꼭 여쭤보고 싶은 맞춤 질문 (3~5개)</label>
+            <button type="button" id="btnFillSampleInviteQ" class="btn-chip-small">✨ 추천 효도 질문 채우기</button>
+          </div>
+          <div id="inviteQuestionsList" class="invite-q-list"></div>
+          <button type="button" id="btnAddInviteQuestion" class="btn-add-q">+ 질문 한 개 더 추가하기 (최대 5개)</button>
+        </div>
+
+        <div id="inviteResultBox" class="invite-result-box hidden">
+          <label for="inviteGeneratedUrl" class="invite-result-label">생성된 카카오톡 공유용 초대 링크</label>
+          <input type="text" id="inviteGeneratedUrl" class="invite-url-input" readonly>
+          <p class="invite-result-hint">카톡 대화창에 붙여넣기 하시면 어르신이 바로 대화를 시작하실 수 있어요.</p>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="btnCopyInviteLink" class="btn-primary-large">📋 카카오톡 공유용 초대 링크 복사</button>
+        <button type="button" id="btnPreviewInviteLink" class="btn-secondary-soft">👀 어르신 도착 화면 미리보기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       모달 2: 공용 태블릿용 2단계 확인 초기화
+       ========================================== -->
+  <div id="resetModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="resetModalTitle">
+    <div class="modal-dialog modal-compact">
+      <div class="modal-header">
+        <h2 id="resetModalTitle">🔄 새 저자님 시작 (기록 비우기)</h2>
+        <button type="button" id="btnCloseResetModal" class="btn-modal-close" aria-label="창 닫기">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="resetStep1">
+          <p class="reset-warn-text"><strong>잠깐 확인해 주세요!</strong></p>
+          <p>지금까지 나눈 대화와 엮어 둔 자서전 원고를 모두 지우고, 새 저자님이 처음부터 시작하실 수 있게 비울까요?</p>
+          <p class="reset-tip">※ 지우기 전에 원고를 복사하거나 인쇄해 두시면 안전합니다.</p>
+          <div class="reset-step-actions">
+            <button type="button" id="btnCancelReset1" class="btn-secondary-soft">아니요, 유지할게요</button>
+            <button type="button" id="btnProceedResetStep2" class="btn-danger-step1">네, 비우기 진행 (1/2)</button>
+          </div>
+        </div>
+
+        <div id="resetStep2" class="hidden">
+          <p class="reset-warn-text reset-warn-final"><strong>⚠️ 마지막 확인 (2/2)</strong></p>
+          <p>아래 버튼을 누르시면 이 기기에 저장된 대화·원고·사진이 <strong>모두 깨끗이 삭제</strong>됩니다. 정말 새로 시작할까요?</p>
+          <div class="reset-step-actions">
+            <button type="button" id="btnCancelReset2" class="btn-secondary-soft">취소 (지우지 않기)</button>
+            <button type="button" id="btnConfirmResetFinal" class="btn-danger-final">네, 정말 모두 비우고 처음부터 시작</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 토스트 피드백 -->
+  <div id="toastBanner" class="toast-banner hidden" role="status" aria-live="polite"></div>
+
+  <!-- ==========================================
+       수업 지참용 큰 글씨(16pt) 인쇄 전용 영역
+       ========================================== -->
+  <article id="printArea" class="print-only" aria-hidden="true">
+    <header class="print-header">
+      <p class="print-series">K-GAB 가족대화 자서전 · 수업 지참용 큰 글씨 원고</p>
+      <h1 id="printTitle" class="print-title"></h1>
+      <div class="print-meta">
+        <span id="printWeek"></span> · <span id="printAuthor"></span> · <span id="printDate"></span>
+      </div>
+    </header>
+    <div id="printBody" class="print-body"></div>
+    <footer class="print-footer">
+      <p>지시적 자서전(K-GAB) 가족대화 자서전 — 내 대화·목소리 외부 유출 차단</p>
+    </footer>
+  </article>
+
+  <script src="questionsData.js"></script>
+  <script src="inviteEngine.js"></script>
+  <script src="scribeEngine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
