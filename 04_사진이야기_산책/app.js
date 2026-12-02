@@ -1765,13 +1765,19 @@ window.KGAB_WALK.createAppendOnlySpeechBuffer = function (initialText) {
         recognition.continuous = true;
         recognition.interimResults = true;
         recRuntime.recognition = recognition;
+        var lastProcessedFinalIndex = -1;
 
         recognition.onresult = function (event) {
           var newFinal = "";
           var newInterim = "";
-          for (var i = event.resultIndex; i < event.results.length; i++) {
-            var transcript = event.results[i][0].transcript;
-            if (event.results[i].isFinal) {
+          var startIdx = typeof event.resultIndex === "number" ? event.resultIndex : 0;
+          for (var i = startIdx; i < event.results.length; i++) {
+            var res = event.results[i];
+            var transcript = res && res[0] && res[0].transcript ? String(res[0].transcript) : "";
+            if (!transcript) continue;
+            if (res.isFinal) {
+              if (i <= lastProcessedFinalIndex) continue;
+              lastProcessedFinalIndex = i;
               newFinal += (newFinal ? " " : "") + transcript.trim();
             } else {
               newInterim += transcript;
@@ -3279,6 +3285,13 @@ window.KGAB_WALK.createAppendOnlySpeechBuffer = function (initialText) {
     $("menu-drawer-open-btn").addEventListener("click", openDrawer);
     $("menu-drawer-close-btn").addEventListener("click", closeDrawer);
     $("drawer-backdrop").addEventListener("click", closeDrawer);
+    var curPhotoLink = $("drawer-photo-current-link");
+    if (curPhotoLink) {
+      curPhotoLink.addEventListener("click", function (e) {
+        e.preventDefault();
+        closeDrawer();
+      });
+    }
 
     $("font-zoom-cycle-btn").addEventListener("click", function () {
       applyFontZoom((state.fontZoomIdx + 1) % FONT_ZOOM_MODES.length, true);

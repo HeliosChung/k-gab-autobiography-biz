@@ -348,6 +348,33 @@ window.KGAB.app = (function () {
       });
     }
 
+    var drawerTextbookLink = document.getElementById("drawer-textbook-current-link");
+    if (drawerTextbookLink) {
+      drawerTextbookLink.addEventListener("click", function (e) {
+        e.preventDefault();
+        closeDrawer();
+      });
+    }
+
+    var drawerDemoFill = document.getElementById("drawer-demo-fill-btn");
+    if (drawerDemoFill) {
+      drawerDemoFill.addEventListener("click", function () {
+        closeDrawer();
+        navigate("studio", { week: 1 });
+        if (window.KGAB.studioView && window.KGAB.studioView.runInstructorDemoFill) {
+          window.KGAB.studioView.runInstructorDemoFill();
+        }
+      });
+    }
+
+    var drawerDemoDash = document.getElementById("drawer-demo-dash-btn");
+    if (drawerDemoDash) {
+      drawerDemoDash.addEventListener("click", function () {
+        closeDrawer();
+        navigate("dashboard");
+      });
+    }
+
     /* KakaoTalk In-App Browser Auto Detection */
     detectKakaoInApp();
 

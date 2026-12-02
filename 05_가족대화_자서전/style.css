@@ -311,7 +311,7 @@ a:focus-visible {
 .drawer-section {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 14px;
   padding-bottom: 14px;
   border-bottom: 1.5px solid #F0E8DE;
 }
@@ -372,16 +372,17 @@ a:focus-visible {
 .drawer-link-btn,
 .drawer-danger-btn {
   width: 100%;
-  min-height: 50px;
-  padding: 10px 12px;
+  min-height: 60px;
+  padding: 12px 14px;
   border-radius: var(--radius-sm);
-  font-size: 0.95rem;
+  font-size: 0.96rem;
   font-weight: 800;
   text-align: left;
   text-decoration: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
 }
 
 .drawer-action-btn {
@@ -406,6 +407,22 @@ a:focus-visible {
   border-color: #93B4DC;
   background: var(--accent-blue-soft);
   color: var(--accent-blue);
+}
+
+.drawer-link-current {
+  border: 2px solid var(--brand-warm);
+  background: #FFF1E0;
+  color: var(--brand-warm-dark);
+}
+
+.drawer-current-tag {
+  font-size: 0.78rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--brand-warm);
+  color: #FFFFFF;
+  flex-shrink: 0;
 }
 
 .drawer-danger-btn {
@@ -684,12 +701,12 @@ a:focus-visible {
 .start-cta-group {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 14px;
 }
 
 .btn-primary-large {
   width: 100%;
-  min-height: 58px;
+  min-height: 62px;
   padding: 12px 16px;
   border: none;
   border-radius: var(--radius-md);
@@ -706,7 +723,7 @@ a:focus-visible {
 
 .btn-invite-cta {
   width: 100%;
-  min-height: 54px;
+  min-height: 60px;
   padding: 10px 14px;
   border: 2px solid #D9B400;
   border-radius: var(--radius-md);
@@ -1086,7 +1103,7 @@ a:focus-visible {
 .dock-voice-idle {
   display: grid;
   grid-template-columns: 4fr 1fr;
-  gap: 8px;
+  gap: 14px;
   align-items: stretch;
 }
 
@@ -1187,11 +1204,11 @@ a:focus-visible {
 .rec-action-row {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: 8px;
+  gap: 14px;
 }
 
 .btn-rec-cancel {
-  min-height: 56px;
+  min-height: 60px;
   padding: 8px 14px;
   border: 1.5px solid var(--border-strong);
   border-radius: 12px;
@@ -1202,7 +1219,7 @@ a:focus-visible {
 
 .btn-rec-confirm {
   min-width: 0;
-  min-height: 56px;
+  min-height: 60px;
   padding: 10px 12px;
   border: none;
   border-radius: 12px;
@@ -1333,13 +1350,13 @@ a:focus-visible {
 .ms-hero-share-box {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 14px;
   margin: 14px 0 16px;
 }
 
 .btn-postcard-primary {
   width: 100%;
-  min-height: 60px;
+  min-height: 62px;
   padding: 12px 14px;
   border: none;
   border-radius: 14px;
@@ -1352,7 +1369,7 @@ a:focus-visible {
 
 .btn-kakao-share {
   width: 100%;
-  min-height: 56px;
+  min-height: 60px;
   padding: 12px 14px;
   border: 2px solid #D9B400;
   border-radius: 14px;

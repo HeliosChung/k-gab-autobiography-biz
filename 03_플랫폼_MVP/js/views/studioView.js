@@ -1103,9 +1103,10 @@ window.KGAB.studioView = (function () {
       '    </div>' +
       '    <div class="paper-book-folio">— ' + (info.week * 12) + ' —</div>' +
       '  </div>' +
-      '  <div style="display:flex; flex-direction:column; gap:8px; margin-top:12px;">' +
+      '  <div class="live-book-actions" style="display:flex; flex-direction:column; gap:14px; margin-top:14px;">' +
       '    <button type="button" class="btn btn-gold btn-sm" id="save-family-letter-btn" style="width:100%;">🖼️ 가족에게 보낼 예쁜 편지 그림 저장</button>' +
-      '    <button type="button" class="btn btn-primary btn-sm" id="print-large-16pt-btn" style="width:100%;">🖨️ 큰 글씨 인쇄 (수업 지참용 16pt)</button>' +
+      '    <button type="button" class="btn btn-kakao-share btn-sm" id="share-kakao-btn" style="width:100%;">💌 카카오톡으로 바로 보내기</button>' +
+      '    <button type="button" class="btn btn-primary btn-sm" id="print-large-16pt-btn" style="width:100%;">🖨️ 수업 지참용 큰 글씨(16pt) 인쇄하기</button>' +
       '    <button type="button" class="btn btn-outline btn-sm" id="sidebar-pod-preview-btn" style="width:100%;">📖 책 표지·펼침면 전체 미리보기</button>' +
       '  </div>' +
       '</div>'
@@ -1259,13 +1260,52 @@ window.KGAB.studioView = (function () {
       (dataUrl
         ? '<div style="text-align:center; background:var(--bg-paper); padding:12px; border-radius:12px; border:1px solid var(--border-subtle);"><img src="' + dataUrl + '" alt="가족에게 보낼 예쁜 편지 그림" style="max-width:100%; max-height:420px; border-radius:8px; box-shadow:var(--shadow-md);"></div>'
         : '<div class="paper-book-sheet"><h4 class="paper-book-chapter-title">' + escapeHtml(info.title) + '</h4><div class="paper-book-body">' + info.paragraphs.slice(0, 3).map(function (p) { return "<p>" + escapeHtml(p) + "</p>"; }).join("") + '</div><div class="paper-book-folio">' + escapeHtml(info.author) + ' 드림</div></div>') +
-      '<div style="display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap; margin-top:14px;">' +
+      '<div style="display:flex; justify-content:flex-end; gap:14px; flex-wrap:wrap; margin-top:14px;">' +
       (dataUrl ? '<a href="' + dataUrl + '" download="' + escapeHtml(fileName) + '" class="btn btn-gold">💾 편지 그림 다시 저장 (.png)</a>' : '') +
+      '  <button type="button" class="btn btn-kakao-share" id="modal-share-kakao-btn">💌 카카오톡으로 바로 보내기</button>' +
       '  <button type="button" class="btn btn-primary" onclick="window.KGAB.app.closeModal()">확인</button>' +
       '</div>';
 
     window.KGAB.app.openModal("🖼️ 가족에게 보낼 예쁜 편지 그림", previewHtml, false);
+    var modalKakaoBtn = document.getElementById("modal-share-kakao-btn");
+    if (modalKakaoBtn) {
+      modalKakaoBtn.addEventListener("click", shareManuscriptToKakao);
+    }
     window.KGAB.app.toast("🖼️ 가족에게 보낼 예쁜 편지 그림을 준비했습니다!", "emerald");
+  }
+
+  function shareManuscriptToKakao() {
+    var info = buildPaperBookPreviewData(getWeekObj());
+    if (info.paragraphs.length === 0) {
+      window.KGAB.app.toast("공유할 원고가 아직 없습니다. 먼저 이야기를 적어 주세요.", "red");
+      return;
+    }
+
+    var snippet = info.paragraphs.join("\n\n");
+    if (snippet.length > 600) {
+      snippet = snippet.slice(0, 600) + "…";
+    }
+    var shareText =
+      "💌 [" + info.author + " 저자님의 자서전 한 페이지]\n\n" +
+      "제목: " + info.title + "\n" +
+      "(" + info.week + "주차 · " + info.weekTitle + ")\n\n" +
+      snippet + "\n\n" +
+      "— K-GAB 살아있는 AI 자서전 교과서 (https://k-gab-autobiography-biz.netlify.app)";
+
+    if (typeof navigator !== "undefined" && navigator.share) {
+      navigator.share({
+        title: info.title + " — " + info.author + " 자서전",
+        text: shareText
+      }).then(function () {
+        window.KGAB.app.toast("💌 가족에게 보낼 공유 창을 열었습니다!", "emerald");
+      }).catch(function (err) {
+        if (err && err.name === "AbortError") return;
+        copyTextWithFallback(shareText, "💌 카카오톡에 바로 붙여넣을 수 있도록 편지 글을 복사했습니다!");
+      });
+      return;
+    }
+
+    copyTextWithFallback(shareText, "💌 카카오톡에 바로 붙여넣을 수 있도록 편지 글을 복사했습니다!");
   }
 
   function printLarge16ptSheet() {
@@ -2201,8 +2241,9 @@ window.KGAB.studioView = (function () {
             ? '<button type="button" class="btn btn-outline btn-sm" id="undo-para-btn">↩ 실행 취소 (' + state.undoStack.length + ')</button>'
             : "") +
           '        <button type="button" class="btn btn-emerald" id="final-save-all-btn">💾 최종 저장</button>' +
-          '        <button type="button" class="btn btn-gold btn-sm" id="step4-letter-img-btn">🖼️ 가족 편지 그림 저장</button>' +
-          '        <button type="button" class="btn btn-outline btn-sm" id="step4-print-16pt-btn">🖨️ 큰 글씨 인쇄 (16pt)</button>' +
+          '        <button type="button" class="btn btn-gold btn-sm" id="step4-letter-img-btn">🖼️ 가족에게 보낼 예쁜 편지 그림 저장</button>' +
+          '        <button type="button" class="btn btn-kakao-share btn-sm" id="step4-share-kakao-btn">💌 카카오톡으로 바로 보내기</button>' +
+          '        <button type="button" class="btn btn-outline btn-sm" id="step4-print-16pt-btn">🖨️ 수업 지참용 큰 글씨(16pt) 인쇄하기</button>' +
           '        <button type="button" class="btn btn-outline btn-sm" id="export-txt-btn">📥 내보내기 (.txt)</button>' +
           '        <button type="button" class="btn ' + (masteryComplete ? "btn-primary" : "btn-outline") + ' btn-sm" id="open-pod-preview-btn">📖 책 펼침면 미리보기</button>' +
           '        <button type="button" class="btn btn-ghost btn-sm section-fold-btn" data-studio-fold="redPenStudio">' + (state.collapsedSections.redPenStudio ? "▼ 수술·교정 창 펼치기" : "▲ 접어 두기") + '</button>' +
@@ -2897,6 +2938,12 @@ window.KGAB.studioView = (function () {
       if (b) b.addEventListener("click", saveFamilyLetterImage);
     });
 
+    var shareKakaoBtn = document.getElementById("share-kakao-btn");
+    var step4ShareKakaoBtn = document.getElementById("step4-share-kakao-btn");
+    [shareKakaoBtn, step4ShareKakaoBtn].forEach(function (b) {
+      if (b) b.addEventListener("click", shareManuscriptToKakao);
+    });
+
     var sidebarPodBtn = document.getElementById("sidebar-pod-preview-btn");
     if (sidebarPodBtn) {
       sidebarPodBtn.addEventListener("click", function () {
@@ -3559,6 +3606,10 @@ window.KGAB.studioView = (function () {
       voiceArea.addEventListener("input", function () {
         state.integratedDraftText = voiceArea.value;
         state.integratedManualOverride = true;
+        if (voiceSession && voiceSession.target && voiceSession.target.type === "integrated") {
+          voiceSession.committedText = voiceArea.value.trim();
+          voiceSession.interimText = "";
+        }
         scheduleAutoSave();
         var det = document.getElementById("studio-element-detector");
         if (det) det.innerHTML = renderElementDetectorHtml(state.integratedDraftText);
@@ -4657,6 +4708,7 @@ window.KGAB.studioView = (function () {
         rec.lang = "ko-KR";
         rec.continuous = true;
         rec.interimResults = true;
+        var lastProcessedFinalIndex = -1;
 
         rec.onresult = function (event) {
           if (!voiceSession || voiceSession !== sess) return;
@@ -4668,6 +4720,8 @@ window.KGAB.studioView = (function () {
             var textPart = res && res[0] && res[0].transcript ? String(res[0].transcript).trim() : "";
             if (!textPart) continue;
             if (res.isFinal) {
+              if (i <= lastProcessedFinalIndex) continue;
+              lastProcessedFinalIndex = i;
               newFinalChunk = joinVoiceSpace(newFinalChunk, textPart);
             } else {
               liveInterimChunk = joinVoiceSpace(liveInterimChunk, textPart);
@@ -4889,6 +4943,26 @@ window.KGAB.studioView = (function () {
     Object.keys(state.collapsedSections).forEach(function (k) { state.collapsedSections[k] = false; });
   }
 
+  function runInstructorDemoFill() {
+    var weekObj = getWeekObjByNum(1);
+    if (!weekObj) return;
+    stopRecording();
+    state.selectedWeek = 1;
+    loadWeekState(1);
+    state.privacyChecked = true;
+    state.qa.selected[0] = true;
+    state.qa.answers[0] = weekObj.sampleVoice || "";
+    syncIntegratedDraft(true);
+    state.integratedManualOverride = false;
+    state.essayTitle = weekObj.essayTitle || "";
+    persistState();
+    if (mountedContainer) {
+      render(mountedContainer);
+      updateLivePaperBookDom();
+    }
+    window.KGAB.app.toast("🎬 강사 시연용 1주차 예시 구술을 채웠습니다 (저자명 미입력 시 내부적으로 '홍길동' 자동 대입).", "emerald");
+  }
+
   return {
     render: render,
     selectWeek: selectWeek,
@@ -4897,6 +4971,8 @@ window.KGAB.studioView = (function () {
     exportFinalManuscriptTxt: exportFinalManuscriptTxt,
     printLarge16ptSheet: printLarge16ptSheet,
     saveFamilyLetterImage: saveFamilyLetterImage,
+    shareManuscriptToKakao: shareManuscriptToKakao,
+    runInstructorDemoFill: runInstructorDemoFill,
     resetAllForNewAuthor: resetAllForNewAuthor
   };
 })();

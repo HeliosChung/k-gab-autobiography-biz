@@ -2727,7 +2727,7 @@ html.ultra-zoom .btn-redpen-run {
 .kakao-action-row {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
   flex-wrap: wrap;
 }
 
@@ -2737,7 +2737,7 @@ html.ultra-zoom .btn-redpen-run {
   border: 2px solid #D9C200;
   font-weight: 900;
   font-size: 1.08rem;
-  min-height: 58px;
+  min-height: 60px;
   padding: 14px 26px;
 }
 
@@ -3386,7 +3386,13 @@ body {
 .drawer-section {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
+}
+
+.drawer-btn-current {
+  background: #FFF7E6;
+  border: 2.5px solid var(--gold-600);
+  color: var(--navy-900);
 }
 
 .drawer-section-title {

@@ -1693,6 +1693,14 @@
       switchView('start', true);
     });
 
+    var currentFamilyLink = doc.querySelector('.drawer-link-current');
+    if (currentFamilyLink) {
+      currentFamilyLink.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        closeDrawer();
+      });
+    }
+
     /* 공용 기기 2단계 초기화 */
     $('btnOpenResetModal').addEventListener('click', openResetModal);
     $('btnCloseResetModal').addEventListener('click', function () { $('resetModal').classList.add('hidden'); });

@@ -4046,7 +4046,7 @@ html.ultra-zoom .book-map-grid {
   grid-template-columns: 1fr !important;
 }
 
-/* Mobile Bottom Gesture Bar Safe-Area Padding (360px & Ultra-Zoom) */
+/* Mobile Bottom Gesture Bar Safe-Area Padding & HCD Touch Targets (360px & Ultra-Zoom) */
 @media (max-width: 768px) {
   .studio-action-bar,
   .live-book-preview-card,
@@ -4054,9 +4054,17 @@ html.ultra-zoom .book-map-grid {
   .modal-box {
     padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
   }
+  .studio-action-bar,
+  .stt-toolbar,
+  .live-book-actions,
+  .hero-cta-dual {
+    gap: 14px !important;
+  }
   .studio-action-bar .btn,
-  .live-book-preview-card .btn {
-    min-height: 48px;
+  .live-book-preview-card .btn,
+  .stt-toolbar .mic-btn,
+  .stt-toolbar .btn {
+    min-height: 60px;
   }
 }
 
