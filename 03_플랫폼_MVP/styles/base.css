@@ -105,7 +105,7 @@ a {
   font-weight: 800;
 }
 
-/* Photo Walk Cross-App Button */
+/* Photo Walk & Family Talk Cross-App Buttons */
 .btn-photo-walk {
   background: linear-gradient(135deg, #2D6A4F, #1E6B52);
   color: #FFFFFF;
@@ -117,6 +117,175 @@ a {
   filter: brightness(1.08);
   transform: translateY(-1px);
   color: #FFFFFF;
+}
+
+.btn-family-talk {
+  background: linear-gradient(135deg, #9F580A, #B8862D);
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: var(--shadow-sm);
+}
+
+.btn-family-talk:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+  color: #FFFFFF;
+}
+
+/* Mobile Slim 56px Header Controls & Slide-Out Drawer */
+.mobile-menu-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 12px;
+  min-height: 40px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-paper-warm);
+  border: 1px solid var(--border-strong);
+  color: var(--navy-900);
+  font-weight: 800;
+  font-size: 0.86rem;
+  flex-shrink: 0;
+}
+
+.mobile-menu-btn:hover {
+  background: var(--navy-800);
+  color: #FFFFFF;
+  border-color: var(--navy-800);
+}
+
+.mobile-font-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 11px;
+  min-height: 40px;
+  border-radius: var(--radius-pill);
+  background: var(--navy-800);
+  color: #FFFFFF;
+  font-weight: 800;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(19, 32, 58, 0.56);
+  backdrop-filter: blur(3px);
+  z-index: 600;
+  display: none;
+}
+
+.drawer-backdrop.open {
+  display: block;
+}
+
+.drawer-panel {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: min(330px, 88vw);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-lg);
+  padding: 18px 18px calc(22px + env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.drawer-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.drawer-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.drawer-section-label {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--gold-700);
+  letter-spacing: 0.03em;
+}
+
+.drawer-nav-list,
+.drawer-app-links,
+.drawer-footer-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.drawer-nav-btn {
+  width: 100%;
+  text-align: left;
+  padding: 13px 14px;
+  min-height: 48px;
+  border-radius: var(--radius-md);
+  background: var(--bg-paper);
+  border: 1.5px solid var(--border-subtle);
+  color: var(--navy-900);
+  font-size: 0.98rem;
+  font-weight: 800;
+}
+
+.drawer-nav-btn.active {
+  background: var(--navy-800);
+  border-color: var(--navy-900);
+  color: #FFFFFF;
+}
+
+.drawer-app-card {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 13px 14px;
+  min-height: 54px;
+  border-radius: var(--radius-md);
+  color: #FFFFFF;
+  box-shadow: var(--shadow-sm);
+}
+
+.drawer-app-card.is-photo {
+  background: linear-gradient(135deg, #1E6B52, #2D8A6B);
+}
+
+.drawer-app-card.is-family {
+  background: linear-gradient(135deg, #8E651C, #B8862D);
+}
+
+.drawer-app-card strong {
+  font-size: 0.95rem;
+}
+
+.drawer-app-card span {
+  font-size: 0.78rem;
+  opacity: 0.9;
+}
+
+.drawer-zoom-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.drawer-zoom-btn {
+  min-height: 44px;
+  padding: 6px 4px !important;
+  font-size: 0.78rem !important;
 }
 
 /* Sticky Top Header */
@@ -724,6 +893,45 @@ html.ultra-zoom .footer-grid {
   color: rgba(255, 255, 255, 0.6);
 }
 
+@media (max-width: 1120px) {
+  .site-header {
+    min-height: 56px;
+    height: 56px;
+  }
+  .header-inner {
+    min-height: 56px;
+    height: 56px;
+    padding: 0;
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  .main-nav,
+  .desktop-only-actions,
+  .brand-mark,
+  .brand-text span {
+    display: none !important;
+  }
+  .brand-logo {
+    flex: 1;
+    justify-content: center;
+    min-width: 0;
+    gap: 0;
+  }
+  .brand-text strong {
+    font-size: 0.98rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: center;
+  }
+  .mobile-font-btn {
+    display: inline-flex;
+  }
+  .app-main {
+    padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
 @media (max-width: 960px) {
   .footer-grid {
     grid-template-columns: 1fr;
@@ -738,54 +946,44 @@ html.ultra-zoom .footer-grid {
 
 @media (max-width: 640px) {
   .container {
-    padding: 0 16px;
+    padding: 0 14px;
   }
   .section {
-    padding: 40px 0;
-  }
-  .header-inner {
-    gap: 10px;
-    padding: 8px 0;
-  }
-  .brand-text span {
-    display: none;
-  }
-  .main-nav {
-    order: 3;
-    width: 100%;
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    padding: 4px;
-    gap: 4px;
-  }
-  .nav-tab {
-    padding: 10px 6px;
-    font-size: 0.82rem;
-    text-align: center;
-    min-height: 44px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .header-actions {
-    gap: 6px;
-  }
-  .header-actions .btn-sm {
-    min-height: 38px;
-    padding: 6px 10px;
-    font-size: 0.78rem;
+    padding: 36px 0;
   }
   .site-footer {
-    padding-bottom: calc(30px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(36px + env(safe-area-inset-bottom, 0px));
   }
   .toast-container {
     left: 14px;
     right: 14px;
-    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(18px + env(safe-area-inset-bottom, 0px));
   }
   .toast {
     max-width: 100%;
   }
+}
+
+html.ultra-zoom .site-header {
+  height: auto !important;
+  min-height: 56px;
+}
+
+html.ultra-zoom .header-inner {
+  height: auto !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  padding: 6px 0 !important;
+  flex-wrap: wrap !important;
+}
+
+html.ultra-zoom .main-nav,
+html.ultra-zoom .desktop-only-actions {
+  display: none !important;
+}
+
+html.ultra-zoom .mobile-font-btn {
+  display: inline-flex !important;
 }
 
 @media print {

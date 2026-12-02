@@ -97,7 +97,7 @@ window.KGAB.landingView = (function () {
                  }).join("") +
       '        </div>' +
       '        <div class="hero-visual-footer">' +
-      '          <span>🔒 AI 학습 데이터 비학습(ZDR) 전수 점검 기본 적용</span>' +
+      '          <span>🔒 AI 학습 데이터 비학습 보호 전수 점검 기본 적용</span>' +
       '        </div>' +
       '      </aside>' +
       '    </div>' +
@@ -262,7 +262,7 @@ window.KGAB.landingView = (function () {
       '        <p style="color:rgba(255,255,255,0.86); font-size:0.93rem; margin:6px 0 0;">공공도서관·노인종합복지관·평생교육원 맞춤형 10주 프로그램과 강사 120분 표준 수업 도구를 지금 바로 직접 눌러 보며 경험하실 수 있습니다.</p>' +
       '        <div class="founder-pills">' +
       '          <span class="founder-pill">시리즈 01·02·03 완결 체계</span>' +
-      '          <span class="founder-pill">지능형 필사 비서 · AI 비학습(ZDR)</span>' +
+      '          <span class="founder-pill">지능형 필사 비서 · AI 학습 차단 보호</span>' +
       '          <span class="founder-pill">빨간 펜 3단어 수술</span>' +
       '          <span class="founder-pill">120분 표준 시간표 · 부록 E-3 수료 평가표</span>' +
       '        </div>' +

@@ -22,18 +22,53 @@ window.KGAB.app = (function () {
     var downBtn = document.getElementById("font-zoom-down");
     var upBtn = document.getElementById("font-zoom-up");
     var resetBtn = document.getElementById("font-zoom-reset");
+    var mobileFontLabel = document.getElementById("mobile-font-label");
     if (levelEl) levelEl.textContent = pct + "%";
     if (downBtn) downBtn.disabled = clamped <= 0;
     if (upBtn) upBtn.disabled = clamped >= FONT_ZOOM_STEPS.length - 1;
     if (resetBtn) resetBtn.disabled = clamped === 0;
+    if (mobileFontLabel) {
+      mobileFontLabel.textContent = clamped === 0 ? "보통" : (clamped <= 2 ? "크게" : "아주 크게");
+    }
+    document.querySelectorAll(".drawer-zoom-btn").forEach(function (b) {
+      var preset = parseInt(b.getAttribute("data-zoom-preset"), 10);
+      var isMatch = (preset === 0 && clamped === 0) || (preset === 2 && (clamped === 1 || clamped === 2)) || (preset === 4 && clamped >= 3);
+      b.classList.toggle("btn-primary", isMatch);
+      b.classList.toggle("btn-outline", !isMatch);
+    });
 
     try {
       window.localStorage.setItem(FONT_ZOOM_STORAGE_KEY, String(clamped));
     } catch (e) {}
 
     if (announce) {
-      toast("🔎 글씨 크기 " + pct + "% (" + (clamped + 1) + "/" + FONT_ZOOM_STEPS.length + "단계)로 조절되었습니다.", "emerald");
+      var stageName = clamped === 0 ? "보통" : (clamped <= 2 ? "크게" : "아주 크게");
+      toast("🔎 글씨 크기 " + stageName + " (" + pct + "%)로 조절되었습니다.", "emerald");
     }
+  }
+
+  function cycleMobileFontZoom() {
+    /* Cycles cleanly: 보통(0: 100%) -> 크게(2: 165%) -> 아주 크게(4: 230%) -> 보통(0) */
+    var nextIdx = fontZoomIdx === 0 ? 2 : (fontZoomIdx <= 2 ? 4 : 0);
+    applyFontZoom(nextIdx, true);
+  }
+
+  function openDrawer() {
+    var drawer = document.getElementById("kgab-nav-drawer");
+    var openBtn = document.getElementById("mobile-drawer-open-btn");
+    if (!drawer) return;
+    drawer.classList.add("open");
+    drawer.setAttribute("aria-hidden", "false");
+    if (openBtn) openBtn.setAttribute("aria-expanded", "true");
+  }
+
+  function closeDrawer() {
+    var drawer = document.getElementById("kgab-nav-drawer");
+    var openBtn = document.getElementById("mobile-drawer-open-btn");
+    if (!drawer) return;
+    drawer.classList.remove("open");
+    drawer.setAttribute("aria-hidden", "true");
+    if (openBtn) openBtn.setAttribute("aria-expanded", "false");
   }
 
   function detectKakaoInApp() {
@@ -165,8 +200,9 @@ window.KGAB.app = (function () {
       }
     }
 
-    document.querySelectorAll(".nav-tab").forEach(function (tab) {
-      var isMatch = tab.getAttribute("data-route") === targetView;
+    document.querySelectorAll(".nav-tab, .drawer-nav-btn").forEach(function (tab) {
+      var routeAttr = tab.getAttribute("data-route") || tab.getAttribute("data-drawer-route");
+      var isMatch = routeAttr === targetView;
       tab.classList.toggle("active", isMatch);
       tab.setAttribute("aria-current", isMatch ? "page" : "false");
     });
@@ -262,6 +298,56 @@ window.KGAB.app = (function () {
       newAuthorBtn.addEventListener("click", openNewAuthorTwoStepResetModal);
     }
 
+    /* Mobile Drawer Open / Close & Drawer Controls */
+    var drawerOpenBtn = document.getElementById("mobile-drawer-open-btn");
+    var drawerCloseBtn = document.getElementById("mobile-drawer-close-btn");
+    var drawerBackdrop = document.getElementById("kgab-nav-drawer");
+    if (drawerOpenBtn) drawerOpenBtn.addEventListener("click", openDrawer);
+    if (drawerCloseBtn) drawerCloseBtn.addEventListener("click", closeDrawer);
+    if (drawerBackdrop) {
+      drawerBackdrop.addEventListener("click", function (e) {
+        if (e.target === drawerBackdrop) closeDrawer();
+      });
+    }
+
+    document.querySelectorAll("[data-drawer-route]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var r = btn.getAttribute("data-drawer-route");
+        closeDrawer();
+        navigate(r);
+      });
+    });
+
+    document.querySelectorAll("[data-zoom-preset]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var idx = parseInt(btn.getAttribute("data-zoom-preset"), 10);
+        applyFontZoom(idx, true);
+      });
+    });
+
+    var mobileFontBtn = document.getElementById("mobile-font-cycle-btn");
+    if (mobileFontBtn) {
+      mobileFontBtn.addEventListener("click", cycleMobileFontZoom);
+    }
+
+    var drawerNewAuthor = document.getElementById("drawer-new-author-btn");
+    if (drawerNewAuthor) {
+      drawerNewAuthor.addEventListener("click", function () {
+        closeDrawer();
+        openNewAuthorTwoStepResetModal();
+      });
+    }
+
+    var drawerApply = document.getElementById("drawer-apply-btn");
+    if (drawerApply) {
+      drawerApply.addEventListener("click", function () {
+        closeDrawer();
+        if (window.KGAB.landingView && window.KGAB.landingView.openApplyModal) {
+          window.KGAB.landingView.openApplyModal();
+        }
+      });
+    }
+
     /* KakaoTalk In-App Browser Auto Detection */
     detectKakaoInApp();
 
@@ -308,7 +394,10 @@ window.KGAB.app = (function () {
     }
 
     document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape") closeModal();
+      if (e.key === "Escape") {
+        closeModal();
+        closeDrawer();
+      }
     });
 
     /* Hash Change Support (supports #studio and #studio?week=N) */
@@ -329,6 +418,9 @@ window.KGAB.app = (function () {
     navigate: navigate,
     openModal: openModal,
     closeModal: closeModal,
+    openDrawer: openDrawer,
+    closeDrawer: closeDrawer,
+    cycleMobileFontZoom: cycleMobileFontZoom,
     toast: toast,
     applyFontZoom: applyFontZoom,
     detectKakaoInApp: detectKakaoInApp,

@@ -16,6 +16,8 @@ window.KGAB.studioView = (function () {
   var mountedContainer = null;
   var autoSaveTimer = null;
   var unloadHooksBound = false;
+  var wakeLockSentinel = null;
+  var voiceSession = null; // { target, container, committedText, interimText, paraPrefix, paraSuffix, userStopped, restartTimer }
 
   function getWeekObjByNum(weekNum) {
     var list = window.KGAB.curriculumData || [];
@@ -402,11 +404,37 @@ window.KGAB.studioView = (function () {
     }
   }
 
+  function acquireWakeLock() {
+    try {
+      if (typeof navigator !== "undefined" && navigator.wakeLock && typeof navigator.wakeLock.request === "function") {
+        navigator.wakeLock.request("screen").then(function (sentinel) {
+          wakeLockSentinel = sentinel;
+          if (sentinel && sentinel.addEventListener) {
+            sentinel.addEventListener("release", function () {
+              wakeLockSentinel = null;
+            });
+          }
+        }).catch(function () {});
+      }
+    } catch (e) {}
+  }
+
+  function releaseWakeLock() {
+    if (wakeLockSentinel) {
+      try { wakeLockSentinel.release(); } catch (e) {}
+      wakeLockSentinel = null;
+    }
+  }
+
   function bindUnloadSafetyHooksOnce() {
     if (unloadHooksBound || typeof document === "undefined" || typeof window === "undefined") return;
     unloadHooksBound = true;
     document.addEventListener("visibilitychange", function () {
-      if (document.visibilityState === "hidden") flushAutoSaveNow();
+      if (document.visibilityState === "hidden") {
+        flushAutoSaveNow();
+      } else if (document.visibilityState === "visible" && state.isRecording) {
+        acquireWakeLock();
+      }
     });
     window.addEventListener("pagehide", flushAutoSaveNow);
   }
@@ -1076,7 +1104,8 @@ window.KGAB.studioView = (function () {
       '    <div class="paper-book-folio">— ' + (info.week * 12) + ' —</div>' +
       '  </div>' +
       '  <div style="display:flex; flex-direction:column; gap:8px; margin-top:12px;">' +
-      '    <button type="button" class="btn btn-primary btn-sm" id="print-large-16pt-btn" style="width:100%;">🖨️ 수업 지참용 큰 글씨(16pt) 인쇄하기</button>' +
+      '    <button type="button" class="btn btn-gold btn-sm" id="save-family-letter-btn" style="width:100%;">🖼️ 가족에게 보낼 예쁜 편지 그림 저장</button>' +
+      '    <button type="button" class="btn btn-primary btn-sm" id="print-large-16pt-btn" style="width:100%;">🖨️ 큰 글씨 인쇄 (수업 지참용 16pt)</button>' +
       '    <button type="button" class="btn btn-outline btn-sm" id="sidebar-pod-preview-btn" style="width:100%;">📖 책 표지·펼침면 전체 미리보기</button>' +
       '  </div>' +
       '</div>'
@@ -1097,6 +1126,146 @@ window.KGAB.studioView = (function () {
       ? previewParas.map(function (p) { return "<p>" + escapeHtml(p) + "</p>"; }).join("") +
         (info.paragraphs.length > 3 ? '<div class="paper-book-more">… 외 ' + (info.paragraphs.length - 3) + '문단 이어짐 (총 ' + info.totalChars.toLocaleString() + '자)</div>' : "")
       : '<p class="paper-book-empty">왼쪽에서 질문에 답하시거나 마이크로 한 문장만 말씀해 보시면, 이곳 종이책 페이지에 저자님의 이야기가 인쇄되듯 바로 나타납니다.</p>';
+  }
+
+  function saveFamilyLetterImage() {
+    var info = buildPaperBookPreviewData(getWeekObj());
+    if (info.paragraphs.length === 0) {
+      window.KGAB.app.toast("편지 그림으로 만들 원고가 아직 없습니다. 먼저 이야기를 적어 주세요.", "red");
+      return;
+    }
+
+    var dataUrl = "";
+    try {
+      if (typeof document !== "undefined") {
+        var canvas = document.createElement("canvas");
+        canvas.width = 1080;
+        canvas.height = 1440;
+        var ctx = canvas.getContext ? canvas.getContext("2d") : null;
+        if (ctx) {
+          /* Warm Hanji Paper Background */
+          ctx.fillStyle = "#FAF5EB";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+          /* Outer & Inner Gold Editorial Frames */
+          ctx.strokeStyle = "#B8862D";
+          ctx.lineWidth = 10;
+          ctx.strokeRect(42, 42, canvas.width - 84, canvas.height - 84);
+          ctx.strokeStyle = "#DFC48C";
+          ctx.lineWidth = 3;
+          ctx.strokeRect(64, 64, canvas.width - 128, canvas.height - 128);
+
+          /* Top Header */
+          ctx.fillStyle = "#8E651C";
+          ctx.font = "700 28px 'Noto Sans KR', sans-serif";
+          ctx.fillText("💌 사랑하는 가족에게 보내는 나의 한 페이지 · K-GAB", 104, 138);
+
+          ctx.fillStyle = "#1B2A4A";
+          ctx.font = "700 46px 'Noto Serif KR', serif";
+          var titleLines = [];
+          var tChars = info.title.split("");
+          var tBuf = "";
+          tChars.forEach(function (ch) {
+            if (ctx.measureText(tBuf + ch).width > 860) {
+              titleLines.push(tBuf);
+              tBuf = ch;
+            } else {
+              tBuf += ch;
+            }
+          });
+          if (tBuf) titleLines.push(tBuf);
+          var y = 212;
+          titleLines.slice(0, 2).forEach(function (line) {
+            ctx.fillText(line, 104, y);
+            y += 62;
+          });
+
+          ctx.strokeStyle = "#C0392B";
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(104, y + 6);
+          ctx.lineTo(220, y + 6);
+          ctx.stroke();
+
+          /* Body Paragraphs (wrapped nicely for senior readability) */
+          y += 64;
+          ctx.fillStyle = "#2A2724";
+          ctx.font = "500 32px 'Noto Serif KR', serif";
+          var maxY = 1230;
+          var fullBody = info.paragraphs.join("\n\n");
+          var bodyParas = fullBody.split("\n");
+          for (var pi = 0; pi < bodyParas.length; pi++) {
+            var para = bodyParas[pi].trim();
+            if (!para) {
+              y += 26;
+              continue;
+            }
+            var buf = "";
+            for (var ci = 0; ci < para.length; ci++) {
+              var c = para[ci];
+              if (ctx.measureText(buf + c).width > 868) {
+                if (y <= maxY) ctx.fillText(buf, 104, y);
+                y += 52;
+                buf = c;
+                if (y > maxY) break;
+              } else {
+                buf += c;
+              }
+            }
+            if (buf && y <= maxY) {
+              ctx.fillText(buf, 104, y);
+              y += 52;
+            }
+            if (y > maxY) break;
+          }
+
+          /* Signature Footer */
+          ctx.strokeStyle = "#DFC48C";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(104, 1278);
+          ctx.lineTo(976, 1278);
+          ctx.stroke();
+
+          var todayStr = new Date().toLocaleDateString("ko-KR");
+          ctx.fillStyle = "#1B2A4A";
+          ctx.font = "700 34px 'Noto Serif KR', serif";
+          ctx.fillText(info.author + " 드림", 104, 1338);
+          ctx.fillStyle = "#69625A";
+          ctx.font = "500 24px 'Noto Sans KR', sans-serif";
+          ctx.fillText(todayStr + " · 제" + info.week + "장 " + info.weekTitle.split(":")[0].trim(), 560, 1338);
+
+          dataUrl = canvas.toDataURL("image/png");
+        }
+      }
+    } catch (e) {}
+
+    var fileName = "KGAB_가족편지_" + info.week + "주차_" + info.author + ".png";
+    if (dataUrl) {
+      try {
+        var dl = document.createElement("a");
+        dl.href = dataUrl;
+        dl.download = fileName;
+        if (document.body) {
+          document.body.appendChild(dl);
+          dl.click();
+          document.body.removeChild(dl);
+        }
+      } catch (err) {}
+    }
+
+    var previewHtml =
+      '<p style="font-size:0.9rem; color:var(--ink-700); margin-bottom:12px;">가족에게 카카오톡이나 문자로 바로 보내실 수 있는 <strong>예쁜 한지 편지 그림(PNG)</strong>을 만들었습니다. 스마트폰에서는 아래 그림을 <strong>길게 눌러 [이미지 저장]</strong>하셔도 됩니다.</p>' +
+      (dataUrl
+        ? '<div style="text-align:center; background:var(--bg-paper); padding:12px; border-radius:12px; border:1px solid var(--border-subtle);"><img src="' + dataUrl + '" alt="가족에게 보낼 예쁜 편지 그림" style="max-width:100%; max-height:420px; border-radius:8px; box-shadow:var(--shadow-md);"></div>'
+        : '<div class="paper-book-sheet"><h4 class="paper-book-chapter-title">' + escapeHtml(info.title) + '</h4><div class="paper-book-body">' + info.paragraphs.slice(0, 3).map(function (p) { return "<p>" + escapeHtml(p) + "</p>"; }).join("") + '</div><div class="paper-book-folio">' + escapeHtml(info.author) + ' 드림</div></div>') +
+      '<div style="display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap; margin-top:14px;">' +
+      (dataUrl ? '<a href="' + dataUrl + '" download="' + escapeHtml(fileName) + '" class="btn btn-gold">💾 편지 그림 다시 저장 (.png)</a>' : '') +
+      '  <button type="button" class="btn btn-primary" onclick="window.KGAB.app.closeModal()">확인</button>' +
+      '</div>';
+
+    window.KGAB.app.openModal("🖼️ 가족에게 보낼 예쁜 편지 그림", previewHtml, false);
+    window.KGAB.app.toast("🖼️ 가족에게 보낼 예쁜 편지 그림을 준비했습니다!", "emerald");
   }
 
   function printLarge16ptSheet() {
@@ -1900,8 +2069,8 @@ window.KGAB.studioView = (function () {
       renderCoEvolutionBannerHtml(weekObj) +
       renderEnergyDiagnosisCardHtml() +
       '  <div class="wizard-steps">' +
-      '    <div class="wizard-step ' + (step > 1 ? "done" : "active") + '"><div class="wizard-step-num">' + (step > 1 ? "✓" : "1") + '</div><div><strong style="font-size:0.88rem; display:block;">에너지 진단 & 10주 테마</strong><span style="font-size:0.75rem; color:var(--ink-500);">5×5 좌표 · ZDR 비학습</span></div></div>' +
-      '    <div class="wizard-step ' + (step > 2 ? "done" : (step === 2 ? "active" : "")) + '"><div class="wizard-step-num">' + (step > 2 ? "✓" : "2") + '</div><div><strong style="font-size:0.88rem; display:block;">엄선 10문항 & STT 구술</strong><span style="font-size:0.75rem; color:var(--ink-500);">예시 분리 · 새 질문·단상 분류</span></div></div>' +
+      '    <div class="wizard-step ' + (step > 1 ? "done" : "active") + '"><div class="wizard-step-num">' + (step > 1 ? "✓" : "1") + '</div><div><strong style="font-size:0.88rem; display:block;">에너지 진단 & 10주 테마</strong><span style="font-size:0.75rem; color:var(--ink-500);">5×5 좌표 · 비학습 보호</span></div></div>' +
+      '    <div class="wizard-step ' + (step > 2 ? "done" : (step === 2 ? "active" : "")) + '"><div class="wizard-step-num">' + (step > 2 ? "✓" : "2") + '</div><div><strong style="font-size:0.88rem; display:block;">엄선 10문항 & 음성 말하기</strong><span style="font-size:0.75rem; color:var(--ink-500);">예시 분리 · 새 질문·단상 분류</span></div></div>' +
       '    <div class="wizard-step ' + (step > 3 ? "done" : (step === 3 ? "active" : "")) + '"><div class="wizard-step-num">' + (step > 3 ? "✓" : "3") + '</div><div><strong style="font-size:0.88rem; display:block;">지능형 필사 비서 확장</strong><span style="font-size:0.75rem; color:var(--ink-500);">1,200~1,500자 · 소제목 3종</span></div></div>' +
       '    <div class="wizard-step ' + (masteryComplete ? "done" : (step === 4 ? "active" : "")) + '"><div class="wizard-step-num">' + (masteryComplete ? "✓" : "4") + '</div><div><strong style="font-size:0.88rem; display:block;">빨간 펜 3단어 수술 & 저장</strong><span style="font-size:0.75rem; color:var(--ink-500);">' + resolvedParas + '/' + totalParas + ' 문단 확정</span></div></div>' +
       '  </div>' +
@@ -1936,7 +2105,7 @@ window.KGAB.studioView = (function () {
           '            <span>[필수] AI 학습 데이터 비학습 설정 전수 점검 완료 — 입력된 음성·구술 원고는 외부 상용 AI 모델 학습에 일절 사용되지 않으며, 미동의 원천 자료는 부록 B-2 규정에 따라 6개월 내 파기됩니다.</span>' +
           '          </label>' +
           '        </div>'
-        : '<div style="margin-top:8px; font-size:0.84rem; color:var(--ink-600);">현재 선택: <strong>' + weekObj.week + '주차 「' + escapeHtml(weekObj.title) + '」</strong> · AI 비학습(ZDR) ' + (state.privacyChecked ? "점검 완료" : "미확인") + '</div>') +
+        : '<div style="margin-top:8px; font-size:0.84rem; color:var(--ink-600);">현재 선택: <strong>' + weekObj.week + '주차 「' + escapeHtml(weekObj.title) + '」</strong> · AI 학습 차단 보호 ' + (state.privacyChecked ? "점검 완료" : "미확인") + '</div>') +
       '      </section>' +
 
       /* Card 2: Read-Only Reference Box + Question Checklist + Integrated User Draft */
@@ -1966,9 +2135,9 @@ window.KGAB.studioView = (function () {
       '            </div>' +
       '          </div>' +
 
-      '          <div class="stt-guide-box" role="note" aria-label="스마트폰 STT 음성 입력 안내 (초고 본문과 완전 격리)">' +
-      '            <strong>🎙️ 스마트폰 음성 구술(STT) 안내 — 실제 초고 영역과 완전 격리됨</strong>' +
-      '            <span>마이크 버튼을 누르고 <strong>“언제 · 어디서 · 누구와 · 어떤 냄새/소리였는지”</strong>를 대화하듯 편하게 말씀해 주세요. 위 참고 예시문이나 안내 문구는 아래 나의 초고 입력창에 절대 섞이지 않습니다.</span>' +
+      '          <div class="stt-guide-box" role="note" aria-label="스마트폰 음성 말하기 안내 (초고 본문과 완전 격리)">' +
+      '            <strong>🎙️ 스마트폰 음성 말하기 안내 — 실제 초고 영역과 완전 격리됨</strong>' +
+      '            <span>마이크 버튼을 한 번만 누르고 손을 뗀 채 <strong>“언제 · 어디서 · 누구와 · 어떤 냄새/소리였는지”</strong>를 편하게 말씀해 주세요. 잠시 숨을 고르셔도 글이 지워지지 않고 이어집니다.</span>' +
       '          </div>' +
 
       '          <div class="stt-toolbar" style="margin-top:10px;">' +
@@ -2011,7 +2180,7 @@ window.KGAB.studioView = (function () {
           '  <strong style="color:#F7E4BA; font-size:1.05rem; display:block; margin-bottom:10px;">⚙️ ' +
           (state.processingMode === "polish" ? "말투 살려 다듬기(1차 정제 · 문단 Red Pen) & 맞춤 제목 3종 생성 중..." : "기승전결 1,200~1,500자 자서전 심화 확장 & 맞춤 제목 3종 생성 중...") +
           '</strong>' +
-          '  <div class="norm-step-row active" id="ns-1">① 간투사 제거, 반복어 통합, STT 오탈자·띄어쓰기 1차 자동 정제 중...</div>' +
+          '  <div class="norm-step-row active" id="ns-1">① 간투사 제거, 반복어 통합, 음성 받아쓰기 오탈자·띄어쓰기 1차 자동 정제 중...</div>' +
           '  <div class="norm-step-row" id="ns-2">② 사실 왜곡 금지 검증 및 기승전결 4~5문단 심화 확장(Gemini API / 로컬 엔진) 중...</div>' +
           '  <div class="norm-step-row" id="ns-3">③ 본문 맞춤 제목 3종 생성 및 문단 Red Pen·인라인 편집기 준비 중...</div>' +
           '</div>'
@@ -2032,7 +2201,8 @@ window.KGAB.studioView = (function () {
             ? '<button type="button" class="btn btn-outline btn-sm" id="undo-para-btn">↩ 실행 취소 (' + state.undoStack.length + ')</button>'
             : "") +
           '        <button type="button" class="btn btn-emerald" id="final-save-all-btn">💾 최종 저장</button>' +
-          '        <button type="button" class="btn btn-outline btn-sm" id="step4-print-16pt-btn">🖨️ 수업 지참용 큰 글씨(16pt) 인쇄하기</button>' +
+          '        <button type="button" class="btn btn-gold btn-sm" id="step4-letter-img-btn">🖼️ 가족 편지 그림 저장</button>' +
+          '        <button type="button" class="btn btn-outline btn-sm" id="step4-print-16pt-btn">🖨️ 큰 글씨 인쇄 (16pt)</button>' +
           '        <button type="button" class="btn btn-outline btn-sm" id="export-txt-btn">📥 내보내기 (.txt)</button>' +
           '        <button type="button" class="btn ' + (masteryComplete ? "btn-primary" : "btn-outline") + ' btn-sm" id="open-pod-preview-btn">📖 책 펼침면 미리보기</button>' +
           '        <button type="button" class="btn btn-ghost btn-sm section-fold-btn" data-studio-fold="redPenStudio">' + (state.collapsedSections.redPenStudio ? "▼ 수술·교정 창 펼치기" : "▲ 접어 두기") + '</button>' +
@@ -2719,6 +2889,12 @@ window.KGAB.studioView = (function () {
     var step4Print16Btn = document.getElementById("step4-print-16pt-btn");
     [print16Btn, step4Print16Btn].forEach(function (b) {
       if (b) b.addEventListener("click", printLarge16ptSheet);
+    });
+
+    var letterImgBtn = document.getElementById("save-family-letter-btn");
+    var step4LetterImgBtn = document.getElementById("step4-letter-img-btn");
+    [letterImgBtn, step4LetterImgBtn].forEach(function (b) {
+      if (b) b.addEventListener("click", saveFamilyLetterImage);
     });
 
     var sidebarPodBtn = document.getElementById("sidebar-pod-preview-btn");
@@ -4356,139 +4532,251 @@ window.KGAB.studioView = (function () {
     document.body.removeChild(ta);
   }
 
-  function startRecording(container, target) {
-    var SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognition) {
-      window.KGAB.app.toast("현재 브라우저(또는 로컬 파일 환경)에서 마이크 음성 인식이 제한됩니다. localhost/HTTPS Chrome에서 사용하시거나 키보드로 직접 입력해 주세요.", "red");
-      return;
-    }
-    try {
-      var rec = new SpeechRecognition();
-      rec.lang = "ko-KR";
-      rec.continuous = true;
-      rec.interimResults = true;
+  /* Bulletproof Append-Only SpeechRecognition (committedText + interimText + Silent Auto-Restart + Screen Wake Lock) */
+  function joinVoiceSpace(base, addition) {
+    var a = String(base || "").trim();
+    var b = String(addition || "").trim();
+    if (!a) return b;
+    if (!b) return a;
+    return a + " " + b;
+  }
 
-      var baseText = "";
-      var paraPrefix = "";
-      var paraSuffix = "";
+  function applyVoiceBufferToTarget(sess, committed, interim) {
+    if (!sess || !sess.target) return;
+    var target = sess.target;
+    var container = sess.container || mountedContainer;
+    var displayText = joinVoiceSpace(committed, interim);
 
-      if (target.type === "question") {
-        baseText = (state.qa.answers[target.index] || "").trim();
-      } else if (target.type === "integrated") {
-        baseText = getActiveUserDraftText().trim();
-      } else if (target.type === "supplement") {
-        baseText = (state.supplementAnswer || "").trim();
-      } else if (target.type === "spark") {
-        baseText = (state.sparkStoryDraft || "").trim();
-      } else if (target.type === "para-insert") {
-        var blk = findParaById(target.paraId);
-        if (!blk) return;
-        pushUndoSnapshot("커서 위치 음성 삽입");
-        var pos = Math.max(0, Math.min(target.offset, blk.currentText.length));
-        paraPrefix = blk.currentText.slice(0, pos);
-        paraSuffix = blk.currentText.slice(pos);
+    if (target.type === "question") {
+      state.qa.answers[target.index] = displayText;
+      syncIntegratedDraft(false);
+      scheduleAutoSave();
+      var qTa = container ? container.querySelector('[data-q-input="' + target.index + '"]') : null;
+      if (qTa) qTa.value = displayText;
+      var mainTa = document.getElementById("voice-input-area");
+      if (mainTa && !state.integratedManualOverride) mainTa.value = state.integratedDraftText;
+      var det = document.getElementById("studio-element-detector");
+      if (det) det.innerHTML = renderElementDetectorHtml(getActiveUserDraftText());
+      if (container) updateLiveMetricsDom(container);
+      updateLivePaperBookDom();
+    } else if (target.type === "integrated") {
+      state.integratedDraftText = displayText;
+      state.integratedManualOverride = true;
+      scheduleAutoSave();
+      var area = document.getElementById("voice-input-area");
+      if (area) area.value = displayText;
+      var det2 = document.getElementById("studio-element-detector");
+      if (det2) det2.innerHTML = renderElementDetectorHtml(displayText);
+      if (container) updateLiveMetricsDom(container);
+      updateLivePaperBookDom();
+    } else if (target.type === "supplement") {
+      state.supplementAnswer = displayText;
+      var sTa = document.getElementById("supplement-answer-input");
+      if (sTa) sTa.value = displayText;
+    } else if (target.type === "spark") {
+      state.sparkStoryDraft = displayText;
+      var spTa = document.getElementById("spark-story-input");
+      if (spTa) spTa.value = displayText;
+    } else if (target.type === "para-insert") {
+      var targetBlk = findParaById(target.paraId);
+      if (!targetBlk) return;
+      var jL = sess.paraPrefix && !/\s$/.test(sess.paraPrefix) ? " " : "";
+      var jR = sess.paraSuffix && !/^\s/.test(sess.paraSuffix) ? " " : "";
+      targetBlk.currentText = (sess.paraPrefix + jL + displayText + jR + sess.paraSuffix).replace(/\s{2,}/g, " ").trim();
+      targetBlk.userEdited = true;
+      targetBlk.status = "edited";
+      targetBlk.needsProofread = true;
+      scheduleAutoSave();
+      var ed = container ? container.querySelector('[data-inline-editor="' + target.paraId + '"]') : null;
+      if (ed) ed.textContent = targetBlk.currentText;
+      if (container) {
+        updateLiveMetricsDom(container);
+        updateParagraphLiveBadgesDom(container, targetBlk);
       }
-
-      rec.onresult = function (event) {
-        var transcript = "";
-        for (var i = 0; i < event.results.length; i++) {
-          transcript += event.results[i][0].transcript;
-        }
-        transcript = transcript.trim();
-        if (!transcript) return;
-
-        if (target.type === "question") {
-          state.qa.answers[target.index] = (baseText ? baseText + " " : "") + transcript;
-          syncIntegratedDraft(false);
-          persistState();
-          var qTa = container.querySelector('[data-q-input="' + target.index + '"]');
-          if (qTa) qTa.value = state.qa.answers[target.index];
-          var mainTa = document.getElementById("voice-input-area");
-          if (mainTa && !state.integratedManualOverride) mainTa.value = state.integratedDraftText;
-          var det = document.getElementById("studio-element-detector");
-          if (det) det.innerHTML = renderElementDetectorHtml(getActiveUserDraftText());
-          updateLiveMetricsDom(container);
-        } else if (target.type === "integrated") {
-          state.integratedDraftText = (baseText ? baseText + " " : "") + transcript;
-          state.integratedManualOverride = true;
-          persistState();
-          var area = document.getElementById("voice-input-area");
-          if (area) area.value = state.integratedDraftText;
-          var det2 = document.getElementById("studio-element-detector");
-          if (det2) det2.innerHTML = renderElementDetectorHtml(state.integratedDraftText);
-          updateLiveMetricsDom(container);
-        } else if (target.type === "supplement") {
-          state.supplementAnswer = (baseText ? baseText + " " : "") + transcript;
-          var sTa = document.getElementById("supplement-answer-input");
-          if (sTa) sTa.value = state.supplementAnswer;
-        } else if (target.type === "spark") {
-          state.sparkStoryDraft = (baseText ? baseText + " " : "") + transcript;
-          var spTa = document.getElementById("spark-story-input");
-          if (spTa) spTa.value = state.sparkStoryDraft;
-        } else if (target.type === "para-insert") {
-          var targetBlk = findParaById(target.paraId);
-          if (!targetBlk) return;
-          var jL = paraPrefix && !/\s$/.test(paraPrefix) ? " " : "";
-          var jR = paraSuffix && !/^\s/.test(paraSuffix) ? " " : "";
-          targetBlk.currentText = (paraPrefix + jL + transcript + jR + paraSuffix).replace(/\s{2,}/g, " ").trim();
-          targetBlk.userEdited = true;
-          targetBlk.status = "edited";
-          targetBlk.needsProofread = true;
-          targetBlk.savedAt = persistState();
-          var ed = container.querySelector('[data-inline-editor="' + target.paraId + '"]');
-          if (ed) ed.textContent = targetBlk.currentText;
-          updateLiveMetricsDom(container);
-          updateParagraphLiveBadgesDom(container, targetBlk);
-        }
-      };
-
-      rec.onerror = function (ev) {
-        state.isRecording = false;
-        state.recordingTarget = null;
-        render(container);
-        window.KGAB.app.toast("음성 인식 권한 또는 마이크 확인이 필요합니다 (" + ev.error + "). 키보드 직접 입력도 언제든 가능합니다.", "red");
-      };
-
-      rec.onend = function () {
-        var wasParaInsert = state.recordingTarget && state.recordingTarget.type === "para-insert";
-        state.isRecording = false;
-        state.recordingTarget = null;
-        if (wasParaInsert) {
-          addEditLog("voice-insert", "커서 위치 음성 이어 말하기 삽입 및 자동 저장");
-          persistState();
-        }
-        render(container);
-      };
-
-      state.recognition = rec;
-      state.isRecording = true;
-      state.recordingTarget = target;
-      rec.start();
-      render(container);
-
-      var msg =
-        target.type === "question"
-          ? "🎙️ 질문 " + (target.index + 1) + " 음성 답변을 시작했습니다. 편하게 말씀해 주세요!"
-          : target.type === "supplement"
-            ? "🎙️ 보충 질문 음성 답변을 시작했습니다!"
-            : target.type === "spark"
-              ? "🎙️ 떠오른 다른 이야기 음성 기록을 시작했습니다! 편하게 말씀해 주세요!"
-              : target.type === "para-insert"
-                ? "🎙️ 선택한 문단의 커서 위치에 음성 이어 말하기를 시작했습니다!"
-                : "🎙️ 통합 본문 음성 구술을 시작했습니다. 참고 예시를 보며 편하게 말씀해 주세요!";
-      window.KGAB.app.toast(msg, "emerald");
-    } catch (err) {
-      state.isRecording = false;
-      state.recordingTarget = null;
-      window.KGAB.app.toast("마이크를 시작할 수 없습니다. 키보드로 직접 입력해 주세요.", "red");
+      updateLivePaperBookDom();
     }
   }
 
+  function commitInterimBuffer(sess) {
+    if (!sess) return;
+    if (String(sess.interimText || "").trim()) {
+      sess.committedText = joinVoiceSpace(sess.committedText, sess.interimText);
+      sess.interimText = "";
+      applyVoiceBufferToTarget(sess, sess.committedText, "");
+      flushAutoSaveNow();
+    }
+  }
+
+  function startRecording(container, target) {
+    var SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      window.KGAB.app.toast("현재 브라우저에서 마이크 음성 인식이 제한됩니다. 크롬·사파리 브라우저에서 여시거나 키보드로 직접 입력해 주세요.", "red");
+      return;
+    }
+
+    stopRecording();
+
+    var initialCommitted = "";
+    var paraPrefix = "";
+    var paraSuffix = "";
+
+    if (target.type === "question") {
+      initialCommitted = (state.qa.answers[target.index] || "").trim();
+    } else if (target.type === "integrated") {
+      initialCommitted = getActiveUserDraftText().trim();
+    } else if (target.type === "supplement") {
+      initialCommitted = (state.supplementAnswer || "").trim();
+    } else if (target.type === "spark") {
+      initialCommitted = (state.sparkStoryDraft || "").trim();
+    } else if (target.type === "para-insert") {
+      var blk = findParaById(target.paraId);
+      if (!blk) return;
+      pushUndoSnapshot("커서 위치 음성 삽입");
+      var pos = Math.max(0, Math.min(target.offset, blk.currentText.length));
+      paraPrefix = blk.currentText.slice(0, pos);
+      paraSuffix = blk.currentText.slice(pos);
+      initialCommitted = "";
+    }
+
+    var sess = {
+      target: target,
+      container: container,
+      committedText: initialCommitted,
+      interimText: "",
+      paraPrefix: paraPrefix,
+      paraSuffix: paraSuffix,
+      userStopped: false,
+      restartTimer: null
+    };
+    voiceSession = sess;
+
+    function launchRecognitionInstance() {
+      if (!voiceSession || voiceSession !== sess || sess.userStopped) return;
+      try {
+        var rec = new SpeechRecognition();
+        rec.lang = "ko-KR";
+        rec.continuous = true;
+        rec.interimResults = true;
+
+        rec.onresult = function (event) {
+          if (!voiceSession || voiceSession !== sess) return;
+          var newFinalChunk = "";
+          var liveInterimChunk = "";
+          var startIdx = typeof event.resultIndex === "number" ? event.resultIndex : 0;
+          for (var i = startIdx; i < event.results.length; i++) {
+            var res = event.results[i];
+            var textPart = res && res[0] && res[0].transcript ? String(res[0].transcript).trim() : "";
+            if (!textPart) continue;
+            if (res.isFinal) {
+              newFinalChunk = joinVoiceSpace(newFinalChunk, textPart);
+            } else {
+              liveInterimChunk = joinVoiceSpace(liveInterimChunk, textPart);
+            }
+          }
+
+          if (newFinalChunk) {
+            sess.committedText = joinVoiceSpace(sess.committedText, newFinalChunk);
+          }
+          sess.interimText = liveInterimChunk;
+          applyVoiceBufferToTarget(sess, sess.committedText, sess.interimText);
+        };
+
+        rec.onerror = function (ev) {
+          var errCode = ev && ev.error ? ev.error : "";
+          /* Silence or transient mobile interruption: preserve text & let onend silently restart */
+          if (errCode === "no-speech" || errCode === "aborted") {
+            commitInterimBuffer(sess);
+            return;
+          }
+          sess.userStopped = true;
+          commitInterimBuffer(sess);
+          state.isRecording = false;
+          state.recordingTarget = null;
+          state.recognition = null;
+          voiceSession = null;
+          releaseWakeLock();
+          render(container);
+          window.KGAB.app.toast("마이크 권한 확인이 필요합니다 (" + errCode + "). 지금까지 말씀하신 내용은 안전하게 보존되었습니다.", "red");
+        };
+
+        rec.onend = function () {
+          /* Always rescue any unfinalized interimText into committedText before restart or finish */
+          commitInterimBuffer(sess);
+
+          /* If user did NOT tap stop, silently restart mic WITHOUT resetting UI or clearing text */
+          if (voiceSession === sess && !sess.userStopped && state.isRecording) {
+            if (sess.restartTimer) clearTimeout(sess.restartTimer);
+            sess.restartTimer = setTimeout(function () {
+              sess.restartTimer = null;
+              if (voiceSession === sess && !sess.userStopped && state.isRecording) {
+                launchRecognitionInstance();
+              }
+            }, 180);
+            return;
+          }
+
+          /* User explicitly stopped */
+          var wasParaInsert = target && target.type === "para-insert";
+          if (wasParaInsert) {
+            addEditLog("voice-insert", "커서 위치 음성 이어 말하기 삽입 및 자동 저장");
+          }
+          flushAutoSaveNow();
+          state.isRecording = false;
+          state.recordingTarget = null;
+          state.recognition = null;
+          if (voiceSession === sess) voiceSession = null;
+          releaseWakeLock();
+          render(container);
+        };
+
+        state.recognition = rec;
+        rec.start();
+      } catch (err) {
+        sess.userStopped = true;
+        commitInterimBuffer(sess);
+        state.isRecording = false;
+        state.recordingTarget = null;
+        state.recognition = null;
+        voiceSession = null;
+        releaseWakeLock();
+        window.KGAB.app.toast("마이크를 시작할 수 없습니다. 키보드로 직접 입력해 주세요.", "red");
+      }
+    }
+
+    state.isRecording = true;
+    state.recordingTarget = target;
+    acquireWakeLock();
+    render(container);
+    launchRecognitionInstance();
+
+    var msg =
+      target.type === "question"
+        ? "🎙️ 질문 " + (target.index + 1) + " 말하기를 시작했습니다. 손을 떼고 쉬어가며 말씀하셔도 글이 지워지지 않고 이어집니다!"
+        : target.type === "supplement"
+          ? "🎙️ 보충 질문 말하기를 시작했습니다. 완료하실 때 중지 버튼을 눌러 주세요!"
+          : target.type === "spark"
+            ? "🎙️ 떠오른 다른 이야기 말하기를 시작했습니다! 편하게 말씀해 주세요."
+            : target.type === "para-insert"
+              ? "🎙️ 선택한 문단의 커서 위치에 이어 말하기를 시작했습니다!"
+              : "🎙️ 통합 본문 말하기를 시작했습니다. 잠시 멈춰 생각하셔도 글이 그대로 이어집니다!";
+    window.KGAB.app.toast(msg, "emerald");
+  }
+
   function stopRecording() {
+    if (voiceSession) {
+      voiceSession.userStopped = true;
+      if (voiceSession.restartTimer) {
+        clearTimeout(voiceSession.restartTimer);
+        voiceSession.restartTimer = null;
+      }
+      commitInterimBuffer(voiceSession);
+      voiceSession = null;
+    }
     if (state.recognition) {
       try { state.recognition.stop(); } catch (e) {}
       state.recognition = null;
     }
+    releaseWakeLock();
     state.isRecording = false;
     state.recordingTarget = null;
   }
@@ -4604,9 +4892,11 @@ window.KGAB.studioView = (function () {
   return {
     render: render,
     selectWeek: selectWeek,
+    startRecording: startRecording,
     stopRecording: stopRecording,
     exportFinalManuscriptTxt: exportFinalManuscriptTxt,
     printLarge16ptSheet: printLarge16ptSheet,
+    saveFamilyLetterImage: saveFamilyLetterImage,
     resetAllForNewAuthor: resetAllForNewAuthor
   };
 })();

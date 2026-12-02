@@ -7,7 +7,7 @@ window.KGAB.platformData = {
     quote: "“노인 한 사람의 삶은 거대한 도서관 하나와 같다”",
     titleLine1: "책과 웹이 하나로 작동하는",
     titleHighlight: "살아있는 AI 자서전 교과서",
-    lead: "제임스 비렌(James E. Birren)의 지시적 자서전(GAB) 이론과 출판 3부작(시리즈 01·02·03), 스마트폰 음성 구술(STT)·AI ‘지능형 필사 비서’를 하나로 통합했습니다. 수강생은 말하듯 자신의 생애를 기록해 한 권의 자서전을 완성하고, 강사는 120분 표준 대본과 현장 요약 카드로 품격 있는 수업을 이끕니다.",
+    lead: "제임스 비렌(James E. Birren)의 지시적 자서전(GAB) 이론과 출판 3부작(시리즈 01·02·03), 스마트폰 음성 말하기·AI ‘지능형 필사 비서’를 하나로 통합했습니다. 저자님은 말하듯 자신의 생애를 기록해 한 권의 자서전을 완성하고, 강사는 120분 표준 대본과 현장 요약 카드로 품격 있는 수업을 이끕니다.",
     primaryCta: {
       label: "✍️ 저자 집필실 (나의 한 권 쓰기) 시작하기",
       sub: "시리즈 01 연동 · #studio",
@@ -22,7 +22,7 @@ window.KGAB.platformData = {
       { value: "시리즈 01·02·03", label: "수강생·강사 이론·10주 교안 3부작" },
       { value: "3:7 황금률", label: "설명 35분 · 실습 70분 · 120분 완결" },
       { value: "1,200~1,500자", label: "사실 왜곡 금지 · 빨간 펜 3단어 수술" },
-      { value: "AI 비학습(ZDR)", label: "전수 점검 · 개인정보·생애사 보호" }
+      { value: "AI 학습 차단", label: "전수 점검 · 개인정보·생애사 보호" }
     ],
     syncNodes: [
       {
@@ -60,7 +60,7 @@ window.KGAB.platformData = {
       connectionNote: "1단계 · 학습자 출발점",
       bullets: [
         "1~10주차 생애 주제별 오감 자극 질문과 백지 공포 해소 실습 가이드",
-        "스마트폰 음성 구술(STT)과 ‘지능형 필사 비서’ 표준 프롬프트 수록",
+        "스마트폰 음성 말하기와 ‘지능형 필사 비서’ 원고 다듬기 원칙 수록",
         "‘빨간 펜 3단어 수술’ 퇴고 예시로 내 말투와 진정성(Mastery) 수호",
         "수업 교재는 물론 혼자 쓰는 독학용으로도 완결되는 자기주도 구성"
       ]
@@ -124,11 +124,11 @@ window.KGAB.platformData = {
       icon: "🎙️",
       accentClass: "method-step-2",
       title: "지능형 필사 비서의 질문 기반 초고 도출",
-      summary: "오감 자극 질문에 스마트폰 음성(STT)으로 편안히 이야기하면, 대필 작가가 아닌 ‘지능형 필사 비서’가 화자의 사실만 정중히 받아 적어 초고를 정돈합니다.",
+      summary: "오감 자극 질문에 스마트폰 음성으로 편안히 이야기하면, 대필 작가가 아닌 ‘지능형 필사 비서’가 저자님의 사실만 정중히 받아 적어 초고를 정돈합니다.",
       highlights: [
-        "주차별 오감 질문 5종 + 예비 질문 풀 기반 자연스러운 구술 유도",
+        "주차별 오감 질문 5종 + 심화·오감 교체 질문 5종 기반 자연스러운 구술 유도",
         "사실 왜곡 금지 원칙: 말하지 않은 사건·인물·감정 임의 창작 차단",
-        "AI 비학습(ZDR) 전수 점검 아래 공백 포함 1,200~1,500자 수필 초고 정리"
+        "AI 학습 차단 전수 점검 아래 저자님 맞춤 분량의 수필 초고 정리"
       ],
       outcomeTag: "디지털 장벽 해소 & 사실 보존"
     },
@@ -441,10 +441,10 @@ window.KGAB.platformData = {
   },
 
   preClassChecklist: [
-    { id: "chk-zdr", text: "AI 학습 데이터 비학습 설정 전수 점검 완료 (수강생 전원 기기·API Opt-out 확인)" },
+    { id: "chk-zdr", text: "AI 학습 데이터 비학습 설정 전수 점검 완료 (저자님 전원 기기 비학습 확인)" },
     { id: "chk-3bul", text: "교실 내 3불 원칙(불비판·불충고·불누설) 삼각 명패 및 포스트잇·매직 배치 완료" },
     { id: "chk-consent", text: "부록 B-2 표준 참여자 동의서 및 가명화·사실 왜곡 금지 원칙 사전 고지 완료" },
-    { id: "chk-pingpong", text: "2인 1조 시간차 핑퐁 구술 좌석 배치 및 스마트폰 STT 마이크·프롬프트 저장 점검 완료" }
+    { id: "chk-pingpong", text: "2인 1조 시간차 핑퐁 구술 좌석 배치 및 스마트폰 마이크·음성 말하기 점검 완료" }
   ],
 
   /* 시리즈 03 『강사용 10주 교안』 1·2~9·10주차 120분 표준 시간표 (각 합계 120분) */
@@ -453,13 +453,13 @@ window.KGAB.platformData = {
       key: "week1",
       tabLabel: "1주차 · 오리엔테이션",
       badgeText: "시리즈 03 · 1주차 120분 표준 시간표 (오리엔테이션·관계 형성 중심)",
-      flexNote: "첫 시간은 안전한 관계 열기와 AI 비학습(ZDR) 세팅이 핵심 · 마무리 6분 엄수",
+      flexNote: "첫 시간은 안전한 관계 열기와 AI 학습 차단 세팅이 핵심 · 마무리 6분 엄수",
       defaultWeek: 1,
       phases: [
         { id: 0, label: "① 입실·환영", group: "도입 25분", segClass: "seg-explain", startSec: 0, durationSec: 10 * 60, tip: "입실 환영·이름표 착용, 3불 원칙 삼각 명패 배치로 첫 시간 긴장 완화" },
-        { id: 1, label: "② OT·비학습", group: "도입 25분", segClass: "seg-explain", startSec: 10 * 60, durationSec: 15 * 60, tip: "10주 여정 소개, 부록 B-2 참여자 동의 안내 및 스마트폰 AI 학습 데이터 비학습(ZDR) 전수 점검" },
+        { id: 1, label: "② OT·비학습", group: "도입 25분", segClass: "seg-explain", startSec: 10 * 60, durationSec: 15 * 60, tip: "10주 여정 소개, 부록 B-2 참여자 동의 안내 및 스마트폰 AI 학습 데이터 비학습 전수 점검" },
         { id: 2, label: "③ 에너지·이름", group: "점화 15분", segClass: "seg-explain", startSec: 25 * 60, durationSec: 15 * 60, tip: "3분 에너지 좌표 진단 체험 및 ‘누구의 엄마·직함’이 아닌 내 이름 석 자 소리 내어 부르기" },
-        { id: 3, label: "④ 휴식·세팅", group: "휴식 10분", segClass: "seg-wrap", startSec: 40 * 60, durationSec: 10 * 60, tip: "10분 휴식 및 수강생 스마트폰 STT 마이크 권한·음성 입력 테스트 지원" },
+        { id: 3, label: "④ 휴식·세팅", group: "휴식 10분", segClass: "seg-wrap", startSec: 40 * 60, durationSec: 10 * 60, tip: "10분 휴식 및 저자님 스마트폰 마이크 권한·음성 말하기 테스트 지원" },
         { id: 4, label: "⑤ 첫 핑퐁구술", group: "실습·나눔 64분", segClass: "seg-practice", startSec: 50 * 60, durationSec: 20 * 60, tip: "2인 1조 첫 시간차 핑퐁 구술(전반 9+정돈 2+후반 9분): 안전한 첫인사와 어린 시절 호칭 회상" },
         { id: 5, label: "⑥ 필사 비서", group: "실습·나눔 64분", segClass: "seg-practice", startSec: 70 * 60, durationSec: 14 * 60, tip: "‘지능형 필사 비서’로 프롤로그 초고 첫 생성 체험(사실 왜곡 금지 원칙 확인)" },
         { id: 6, label: "⑦ 3단어 수술", group: "실습·나눔 64분", segClass: "seg-practice", startSec: 84 * 60, durationSec: 12 * 60, tip: "‘빨간 펜 3단어 수술’(상투적 미화·기계적 번역투·허구의 수식) 첫 손질로 저자 주체성 체험" },
@@ -543,7 +543,7 @@ window.KGAB.platformData = {
       id: "card-3",
       num: "③",
       shortTitle: "필사 비서·비학습 점검",
-      title: "현장 요약 카드 ③ · 핑퐁 구술 · 지능형 필사 비서 · AI 비학습(ZDR)",
+      title: "현장 요약 카드 ③ · 핑퐁 구술 · 지능형 필사 비서 · AI 학습 차단 보호",
       badge: "시리즈 03 · 윤리·기술 프로토콜",
       accentClass: "fsc-3",
       coreQuote: "“AI는 대필 작가가 아니라, 저자님의 말씀을 정중히 받아 적는 ‘지능형 필사 비서’입니다.”",
@@ -594,8 +594,8 @@ window.KGAB.platformData = {
     },
     {
       id: "r4",
-      short: "핑퐁 구술·STT",
-      domain: "4. 2인 1조 핑퐁 구술 및 ‘지능형 필사 비서’ STT 지도",
+      short: "핑퐁 구술·음성",
+      domain: "4. 2인 1조 시간차 핑퐁 구술 및 ‘지능형 필사 비서’ 음성 지도",
       criteria: "음향 간섭 감소 교대 통제, 스마트폰 음성 입력 지원 및 사실 왜곡(환각) 방지 프롬프트 안내"
     },
     {

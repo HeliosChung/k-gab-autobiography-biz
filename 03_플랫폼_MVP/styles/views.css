@@ -4046,6 +4046,20 @@ html.ultra-zoom .book-map-grid {
   grid-template-columns: 1fr !important;
 }
 
+/* Mobile Bottom Gesture Bar Safe-Area Padding (360px & Ultra-Zoom) */
+@media (max-width: 768px) {
+  .studio-action-bar,
+  .live-book-preview-card,
+  .surgery-report-actions,
+  .modal-box {
+    padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  }
+  .studio-action-bar .btn,
+  .live-book-preview-card .btn {
+    min-height: 48px;
+  }
+}
+
 /* Responsive */
 @media (max-width: 1040px) {
   .hero-grid,
