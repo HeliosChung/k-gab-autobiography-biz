@@ -1,0 +1,9 @@
+{
+  "name": "kgab-family-talk",
+  "version": "2.0.0",
+  "private": true,
+  "description": "K-GAB 가족대화 자서전 — 모바일 HCD 완전체 (무서버 TTS + 선택형 10초 육성 안부 하이브리드)",
+  "dependencies": {
+    "@netlify/blobs": "^8.1.0"
+  }
+}

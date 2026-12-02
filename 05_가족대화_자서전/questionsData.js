@@ -52,29 +52,37 @@
         role: 'grandchild',
         emoji: '👦',
         badge: '살가운 손주 말투',
-        defaultPartner: '손자 민준이',
-        defaultAuthor: '할머니'
+        defaultPartner: '손주',
+        defaultAuthor: '할머니',
+        placeholderPartner: '예: 손자 민준이, 손녀 수아',
+        placeholderAuthor: '예: 할머니, 할아버지'
       },
       child: {
         role: 'child',
         emoji: '👩',
         badge: '다정한 자녀 말투',
-        defaultPartner: '큰딸 예지',
-        defaultAuthor: '엄마'
+        defaultPartner: '자녀',
+        defaultAuthor: '어머니',
+        placeholderPartner: '예: 아들 장정업, 큰딸 예지',
+        placeholderAuthor: '예: 어머니, 아버지, 엄마'
       },
       chronicler: {
         role: 'chronicler',
         emoji: '📖',
         badge: '정중한 기록가 말투',
         defaultPartner: '다정한 기록가',
-        defaultAuthor: '저자님'
+        defaultAuthor: '저자님',
+        placeholderPartner: '예: 다정한 기록가, 인생 인터뷰어',
+        placeholderAuthor: '예: 저자님, 홍길동 선생님'
       },
       future_self: {
         role: 'future_self',
         emoji: '✨',
         badge: '다정한 나의 대화',
         defaultPartner: '10년 뒤의 나',
-        defaultAuthor: '오늘의 나'
+        defaultAuthor: '오늘의 나',
+        placeholderPartner: '예: 10년 뒤의 나',
+        placeholderAuthor: '예: 오늘의 나'
       }
     };
     return map[role] || map.chronicler;
@@ -529,15 +537,16 @@
     }
   ];
 
-  /* 관계별 질문 말투 어투 변환 */
+  /* 관계별 질문 말투 어투 변환 (받침 조사 자동 보정) */
   function formatQuestionByRole(coreText, role, authorCallName, partnerName, isFirstGreeting) {
     var call = authorCallName || getRoleMeta(role).defaultAuthor;
     var pName = partnerName || getRoleMeta(role).defaultPartner;
+    var copula = josa(pName, '이에요', '예요');
     var prefix = '';
 
     if (role === 'grandchild') {
       if (isFirstGreeting) {
-        prefix = call + '! 저 ' + pName + '예요 😊 오늘 옛날이야기 하나만 들려주세요!\n';
+        prefix = call + '! 저 ' + pName + copula + ' 😊 오늘 옛날이야기 하나만 들려주세요!\n';
       } else {
         prefix = call + ', 저 하나 더 궁금해요! ';
       }
@@ -546,7 +555,7 @@
 
     if (role === 'child') {
       if (isFirstGreeting) {
-        prefix = call + ', ' + pName + '예요 💛 요즘 통 오래 못 여쭤봤네요. 오늘 편하게 옛이야기 들려주세요.\n';
+        prefix = call + ', ' + pName + copula + ' 💛 요즘 통 오래 못 여쭤봤네요. 오늘 편하게 옛이야기 들려주세요.\n';
       } else {
         prefix = call + ', 그럼 이것도 궁금해요. ';
       }

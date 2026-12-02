@@ -1,11 +1,11 @@
 /* ==========================================================
-   K-GAB 가족대화 자서전 — 모바일 HCD 완전체 메인 컨트롤러
-   - 56px 1줄 헤더 & 통합 서랍 메뉴
-   - iOS Safari / Android Chrome 음성 출력(speechSynthesis) 즉시 잠금 해제
-   - Screen Wake Lock API (구술 중 화면 꺼짐 방지)
-   - 1회 터치 녹음 전환(Toggle) & 3~5초 침묵 인내 대기
-   - Canvas 편지 그림 저장 & 모바일 기본 공유(Web Share)
-   - 0.5초 단위 localStorage(kgab_family_talk_v1) 자동 저장
+   K-GAB 가족대화 자서전 — 모바일 HCD 완전체 v2 (HCC · HCD · HCAI 합의판)
+   - 첫 화면 역할 2원화 (자녀 질문 보내기 / 부모 이야기 들려주기)
+   - 초대 링크 접속 시 분기 생략 · 대화방 직행 · 어르신 전용 단순 UI 잠금
+   - 이름 바인딩 버그 원천 차단 (프리셋은 말투 전용 · 세션 완전 격리)
+   - 자녀 10초 안부 육성(Netlify Blobs 선택) + 무서버 링크 자동 폴백
+   - Append-Only 음성 받아쓰기(committedText/interimText) & 침묵 onend 복구
+   - 공식 서지 주체 표기(저자 · 인터뷰어) & 편지 그림 PNG 바로 공유
    Vanilla ES5 전용
    ========================================================== */
 (function (global, doc) {
@@ -29,7 +29,7 @@
   var lastRedPenResult = null;
   var lastPiiMsgId = null;
 
-  /* 음성 받아쓰기(1회 터치 토글 · 누적 이어붙이기 Append-Only 버퍼) 런타임 */
+  /* 어르신 음성 받아쓰기(1회 터치 토글 · 누적 이어붙이기 Append-Only 버퍼) 런타임 */
   var recognition = null;
   var isRecordingDesired = false;
   var committedText = '';
@@ -38,33 +38,70 @@
   var voiceSilenceTimer = null;
   var voiceRestartTimer = null;
 
+  /* 자녀 10초 안부 음성 녹음(MediaRecorder) 런타임 */
+  var creatorRole = 'child';
+  var creatorQuestions = ['', '', ''];
+  var creatorVoiceDataUrl = '';
+  var creatorAvatarDataUrl = '';
+  var creatorMediaRecorder = null;
+  var creatorMediaStream = null;
+  var creatorAudioChunks = [];
+  var creatorRecSeconds = 0;
+  var creatorRecInterval = null;
+  var isCreatorPreviewMode = false;
+
+  /* 안부 육성 재생용 Audio 핸들 */
+  var greetingAudioPlayer = null;
+
   /* Screen Wake Lock 핸들 */
   var wakeLockSentinel = null;
 
   function createDefaultState() {
     return {
-      view: 'start', /* 'start' | 'chat' | 'manuscript' */
-      fontLevel: 'normal', /* 'normal' | 'large' | 'xlarge' */
-      inputMode: 'voice', /* 'voice' | 'keyboard' */
+      version: 2,
+      view: 'gate', /* 'gate' | 'creator' | 'start' | 'chat' | 'manuscript' */
+      fontLevel: 'normal',
+      inputMode: 'voice',
       ttsAutoRead: true,
+      isRecipientLocked: false,
       partnerName: '',
       authorName: '',
-      role: 'grandchild',
+      authorBookName: '',
+      role: 'child',
       partnerAvatar: '',
       currentWeek: 1,
+      activeSessionKey: '',
       inviteArrivalMessage: '',
-      weeks: {}
+      sessions: {} /* sessionKey -> { week, partnerName, authorName, authorBookName, role, partnerAvatar, voiceGreetingDataUrl, setIndex, stageIndex, customQuestions:[], customIndex:0, customCompleted:false, messages:[], manuscript:{} } */
     };
   }
 
-  function ensureWeekState(weekNum) {
-    var key = String(parseInt(weekNum, 10) || 1);
-    if (!state.weeks[key]) {
-      state.weeks[key] = {
+  function encodeKeyPart(str) {
+    return String(str || '').replace(/\s+/g, '').replace(/[^가-힣a-zA-Z0-9_-]/g, '').slice(0, 24) || 'default';
+  }
+
+  function makeDirectSessionKey(partnerName, authorName, weekNum) {
+    return 'direct_' + encodeKeyPart(partnerName) + '_' + encodeKeyPart(authorName) + '_w' + (parseInt(weekNum, 10) || 1);
+  }
+
+  function ensureSession(sessionKey, initMeta) {
+    var key = sessionKey || makeDirectSessionKey(state.partnerName, state.authorName, state.currentWeek);
+    if (!state.sessions[key]) {
+      var m = initMeta || {};
+      state.sessions[key] = {
+        key: key,
+        week: parseInt(m.week || state.currentWeek, 10) || 1,
+        partnerName: m.partnerName || state.partnerName || DATA.getRoleMeta(m.role || state.role).defaultPartner,
+        authorName: m.authorName || state.authorName || DATA.getRoleMeta(m.role || state.role).defaultAuthor,
+        authorBookName: m.authorBookName || m.authorName || state.authorBookName || state.authorName || DATA.getRoleMeta(m.role || state.role).defaultAuthor,
+        role: m.role || state.role || 'child',
+        partnerAvatar: typeof m.partnerAvatar === 'string' ? m.partnerAvatar : (state.partnerAvatar || ''),
+        voiceGreetingDataUrl: m.voiceGreetingDataUrl || '',
         setIndex: 0,
         stageIndex: 0,
-        customQuestions: [],
+        customQuestions: Array.isArray(m.customQuestions) ? m.customQuestions.slice(0, 5) : [],
         customIndex: 0,
+        customCompleted: false,
         messages: [],
         manuscript: {
           title: '',
@@ -75,8 +112,8 @@
         }
       };
     }
-    if (!state.weeks[key].manuscript) {
-      state.weeks[key].manuscript = {
+    if (!state.sessions[key].manuscript) {
+      state.sessions[key].manuscript = {
         title: '',
         text: '',
         suggestions: [],
@@ -84,7 +121,16 @@
         userEditedText: false
       };
     }
-    return state.weeks[key];
+    state.activeSessionKey = key;
+    return state.sessions[key];
+  }
+
+  function getActiveSession() {
+    if (state.activeSessionKey && state.sessions[state.activeSessionKey]) {
+      return state.sessions[state.activeSessionKey];
+    }
+    var fallbackKey = makeDirectSessionKey(state.partnerName, state.authorName, state.currentWeek);
+    return ensureSession(fallbackKey);
   }
 
   function $(id) {
@@ -120,7 +166,7 @@
     }
     toastTimer = global.setTimeout(function () {
       el.classList.add('hidden');
-    }, 2800);
+    }, 3000);
   }
 
   function updateAutosaveLabel(text) {
@@ -162,23 +208,27 @@
       if (!parsed || typeof parsed !== 'object') {
         return;
       }
-      state.view = parsed.view || 'start';
-      if (parsed.fontLevel && FONT_LABELS[parsed.fontLevel]) {
-        state.fontLevel = parsed.fontLevel;
-      } else if (parsed.zoom && parsed.zoom >= 200) {
-        state.fontLevel = 'xlarge';
-      } else if (parsed.zoom && parsed.zoom >= 130) {
-        state.fontLevel = 'large';
-      }
+      state.fontLevel = (parsed.fontLevel && FONT_LABELS[parsed.fontLevel]) ? parsed.fontLevel : 'normal';
       state.inputMode = parsed.inputMode === 'keyboard' ? 'keyboard' : 'voice';
       state.ttsAutoRead = typeof parsed.ttsAutoRead === 'boolean' ? parsed.ttsAutoRead : true;
+      state.isRecipientLocked = !!parsed.isRecipientLocked;
       state.partnerName = parsed.partnerName || '';
       state.authorName = parsed.authorName || '';
-      state.role = parsed.role || 'grandchild';
+      state.authorBookName = parsed.authorBookName || parsed.authorName || '';
+      state.role = parsed.role || 'child';
       state.partnerAvatar = parsed.partnerAvatar || '';
       state.currentWeek = parseInt(parsed.currentWeek, 10) || 1;
+      state.activeSessionKey = parsed.activeSessionKey || '';
       state.inviteArrivalMessage = parsed.inviteArrivalMessage || '';
-      state.weeks = parsed.weeks && typeof parsed.weeks === 'object' ? parsed.weeks : {};
+      state.view = parsed.view || 'gate';
+      if (parsed.sessions && typeof parsed.sessions === 'object') {
+        state.sessions = parsed.sessions;
+      } else {
+        /* 구버전(v1) 캐시로 인한 유령 이름 오염 방지: v2 세션으로 깨끗하게 시작 */
+        state.sessions = {};
+        state.activeSessionKey = '';
+        state.view = 'gate';
+      }
     } catch (e) {
       state = createDefaultState();
     }
@@ -257,7 +307,7 @@
   }
 
   /* ==========================================================
-     통합 서랍 메뉴 ([☰ 메뉴]) 열기·닫기
+     통합 서랍 메뉴 ([☰ 메뉴]) — 수신자(어머니) 잠금 모드 반영
      ========================================================== */
   function openDrawer() {
     updateDrawerContents();
@@ -277,10 +327,15 @@
     if (!el) {
       return;
     }
-    if (state.view === 'start') {
+    if (state.view === 'gate') {
       el.textContent = '가족대화 자서전';
+    } else if (state.view === 'creator') {
+      el.textContent = '효도 질문 보내기';
+    } else if (state.view === 'start') {
+      el.textContent = '이야기 시작하기';
     } else {
-      el.textContent = state.partnerName || DATA.getRoleMeta(state.role).defaultPartner;
+      var sess = getActiveSession();
+      el.textContent = sess.partnerName || state.partnerName || '가족대화 자서전';
     }
   }
 
@@ -312,9 +367,22 @@
   }
 
   /* ==========================================================
-     모바일 음성 출력(speechSynthesis) 잠금 해제 & 0.92배속 낭독
+     음성 출력(speechSynthesis 0.92배속) & 자녀 육성 오디오 재생
      ========================================================== */
+  function stopGreetingAudio() {
+    if (greetingAudioPlayer) {
+      try {
+        greetingAudioPlayer.pause();
+        greetingAudioPlayer.currentTime = 0;
+      } catch (e) {
+        /* ignore */
+      }
+      greetingAudioPlayer = null;
+    }
+  }
+
   function stopSpeaking() {
+    stopGreetingAudio();
     if (global.speechSynthesis && global.speechSynthesis.cancel) {
       try {
         global.speechSynthesis.cancel();
@@ -327,12 +395,11 @@
   function cleanSpeechText(text) {
     return String(text || '')
       .replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, '')
-      .replace(/[📖💬💌🔊🎙️⌨️🔄✨💛😊👦👩🔴✅]/g, '')
+      .replace(/[📖💬💌🔊🎙️⌨️🔄✨💛😊👦👩🔴✅🎉]/g, '')
       .replace(/\s+/g, ' ')
       .trim();
   }
 
-  /* 사용자 터치 직후 동기적으로 호출해 iOS Safari / Android Chrome 음성 잠금 해제 */
   function unlockAndSpeakKorean(text, forceSpeak) {
     if (!forceSpeak && !state.ttsAutoRead) {
       return;
@@ -373,8 +440,47 @@
     }
   }
 
-  function getLatestQuestionText(ws) {
-    var msgs = (ws && ws.messages) ? ws.messages : [];
+  /* 자녀의 10초 육성 안부 먼저 재생 -> 끝나면 자연스럽게 첫 질문 낭독 */
+  function playVoiceGreetingThenQuestion(voiceDataUrl, followUpQuestionText) {
+    stopSpeaking();
+    if (!voiceDataUrl || typeof global.Audio !== 'function') {
+      if (followUpQuestionText) {
+        unlockAndSpeakKorean(followUpQuestionText, true);
+      }
+      return;
+    }
+    try {
+      var audio = new global.Audio(voiceDataUrl);
+      greetingAudioPlayer = audio;
+      audio.onended = function () {
+        greetingAudioPlayer = null;
+        if (followUpQuestionText && state.ttsAutoRead) {
+          unlockAndSpeakKorean(followUpQuestionText, true);
+        }
+      };
+      audio.onerror = function () {
+        greetingAudioPlayer = null;
+        if (followUpQuestionText) {
+          unlockAndSpeakKorean(followUpQuestionText, true);
+        }
+      };
+      var p = audio.play();
+      if (p && typeof p['catch'] === 'function') {
+        p['catch'](function () {
+          if (followUpQuestionText) {
+            unlockAndSpeakKorean(followUpQuestionText, true);
+          }
+        });
+      }
+    } catch (e) {
+      if (followUpQuestionText) {
+        unlockAndSpeakKorean(followUpQuestionText, true);
+      }
+    }
+  }
+
+  function getLatestQuestionText(sess) {
+    var msgs = (sess && sess.messages) ? sess.messages : [];
     var i;
     for (i = msgs.length - 1; i >= 0; i--) {
       if (msgs[i].sender === 'partner' && msgs[i].kind === 'question') {
@@ -424,8 +530,11 @@
      ========================================================== */
   function switchView(nextView, shouldSave) {
     stopVoiceListening(false);
+    stopCreatorRecording();
     state.view = nextView;
 
+    $('viewRoleGate').classList.toggle('hidden', nextView !== 'gate');
+    $('viewCreator').classList.toggle('hidden', nextView !== 'creator');
     $('viewStart').classList.toggle('hidden', nextView !== 'start');
     $('viewChat').classList.toggle('hidden', nextView !== 'chat');
     $('viewManuscript').classList.toggle('hidden', nextView !== 'manuscript');
@@ -440,6 +549,8 @@
       stopSpeaking();
       if (nextView === 'start') {
         syncStartFormFromState();
+      } else if (nextView === 'creator') {
+        syncCreatorForm();
       } else if (nextView === 'manuscript') {
         renderManuscriptView(false);
       }
@@ -452,48 +563,9 @@
   }
 
   /* ==========================================================
-     화면 1: 극단적으로 단순화된 첫 시작 화면
+     공통 사진 160x160 압축 유틸
      ========================================================== */
-  function renderAvatarInto(el, avatarDataUrl, role) {
-    if (!el) {
-      return;
-    }
-    el.innerHTML = '';
-    if (avatarDataUrl) {
-      var img = doc.createElement('img');
-      img.src = avatarDataUrl;
-      img.alt = '상대방 사진';
-      el.appendChild(img);
-    } else {
-      el.textContent = DATA.getRoleMeta(role).emoji;
-    }
-  }
-
-  function updatePartnerParticle() {
-    var val = ($('inputPartnerName').value || '').trim();
-    var p = $('partnerParticle');
-    if (p) {
-      p.textContent = val ? DATA.josa(val, '이', '가') : '가';
-    }
-  }
-
-  function syncStartFormFromState() {
-    $('inputPartnerName').value = state.partnerName || '';
-    $('inputAuthorName').value = state.authorName || '';
-    updatePartnerParticle();
-
-    var btns = doc.querySelectorAll('.btn-preset');
-    var i;
-    for (i = 0; i < btns.length; i++) {
-      var r = btns[i].getAttribute('data-role');
-      btns[i].classList.toggle('is-selected', r === state.role);
-    }
-
-    renderAvatarInto($('startAvatarPreview'), state.partnerAvatar, state.role);
-    $('btnRemovePhoto').classList.toggle('hidden', !state.partnerAvatar);
-  }
-
-  function handlePartnerPhotoUpload(file) {
+  function compressPhotoFile(file, onDone) {
     if (!file || !file.type || file.type.indexOf('image/') !== 0) {
       showToast('사진 파일을 선택해 주세요.');
       return;
@@ -512,11 +584,7 @@
         var sy = (img.height - minSide) / 2;
         ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
         try {
-          state.partnerAvatar = canvas.toDataURL('image/jpeg', 0.82);
-          renderAvatarInto($('startAvatarPreview'), state.partnerAvatar, state.role);
-          $('btnRemovePhoto').classList.remove('hidden');
-          scheduleSave();
-          showToast('상대방 사진이 등록되었어요.');
+          onDone(canvas.toDataURL('image/jpeg', 0.80));
         } catch (e) {
           showToast('사진을 처리하는 중 문제가 생겼어요.');
         }
@@ -526,30 +594,342 @@
     reader.readAsDataURL(file);
   }
 
-  /* [💬 대화 시작하기] 클릭 시 iOS/Android 음성 잠금 즉시 해제 + 첫 질문 바로 낭독 */
+  function renderAvatarInto(el, avatarDataUrl, role) {
+    if (!el) {
+      return;
+    }
+    el.innerHTML = '';
+    if (avatarDataUrl) {
+      var img = doc.createElement('img');
+      img.src = avatarDataUrl;
+      img.alt = '상대방 사진';
+      el.appendChild(img);
+    } else {
+      el.textContent = DATA.getRoleMeta(role).emoji;
+    }
+  }
+
+  /* ==========================================================
+     화면 1-A: 자녀·손주 전용 질문 & 10초 안부 발송 스튜디오
+     ========================================================== */
+  function renderCreatorQuestionInputs() {
+    var list = $('inviteQuestionsList');
+    if (!list) {
+      return;
+    }
+    list.innerHTML = '';
+    var i;
+    for (i = 0; i < creatorQuestions.length; i++) {
+      (function (idx) {
+        var row = doc.createElement('div');
+        row.className = 'invite-q-row';
+
+        var num = doc.createElement('span');
+        num.className = 'invite-q-num';
+        num.textContent = (idx + 1) + '.';
+        row.appendChild(num);
+
+        var inp = doc.createElement('input');
+        inp.type = 'text';
+        inp.className = 'invite-q-input';
+        inp.value = creatorQuestions[idx];
+        inp.placeholder = '예: 어릴 때 제일 맛있게 드셨던 음식은 뭐였어요?';
+        inp.addEventListener('input', function () {
+          creatorQuestions[idx] = inp.value;
+        });
+        row.appendChild(inp);
+
+        if (creatorQuestions.length > 3) {
+          var rm = doc.createElement('button');
+          rm.type = 'button';
+          rm.className = 'btn-remove-q';
+          rm.textContent = '✕';
+          rm.setAttribute('aria-label', '질문 삭제');
+          rm.addEventListener('click', function () {
+            creatorQuestions.splice(idx, 1);
+            renderCreatorQuestionInputs();
+          });
+          row.appendChild(rm);
+        }
+
+        list.appendChild(row);
+      })(i);
+    }
+    $('btnAddInviteQuestion').disabled = creatorQuestions.length >= 5;
+  }
+
+  function syncCreatorForm() {
+    var btns = doc.querySelectorAll('.btn-creator-role');
+    var i;
+    for (i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle('is-selected', btns[i].getAttribute('data-role') === creatorRole);
+    }
+    renderAvatarInto($('creatorAvatarPreview'), creatorAvatarDataUrl, creatorRole);
+    $('btnCreatorRemovePhoto').classList.toggle('hidden', !creatorAvatarDataUrl);
+    renderCreatorQuestionInputs();
+  }
+
+  /* 자녀 10초 안부 음성 녹음 (MediaRecorder) */
+  function stopCreatorRecording() {
+    if (creatorRecInterval) {
+      global.clearInterval(creatorRecInterval);
+      creatorRecInterval = null;
+    }
+    if (creatorMediaRecorder && creatorMediaRecorder.state !== 'inactive') {
+      try {
+        creatorMediaRecorder.stop();
+      } catch (e) {
+        /* ignore */
+      }
+    }
+    if (creatorMediaStream && creatorMediaStream.getTracks) {
+      var tracks = creatorMediaStream.getTracks();
+      var i;
+      for (i = 0; i < tracks.length; i++) {
+        tracks[i].stop();
+      }
+      creatorMediaStream = null;
+    }
+    var btn = $('btnCreatorRecToggle');
+    if (btn) {
+      btn.classList.remove('is-recording');
+      btn.textContent = creatorVoiceDataUrl ? '🔄 10초 안부 다시 녹음하기' : '🔴 10초 안부 녹음 시작';
+    }
+  }
+
+  function toggleCreatorVoiceRecord() {
+    if (creatorMediaRecorder && creatorMediaRecorder.state === 'recording') {
+      stopCreatorRecording();
+      return;
+    }
+    if (!global.navigator || !global.navigator.mediaDevices || !global.navigator.mediaDevices.getUserMedia || typeof global.MediaRecorder === 'undefined') {
+      showToast('이 기기에서는 10초 육성 녹음이 지원되지 않습니다. 글자 질문 링크로 바로 보내실 수 있어요.');
+      return;
+    }
+
+    global.navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+      creatorMediaStream = stream;
+      creatorAudioChunks = [];
+      creatorRecSeconds = 0;
+
+      var options = {};
+      if (global.MediaRecorder.isTypeSupported) {
+        if (global.MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) {
+          options.mimeType = 'audio/webm;codecs=opus';
+          options.audioBitsPerSecond = 24000;
+        } else if (global.MediaRecorder.isTypeSupported('audio/mp4')) {
+          options.mimeType = 'audio/mp4';
+          options.audioBitsPerSecond = 24000;
+        }
+      }
+
+      try {
+        creatorMediaRecorder = new global.MediaRecorder(stream, options);
+      } catch (e1) {
+        creatorMediaRecorder = new global.MediaRecorder(stream);
+      }
+
+      creatorMediaRecorder.ondataavailable = function (ev) {
+        if (ev.data && ev.data.size > 0) {
+          creatorAudioChunks.push(ev.data);
+        }
+      };
+
+      creatorMediaRecorder.onstop = function () {
+        if (creatorAudioChunks.length === 0) {
+          return;
+        }
+        var mime = (creatorMediaRecorder && creatorMediaRecorder.mimeType) ? creatorMediaRecorder.mimeType : 'audio/webm';
+        var blob = new Blob(creatorAudioChunks, { type: mime });
+        var reader = new global.FileReader();
+        reader.onloadend = function () {
+          creatorVoiceDataUrl = String(reader.result || '');
+          $('creatorAudioPlayer').src = creatorVoiceDataUrl;
+          $('creatorAudioPreviewWrap').classList.remove('hidden');
+          $('btnCreatorRecToggle').textContent = '🔄 10초 안부 다시 녹음하기';
+          showToast('10초 안부 목소리가 예쁘게 담겼어요! 미리듣기로 확인해 보세요.');
+        };
+        reader.readAsDataURL(blob);
+      };
+
+      creatorMediaRecorder.start();
+      var btn = $('btnCreatorRecToggle');
+      btn.classList.add('is-recording');
+      btn.textContent = '⏹️ 녹음 끝내기';
+      $('creatorRecTimer').textContent = '0초 / 10초';
+
+      creatorRecInterval = global.setInterval(function () {
+        creatorRecSeconds += 1;
+        $('creatorRecTimer').textContent = creatorRecSeconds + '초 / 10초';
+        if (creatorRecSeconds >= 10) {
+          stopCreatorRecording();
+        }
+      }, 1000);
+    }, function () {
+      showToast('마이크 권한을 허용해 주시면 10초 안부 목소리를 녹음할 수 있어요.');
+    });
+  }
+
+  function collectCreatorPayload(requireSender) {
+    var sender = ($('invSenderName').value || '').trim();
+    var author = ($('invAuthorName').value || '').trim();
+
+    if (requireSender && !sender) {
+      showToast('보내는 사람 이름(예: 장정업)을 먼저 적어 주세요.');
+      $('invSenderName').focus();
+      return null;
+    }
+
+    var meta = DATA.getRoleMeta(creatorRole);
+    var resolvedSender = sender || meta.defaultPartner;
+    var resolvedAuthor = author || meta.defaultAuthor;
+    var week = parseInt($('invWeekSelect').value, 10) || 1;
+    var qs = [];
+    var i;
+    for (i = 0; i < creatorQuestions.length; i++) {
+      var t = String(creatorQuestions[i] || '').trim();
+      if (t) {
+        qs.push(t);
+      }
+    }
+    if (qs.length === 0) {
+      qs = INVITE.getSampleFilialQuestions(creatorRole, resolvedAuthor).slice(0, 3);
+    }
+
+    return {
+      partnerName: resolvedSender,
+      authorName: resolvedAuthor,
+      role: creatorRole,
+      week: week,
+      questions: qs,
+      voiceDataUrl: creatorVoiceDataUrl || '',
+      avatarDataUrl: creatorAvatarDataUrl || ''
+    };
+  }
+
+  /* 하이브리드 링크 생성: 육성/사진 있으면 Netlify Blobs(?id=...) 시도 -> 미연결 시 무서버(?invite=...) 자동 폴백 */
+  function buildHybridInviteLink(payload, onReady) {
+    var hasRichMedia = !!(payload.voiceDataUrl || payload.avatarDataUrl);
+    if (!hasRichMedia) {
+      var staticUrl = INVITE.createInviteUrl(payload);
+      onReady(staticUrl, false, false);
+      return;
+    }
+
+    showToast('10초 안부 목소리를 안전한 임시 보관함에 담고 있어요…');
+    INVITE.uploadInviteToCloud(payload, function (cloudId) {
+      var shortUrl = INVITE.createCloudInviteUrl(cloudId);
+      onReady(shortUrl, !!payload.voiceDataUrl, false);
+    }, function () {
+      var fallbackUrl = INVITE.createInviteUrl(payload);
+      onReady(fallbackUrl, false, true);
+    });
+  }
+
+  function finishCreatorShare(mode) {
+    var payload = collectCreatorPayload(true);
+    if (!payload) {
+      return;
+    }
+    buildHybridInviteLink(payload, function (finalUrl, hasVoice, fellBackToStatic) {
+      var msg = INVITE.buildKakaoShareMessage(payload, finalUrl, hasVoice);
+      $('inviteGeneratedUrl').value = finalUrl;
+      $('inviteResultBox').classList.remove('hidden');
+
+      var tipEl = $('inviteShareTipText');
+      if (hasVoice) {
+        tipEl.textContent = '🎙️ 10초 안부 목소리가 안전하게 담겼어요! 어르신이 링크를 누르면 바로 목소리가 흘러나옵니다. (30일 자동 파기)';
+      } else if (fellBackToStatic) {
+        tipEl.textContent = '💡 임시 보관함이 연결되지 않아 글자 질문 링크로 안전하게 만들었어요. 카톡 마이크 버튼으로 5초 안부를 함께 보내 보세요!';
+      } else {
+        tipEl.textContent = '💡 팁: 카톡방에 링크를 보낸 뒤 카톡 마이크 버튼으로 5초 안부 음성을 함께 보내시면 어르신이 훨씬 반가워하세요!';
+      }
+
+      if (mode === 'share' && global.navigator && global.navigator.share) {
+        try {
+          global.navigator.share({
+            title: payload.partnerName + '의 가족대화 자서전 초대',
+            text: msg
+          }).then(function () {
+            showToast('가족에게 질문 링크를 보냈어요!');
+          }, function () {
+            copyTextToClipboard(msg, function () {
+              showToast('초대 링크와 안내 문구를 복사했어요! 카카오톡에 붙여넣기 하세요.');
+            });
+          });
+          return;
+        } catch (e) {
+          /* fallback to copy */
+        }
+      }
+
+      copyTextToClipboard(msg, function () {
+        showToast(hasVoice ? '10초 안부 목소리가 담긴 초대 링크를 복사했어요!' : '카카오톡 공유용 초대 링크를 복사했어요!');
+      });
+    });
+  }
+
+  /* ==========================================================
+     화면 1-B: 부모님·저자님 직접 대화 시작 (프리셋은 말투 전용 — 이름 절대 안 덮어씀!)
+     ========================================================== */
+  function updatePartnerParticle() {
+    var val = ($('inputPartnerName').value || '').trim();
+    var p = $('partnerParticle');
+    if (p) {
+      p.textContent = val ? DATA.josa(val, '이', '가') : '가';
+    }
+  }
+
+  function syncStartFormFromState() {
+    var meta = DATA.getRoleMeta(state.role);
+    $('inputPartnerName').value = state.partnerName || '';
+    $('inputAuthorName').value = state.authorName || '';
+    $('inputPartnerName').placeholder = meta.placeholderPartner || '예: 장정업';
+    $('inputAuthorName').placeholder = meta.placeholderAuthor || '예: 어머니';
+    updatePartnerParticle();
+
+    var btns = doc.querySelectorAll('.btn-preset');
+    var i;
+    for (i = 0; i < btns.length; i++) {
+      var r = btns[i].getAttribute('data-role');
+      btns[i].classList.toggle('is-selected', r === state.role);
+    }
+
+    renderAvatarInto($('startAvatarPreview'), state.partnerAvatar, state.role);
+    $('btnRemovePhoto').classList.toggle('hidden', !state.partnerAvatar);
+  }
+
   function startConversationFromForm() {
     var typedPartner = ($('inputPartnerName').value || '').trim();
     var typedAuthor = ($('inputAuthorName').value || '').trim();
-    var meta = DATA.getRoleMeta(state.role);
 
+    /* 사용자가 입력한 이름과 말투를 정확히 존중 (기존 다른 사람 대화와 완전히 독립된 세션 생성) */
     if (typedPartner) {
       state.role = DATA.detectRoleFromName(typedPartner, state.role);
-      meta = DATA.getRoleMeta(state.role);
-      state.partnerName = typedPartner;
-    } else {
-      state.partnerName = meta.defaultPartner;
     }
-
+    var meta = DATA.getRoleMeta(state.role);
+    state.partnerName = typedPartner || meta.defaultPartner;
     state.authorName = typedAuthor || meta.defaultAuthor;
+    state.authorBookName = state.authorName;
     state.inviteArrivalMessage = '';
+    state.isRecipientLocked = false;
+    isCreatorPreviewMode = false;
 
-    var ws = ensureWeekState(state.currentWeek);
-    if (!ws.messages || ws.messages.length === 0) {
-      postOpeningQuestionForWeek(state.currentWeek, true);
+    var sessionKey = makeDirectSessionKey(state.partnerName, state.authorName, state.currentWeek);
+    var sess = ensureSession(sessionKey, {
+      week: state.currentWeek,
+      partnerName: state.partnerName,
+      authorName: state.authorName,
+      authorBookName: state.authorBookName,
+      role: state.role,
+      partnerAvatar: state.partnerAvatar
+    });
+
+    if (!sess.messages || sess.messages.length === 0) {
+      postOpeningQuestionForSession(sess, true);
     }
 
-    var firstQ = getLatestQuestionText(ws);
-    /* 사용자 클릭 이벤트 콜스택 안에서 동기 호출하여 모바일 브라우저 음성 잠금 자동 해제 */
+    var firstQ = getLatestQuestionText(sess);
     if (firstQ) {
       unlockAndSpeakKorean(firstQ, false);
     }
@@ -558,10 +938,72 @@
   }
 
   /* ==========================================================
+     초대 링크 도착 처리 (동일 링크 재접속 시 기존 대화 절대 삭제 안 함!)
+     ========================================================== */
+  function applyInviteArrival(payload, options) {
+    var opts = options || {};
+    var isPreview = !!opts.isPreview;
+    var userInitiated = !!opts.userInitiated;
+
+    isCreatorPreviewMode = isPreview;
+    state.isRecipientLocked = !isPreview;
+    state.partnerName = payload.partnerName || '가족';
+    state.authorName = payload.authorName || '어머니';
+    state.authorBookName = state.authorName;
+    state.role = DATA.detectRoleFromName(state.partnerName, payload.role || 'child');
+    state.currentWeek = parseInt(payload.week, 10) || 1;
+    if (payload.avatarDataUrl) {
+      state.partnerAvatar = payload.avatarDataUrl;
+    }
+
+    var sessionKey = isPreview
+      ? ('preview_' + encodeKeyPart(state.partnerName) + '_' + Date.now())
+      : (payload.inviteId || INVITE.hashInviteKey(state.partnerName + '|' + state.authorName + '|' + (payload.questions || []).join('|')));
+
+    var existingSess = state.sessions[sessionKey];
+    var sess = ensureSession(sessionKey, {
+      week: state.currentWeek,
+      partnerName: state.partnerName,
+      authorName: state.authorName,
+      authorBookName: state.authorBookName,
+      role: state.role,
+      partnerAvatar: payload.avatarDataUrl || '',
+      voiceGreetingDataUrl: payload.voiceDataUrl || '',
+      customQuestions: (payload.questions && payload.questions.length > 0) ? payload.questions.slice(0, 5) : []
+    });
+
+    /* 동일 링크 재접속 시 기존 대화가 이미 있다면 절대 지우지 않고 이어서 진행 */
+    if (!existingSess || !sess.messages || sess.messages.length === 0) {
+      sess.customQuestions = (payload.questions && payload.questions.length > 0) ? payload.questions.slice(0, 5) : [];
+      sess.customIndex = 0;
+      sess.customCompleted = false;
+      sess.voiceGreetingDataUrl = payload.voiceDataUrl || sess.voiceGreetingDataUrl || '';
+      postOpeningQuestionForSession(sess, true);
+      state.inviteArrivalMessage = sess.voiceGreetingDataUrl
+        ? (sess.partnerName + '에게서 안부 목소리와 질문이 도착했습니다')
+        : (sess.partnerName + '에게서 안부 질문이 도착했습니다');
+    } else {
+      state.inviteArrivalMessage = '';
+      showToast('이전에 나누시던 ' + sess.partnerName + '과의 대화를 이어서 열었어요.');
+    }
+
+    if (userInitiated) {
+      var firstQ = getLatestQuestionText(sess);
+      if (sess.voiceGreetingDataUrl) {
+        playVoiceGreetingThenQuestion(sess.voiceGreetingDataUrl, firstQ);
+      } else if (firstQ) {
+        unlockAndSpeakKorean(state.inviteArrivalMessage + '. ' + firstQ, false);
+      }
+    }
+
+    switchView('chat', !isPreview);
+  }
+
+  /* ==========================================================
      서랍 메뉴 & 10주 주제 선택기
      ========================================================== */
-  function countAuthorReplies(ws) {
-    var msgs = (ws && ws.messages) ? ws.messages : [];
+  function countAuthorReplies(sess) {
+    var msgs = (sess && sess.messages) ? sess.messages : [];
     var c = 0;
     var i;
     for (i = 0; i < msgs.length; i++) {
@@ -592,6 +1034,12 @@
   }
 
   function updateDrawerContents() {
+    /* 어머니(수신자) 링크 접속 잠금 모드에서는 자녀용·설정용 버튼을 숨겨 오조작 차단 */
+    var locked = !!state.isRecipientLocked;
+    $('btnGoCreatorDrawer').classList.toggle('hidden', locked);
+    $('btnChangePartnerDrawer').classList.toggle('hidden', locked);
+    $('drawerDemoSection').classList.toggle('hidden', locked);
+
     var sel = $('selectWeek');
     var list = $('drawerWeekList');
     if (sel) {
@@ -602,8 +1050,9 @@
       var i;
       for (i = 0; i < DATA.WEEKS.length; i++) {
         (function (w) {
-          var ws = state.weeks[String(w.week)];
-          var cnt = ws ? countAuthorReplies(ws) : 0;
+          var key = makeDirectSessionKey(state.partnerName, state.authorName, w.week);
+          var s = state.sessions[key];
+          var cnt = s ? countAuthorReplies(s) : 0;
           var btn = doc.createElement('button');
           btn.type = 'button';
           btn.className = 'drawer-week-btn' + (w.week === state.currentWeek ? ' is-active' : '');
@@ -628,16 +1077,26 @@
   function selectWeekAndOpenChat(weekNum) {
     stopVoiceListening(false);
     state.currentWeek = parseInt(weekNum, 10) || 1;
+    var meta = DATA.getRoleMeta(state.role);
     if (!state.partnerName) {
-      var meta = DATA.getRoleMeta(state.role);
       state.partnerName = meta.defaultPartner;
-      state.authorName = state.authorName || meta.defaultAuthor;
     }
-    var ws = ensureWeekState(state.currentWeek);
-    if (ws.messages.length === 0) {
-      postOpeningQuestionForWeek(state.currentWeek, true);
+    if (!state.authorName) {
+      state.authorName = meta.defaultAuthor;
     }
-    var latestQ = getLatestQuestionText(ws);
+    var key = makeDirectSessionKey(state.partnerName, state.authorName, state.currentWeek);
+    var sess = ensureSession(key, {
+      week: state.currentWeek,
+      partnerName: state.partnerName,
+      authorName: state.authorName,
+      authorBookName: state.authorBookName || state.authorName,
+      role: state.role,
+      partnerAvatar: state.partnerAvatar
+    });
+    if (sess.messages.length === 0) {
+      postOpeningQuestionForSession(sess, true);
+    }
+    var latestQ = getLatestQuestionText(sess);
     if (latestQ) {
       unlockAndSpeakKorean(latestQ, false);
     }
@@ -647,26 +1106,25 @@
   /* ==========================================================
      화면 2: 단일 카톡방 렌더링 & 3단 깔때기 질문 진행
      ========================================================== */
-  function postOpeningQuestionForWeek(weekNum, isFirstGreeting) {
-    var ws = ensureWeekState(weekNum);
-    var weekObj = DATA.getWeekByNumber(weekNum);
+  function postOpeningQuestionForSession(sess, isFirstGreeting) {
+    var weekObj = DATA.getWeekByNumber(sess.week);
     var msgText = '';
     var stageTag = '';
     var isCustom = false;
 
-    if (ws.customQuestions && ws.customQuestions.length > 0 && ws.customIndex < ws.customQuestions.length) {
-      var cq = ws.customQuestions[ws.customIndex];
-      msgText = DATA.formatQuestionByRole(cq, state.role, state.authorName, state.partnerName, isFirstGreeting);
-      stageTag = '가족 맞춤 질문 💌 (' + (ws.customIndex + 1) + '/' + ws.customQuestions.length + ')';
+    if (sess.customQuestions && sess.customQuestions.length > 0 && sess.customIndex < sess.customQuestions.length) {
+      var cq = sess.customQuestions[sess.customIndex];
+      msgText = DATA.formatQuestionByRole(cq, sess.role, sess.authorName, sess.partnerName, isFirstGreeting);
+      stageTag = '가족 맞춤 질문 💌 (' + (sess.customIndex + 1) + '/' + sess.customQuestions.length + ')';
       isCustom = true;
     } else {
-      var setObj = weekObj.sets[ws.setIndex % weekObj.sets.length];
-      var stObj = setObj.stages[ws.stageIndex % setObj.stages.length];
-      msgText = DATA.formatQuestionByRole(stObj.core, state.role, state.authorName, state.partnerName, isFirstGreeting);
+      var setObj = weekObj.sets[sess.setIndex % weekObj.sets.length];
+      var stObj = setObj.stages[sess.stageIndex % setObj.stages.length];
+      msgText = DATA.formatQuestionByRole(stObj.core, sess.role, sess.authorName, sess.partnerName, isFirstGreeting);
       stageTag = stObj.tag;
     }
 
-    ws.messages.push({
+    sess.messages.push({
       id: 'm_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
       sender: 'partner',
       kind: 'question',
@@ -695,26 +1153,41 @@
   }
 
   function renderChatView() {
-    var ws = ensureWeekState(state.currentWeek);
-    if (ws.messages.length === 0) {
-      postOpeningQuestionForWeek(state.currentWeek, true);
+    var sess = getActiveSession();
+    if (sess.messages.length === 0) {
+      postOpeningQuestionForSession(sess, true);
     }
 
-    var weekObj = DATA.getWeekByNumber(state.currentWeek);
+    state.currentWeek = sess.week;
+    state.partnerName = sess.partnerName;
+    state.authorName = sess.authorName;
+    state.role = sess.role;
+
+    var weekObj = DATA.getWeekByNumber(sess.week);
     $('chatCurrentWeekPill').textContent = '📚 ' + weekObj.title;
     updateHeaderTitle();
 
-    /* 초대 링크 도착 환영 배너 */
+    /* 미리보기 복귀 바 */
+    $('previewReturnBar').classList.toggle('hidden', !isCreatorPreviewMode);
+
+    /* 초대 링크 도착 환영 배너 (시니어 선택지 0개 — 버튼 1개로 육성 또는 첫 질문 재생) */
     var arrivalBanner = $('inviteArrivalBanner');
     if (state.inviteArrivalMessage) {
       $('inviteArrivalText').textContent = state.inviteArrivalMessage;
+      if (sess.voiceGreetingDataUrl) {
+        $('inviteArrivalSub').textContent = '아래 큰 버튼을 누르시면 ' + sess.partnerName + '의 안부 목소리가 먼저 들립니다.';
+        $('btnArrivalHearFirst').textContent = '🔊 ' + sess.partnerName + ' 목소리 듣기';
+      } else {
+        $('inviteArrivalSub').textContent = '아래 큰 버튼을 누르시면 첫 질문을 목소리로 읽어 드립니다.';
+        $('btnArrivalHearFirst').textContent = '🔊 첫 질문 소리 듣기';
+      }
       arrivalBanner.classList.remove('hidden');
     } else {
       arrivalBanner.classList.add('hidden');
     }
 
     /* 대화 횟수 -> 원고 엮기 활성화 */
-    var replies = countAuthorReplies(ws);
+    var replies = countAuthorReplies(sess);
     var weaveBtn = $('btnWeaveManuscript');
     var weaveRow = $('weaveBarRow');
     var progEl = $('turnProgressLabel');
@@ -729,21 +1202,58 @@
       progEl.textContent = '💬 대화를 2번 이상 나누면 글로 엮어드려요 (' + replies + '/2회)';
     }
 
+    /* 가족 맞춤 질문 완주 완료 카드 */
+    var doneCard = $('customDoneCard');
+    if (sess.customCompleted) {
+      $('customDoneTitle').textContent = '🎉 ' + sess.partnerName + DATA.josa(sess.partnerName, '이', '가') + ' 보낸 질문에 모두 답하셨어요!';
+      doneCard.classList.remove('hidden');
+    } else {
+      doneCard.classList.add('hidden');
+    }
+
     renderDockMode();
-    renderChatMessages(ws);
+    renderChatMessages(sess);
   }
 
-  function renderChatMessages(ws) {
+  function renderChatMessages(sess) {
     var feed = $('chatMessages');
     feed.innerHTML = '';
 
-    var weekObj = DATA.getWeekByNumber(state.currentWeek);
+    var weekObj = DATA.getWeekByNumber(sess.week);
     var divider = doc.createElement('div');
     divider.className = 'chat-week-divider';
-    divider.textContent = '📚 ' + weekObj.title + ' · ' + weekObj.subtitle;
+    divider.textContent = '📚 ' + weekObj.title + ' · 인터뷰어: ' + sess.partnerName;
     feed.appendChild(divider);
 
-    var msgs = ws.messages || [];
+    /* 자녀 10초 안부 육성이 담긴 경우 언제든 다시 들을 수 있는 상단 말풍선 카드 */
+    if (sess.voiceGreetingDataUrl) {
+      var vRow = doc.createElement('div');
+      vRow.className = 'msg-row is-partner';
+      var vAv = doc.createElement('div');
+      vAv.className = 'msg-avatar';
+      renderAvatarInto(vAv, sess.partnerAvatar, sess.role);
+      vRow.appendChild(vAv);
+
+      var vCol = doc.createElement('div');
+      vCol.className = 'msg-col';
+      var vName = doc.createElement('div');
+      vName.className = 'msg-sender-name';
+      vName.textContent = sess.partnerName;
+      vCol.appendChild(vName);
+
+      var vBtn = doc.createElement('button');
+      vBtn.type = 'button';
+      vBtn.className = 'btn-voice-greeting-replay';
+      vBtn.textContent = '🔊 ' + sess.partnerName + '의 안부 목소리 듣기';
+      vBtn.addEventListener('click', function () {
+        playVoiceGreetingThenQuestion(sess.voiceGreetingDataUrl, '');
+      });
+      vCol.appendChild(vBtn);
+      vRow.appendChild(vCol);
+      feed.appendChild(vRow);
+    }
+
+    var msgs = sess.messages || [];
     var i;
     for (i = 0; i < msgs.length; i++) {
       var m = msgs[i];
@@ -753,7 +1263,7 @@
       if (m.sender === 'partner') {
         var av = doc.createElement('div');
         av.className = 'msg-avatar';
-        renderAvatarInto(av, state.partnerAvatar, state.role);
+        renderAvatarInto(av, sess.partnerAvatar, sess.role);
         row.appendChild(av);
       }
 
@@ -763,7 +1273,7 @@
       if (m.sender === 'partner') {
         var sName = doc.createElement('div');
         sName.className = 'msg-sender-name';
-        sName.textContent = state.partnerName || DATA.getRoleMeta(state.role).defaultPartner;
+        sName.textContent = sess.partnerName;
         col.appendChild(sName);
       }
 
@@ -786,7 +1296,6 @@
       timeEl.textContent = m.time || '';
       col.appendChild(timeEl);
 
-      /* 각 질문 말풍선 바로 아래 엄지손가락 버튼 2종: [🔊 질문 크게 다시 듣기] + [🔄 다른 쉬운 질문으로 바꿀래요] */
       if (m.sender === 'partner' && m.kind === 'question') {
         (function (questionText, msgIndex) {
           var actions = doc.createElement('div');
@@ -825,25 +1334,25 @@
 
   /* 다른 쉬운 질문으로 교체 */
   function handleSwapEasierQuestion(targetIndex) {
-    var ws = ensureWeekState(state.currentWeek);
-    var weekObj = DATA.getWeekByNumber(state.currentWeek);
+    var sess = getActiveSession();
+    var weekObj = DATA.getWeekByNumber(sess.week);
     var nextText = '';
     var nextTag = '';
     var isCustom = false;
 
-    if (ws.customQuestions && ws.customQuestions.length > 0 && ws.customIndex + 1 < ws.customQuestions.length) {
-      ws.customIndex += 1;
-      nextText = DATA.formatQuestionByRole(ws.customQuestions[ws.customIndex], state.role, state.authorName, state.partnerName, false);
-      nextTag = '가족 맞춤 질문 💌 (' + (ws.customIndex + 1) + '/' + ws.customQuestions.length + ')';
+    if (sess.customQuestions && sess.customQuestions.length > 0 && sess.customIndex + 1 < sess.customQuestions.length) {
+      sess.customIndex += 1;
+      nextText = DATA.formatQuestionByRole(sess.customQuestions[sess.customIndex], sess.role, sess.authorName, sess.partnerName, false);
+      nextTag = '가족 맞춤 질문 💌 (' + (sess.customIndex + 1) + '/' + sess.customQuestions.length + ')';
       isCustom = true;
     } else {
-      if (ws.customQuestions && ws.customQuestions.length > 0) {
-        ws.customIndex = ws.customQuestions.length;
+      if (sess.customQuestions && sess.customQuestions.length > 0) {
+        sess.customIndex = sess.customQuestions.length;
       }
-      ws.setIndex = (ws.setIndex + 1) % weekObj.sets.length;
-      var setObj = weekObj.sets[ws.setIndex];
-      var stObj = setObj.stages[ws.stageIndex % setObj.stages.length];
-      nextText = DATA.formatQuestionByRole(stObj.core, state.role, state.authorName, state.partnerName, false);
+      sess.setIndex = (sess.setIndex + 1) % weekObj.sets.length;
+      var setObj = weekObj.sets[sess.setIndex];
+      var stObj = setObj.stages[sess.stageIndex % setObj.stages.length];
+      nextText = DATA.formatQuestionByRole(stObj.core, sess.role, sess.authorName, sess.partnerName, false);
       nextTag = stObj.tag + ' (다른 질문)';
     }
 
@@ -857,21 +1366,20 @@
       time: nowTimeLabel()
     };
 
-    var msgs = ws.messages;
+    var msgs = sess.messages;
     if (typeof targetIndex === 'number' && targetIndex === msgs.length - 1 && msgs[targetIndex].kind === 'question') {
       msgs[targetIndex] = newMsg;
     } else {
       msgs.push(newMsg);
     }
 
-    /* 사용자 터치 직후 즉시 낭독 */
     unlockAndSpeakKorean(nextText, false);
     renderChatView();
     scheduleSave();
     showToast('다른 쉬운 질문으로 바꿔 드렸어요.');
   }
 
-  /* 저자님 답변 전송 -> 핵심 단어 공감 맞장구 -> 다음 질문 -> 자동 낭독 */
+  /* 저자님 답변 전송 -> 공감 맞장구 -> 맞춤 질문 완주 감지 또는 다음 질문 */
   function submitAuthorReply(rawText) {
     var text = String(rawText || '').trim();
     if (!text) {
@@ -879,9 +1387,9 @@
       return;
     }
 
-    var ws = ensureWeekState(state.currentWeek);
+    var sess = getActiveSession();
     var msgId = 'a_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
-    ws.messages.push({
+    sess.messages.push({
       id: msgId,
       sender: 'author',
       kind: 'answer',
@@ -899,10 +1407,10 @@
       $('piiChatAlert').classList.add('hidden');
     }
 
-    /* 1. 핵심 단어 인용 따뜻한 공감 맞장구 말풍선 */
-    var turns = countAuthorReplies(ws);
-    var empathyText = DATA.buildEmpathyBubble(text, state.role, state.authorName, turns - 1);
-    ws.messages.push({
+    /* 1. 핵심 단어 인용 따뜻한 공감 맞장구 */
+    var turns = countAuthorReplies(sess);
+    var empathyText = DATA.buildEmpathyBubble(text, sess.role, sess.authorName, turns - 1);
+    sess.messages.push({
       id: 'e_' + Date.now() + '_emp',
       sender: 'partner',
       kind: 'empathy',
@@ -910,51 +1418,62 @@
       time: nowTimeLabel()
     });
 
-    /* 2. 다음 3단 깔때기 질문 */
-    var weekObj = DATA.getWeekByNumber(state.currentWeek);
-    var nextQuestionText = '';
-    var nextTag = '';
-    var isCustom = false;
-
-    if (ws.customQuestions && ws.customQuestions.length > 0 && ws.customIndex + 1 < ws.customQuestions.length) {
-      ws.customIndex += 1;
-      nextQuestionText = DATA.formatQuestionByRole(ws.customQuestions[ws.customIndex], state.role, state.authorName, state.partnerName, false);
-      nextTag = '가족 맞춤 질문 💌 (' + (ws.customIndex + 1) + '/' + ws.customQuestions.length + ')';
-      isCustom = true;
-    } else {
-      if (ws.customQuestions && ws.customQuestions.length > 0 && ws.customIndex < ws.customQuestions.length) {
-        ws.customIndex = ws.customQuestions.length;
-        ws.stageIndex = 0;
+    /* 2. 맞춤 질문 진행 중 마지막 질문에 방금 답한 경우 -> 완주 카드 표시 (기계적 점프 방지) */
+    if (sess.customQuestions && sess.customQuestions.length > 0 && sess.customIndex < sess.customQuestions.length) {
+      if (sess.customIndex + 1 < sess.customQuestions.length) {
+        sess.customIndex += 1;
+        var nextCustomQ = DATA.formatQuestionByRole(sess.customQuestions[sess.customIndex], sess.role, sess.authorName, sess.partnerName, false);
+        sess.messages.push({
+          id: 'q_' + Date.now() + '_next',
+          sender: 'partner',
+          kind: 'question',
+          stageTag: '가족 맞춤 질문 💌 (' + (sess.customIndex + 1) + '/' + sess.customQuestions.length + ')',
+          isCustom: true,
+          text: nextCustomQ,
+          time: nowTimeLabel()
+        });
+        unlockAndSpeakKorean(empathyText + ' ' + nextCustomQ, false);
       } else {
-        ws.stageIndex += 1;
+        /* 맞춤 질문 전부 완주! */
+        sess.customIndex = sess.customQuestions.length;
+        sess.customCompleted = true;
+        var doneSpeech = empathyText + ' ' + sess.partnerName + DATA.josa(sess.partnerName, '이', '가') + ' 보낸 질문에 모두 답하셨어요! 지금 한 편의 글로 엮어 보세요.';
+        unlockAndSpeakKorean(doneSpeech, false);
       }
-
-      var currentSet = weekObj.sets[ws.setIndex % weekObj.sets.length];
-      if (ws.stageIndex < currentSet.stages.length) {
-        var stObj = currentSet.stages[ws.stageIndex];
-        nextQuestionText = DATA.formatQuestionByRole(stObj.core, state.role, state.authorName, state.partnerName, false);
-        nextTag = stObj.tag;
-      } else {
-        nextQuestionText = DATA.buildCycleClosingQuestion(state.role, state.authorName, weekObj);
-        nextTag = '오늘 이야기 완주 ✨';
-        ws.setIndex = (ws.setIndex + 1) % weekObj.sets.length;
-        ws.stageIndex = 0;
-      }
+      renderChatView();
+      scheduleSave();
+      return;
     }
 
-    ws.messages.push({
+    /* 3. 일반 K-GAB 10주 3단 깔때기 질문 진행 */
+    var weekObj = DATA.getWeekByNumber(sess.week);
+    sess.stageIndex += 1;
+    var currentSet = weekObj.sets[sess.setIndex % weekObj.sets.length];
+    var nextQuestionText = '';
+    var nextTag = '';
+
+    if (sess.stageIndex < currentSet.stages.length) {
+      var stObj = currentSet.stages[sess.stageIndex];
+      nextQuestionText = DATA.formatQuestionByRole(stObj.core, sess.role, sess.authorName, sess.partnerName, false);
+      nextTag = stObj.tag;
+    } else {
+      nextQuestionText = DATA.buildCycleClosingQuestion(sess.role, sess.authorName, weekObj);
+      nextTag = '오늘 이야기 완주 ✨';
+      sess.setIndex = (sess.setIndex + 1) % weekObj.sets.length;
+      sess.stageIndex = 0;
+    }
+
+    sess.messages.push({
       id: 'q_' + Date.now() + '_next',
       sender: 'partner',
       kind: 'question',
       stageTag: nextTag,
-      isCustom: isCustom,
+      isCustom: false,
       text: nextQuestionText,
       time: nowTimeLabel()
     });
 
-    /* 사용자 전송 클릭 콜스택 안에서 즉시 낭독 */
     unlockAndSpeakKorean(empathyText + ' ' + nextQuestionText, false);
-
     renderChatView();
     scheduleSave();
   }
@@ -1007,7 +1526,6 @@
 
     var SpeechRec = global.SpeechRecognition || global.webkitSpeechRecognition;
 
-    /* 기존 입력창에 이미 작성된 내용이 있다면 절대 지우지 않고 committedText로 승계 */
     var existing = ($('voiceDraftTextarea').value || '').trim();
     if (existing) {
       committedText = existing;
@@ -1047,7 +1565,6 @@
     if (!isRecordingDesired) {
       return;
     }
-    /* 기존 녹음 화면과 입력 텍스트를 전혀 리셋하지 않고 마이크만 조용히 재시작 */
     voiceRestartTimer = global.setTimeout(function () {
       voiceRestartTimer = null;
       if (!isRecordingDesired) {
@@ -1059,7 +1576,7 @@
           recognition.start();
           return;
         } catch (eStart) {
-          /* 일부 모바일 브라우저에서 재사용 start() 실패 시 새 인스턴스로 조용히 이어받기 */
+          /* fallback below */
         }
       }
       launchRecognitionInstance(SpeechRec);
@@ -1105,7 +1622,6 @@
         }
 
         if (newFinalChunk) {
-          /* 기존 확정 원고(committedText) 뒤에 공백과 함께 누적 이어붙이기 */
           committedText = joinTextAppendOnly(committedText, newFinalChunk);
         }
         interimText = nextInterim;
@@ -1116,7 +1632,6 @@
 
       recognition.onerror = function (event) {
         var err = event && event.error ? event.error : '';
-        /* 오류 시에도 작성 중인 임시 문장을 즉시 확정 원고에 합산해 유실 차단 */
         flushInterimToCommitted();
         if (err === 'no-speech' || err === 'aborted') {
           if (isRecordingDesired) {
@@ -1132,11 +1647,8 @@
       };
 
       recognition.onend = function () {
-        /* 1. 미완성 임시 문장(interimText)이 남아 있다면 즉시 committedText에 합산해 유실 원천 차단 */
         flushInterimToCommitted();
         lastProcessedFinalIndex = -1;
-
-        /* 2. 사용자가 [✅ 다 말했어요]를 누르기 전까지는 UI·텍스트를 절대 초기화하지 않고 마이크만 조용히 재시작 */
         if (isRecordingDesired) {
           quietRestartMicrophone(SpeechRec);
         }
@@ -1149,7 +1661,6 @@
   }
 
   function stopVoiceListening(clearText) {
-    /* 종료 직전 남아 있던 임시 문장도 먼저 확정 버퍼로 안전하게 합산 */
     flushInterimToCommitted();
     isRecordingDesired = false;
     clearVoiceRestartTimer();
@@ -1178,14 +1689,23 @@
   }
 
   /* ==========================================================
-     화면 3: 원고 완성 · 빨간 펜 수술 · 편지 그림 저장 · 카톡 공유
+     화면 3: 원고 완성 · 공식 서지 표기(저자/인터뷰어) · 편지 그림 공유
      ========================================================== */
-  function renderManuscriptView(forceRegenerate) {
-    var ws = ensureWeekState(state.currentWeek);
-    var weekObj = DATA.getWeekByNumber(state.currentWeek);
-    var ms = ws.manuscript;
+  function getEffectiveAuthorBookName(sess) {
+    var typed = ($('inputAuthorBookName') ? $('inputAuthorBookName').value : '').trim();
+    return typed || sess.authorBookName || sess.authorName || '저자님';
+  }
 
-    $('msWeekBadge').textContent = weekObj.title + ' · ' + state.partnerName + '와 나눈 이야기';
+  function renderManuscriptView(forceRegenerate) {
+    var sess = getActiveSession();
+    var weekObj = DATA.getWeekByNumber(sess.week);
+    var ms = sess.manuscript;
+    var bookAuthor = sess.authorBookName || sess.authorName || '저자님';
+
+    $('msWeekBadge').textContent = weekObj.title + ' · ' + sess.partnerName + DATA.josa(sess.partnerName, '과', '와') + ' 나눈 이야기';
+    $('inputAuthorBookName').value = bookAuthor;
+    $('msInterviewerDisplay').textContent = sess.partnerName;
+    $('btnShareKakao').textContent = '💌 ' + sess.partnerName + '에게 편지 그림·원고 바로 보내기';
     $('redPenPanel').classList.add('hidden');
     $('familyReplyPreviewBox').classList.add('hidden');
     $('postcardPreviewWrap').classList.add('hidden');
@@ -1193,9 +1713,9 @@
     if (forceRegenerate || !ms.text) {
       var woven = SCRIBE.weaveManuscript({
         weekObj: weekObj,
-        partnerName: state.partnerName,
-        authorName: state.authorName,
-        messages: ws.messages
+        partnerName: sess.partnerName,
+        authorName: bookAuthor,
+        messages: sess.messages
       });
       ms.suggestions = woven.titleSuggestions;
       if (!ms.userEditedTitle || !ms.title) {
@@ -1229,14 +1749,14 @@
         btn.className = 'btn-title-chip';
         btn.textContent = '✨ ' + titleText;
         btn.addEventListener('click', function () {
-          var ws = ensureWeekState(state.currentWeek);
-          if (ws.manuscript.userEditedTitle && $('inputManuscriptTitle').value.trim() && $('inputManuscriptTitle').value.trim() !== titleText) {
+          var sess = getActiveSession();
+          if (sess.manuscript.userEditedTitle && $('inputManuscriptTitle').value.trim() && $('inputManuscriptTitle').value.trim() !== titleText) {
             if (!global.confirm('직접 고쳐 쓰신 제목을 이 추천 제목으로 바꿀까요?')) {
               return;
             }
           }
-          ws.manuscript.title = titleText;
-          ws.manuscript.userEditedTitle = false;
+          sess.manuscript.title = titleText;
+          sess.manuscript.userEditedTitle = false;
           $('inputManuscriptTitle').value = titleText;
           scheduleSave();
           showToast('추천 제목으로 바꿨어요.');
@@ -1264,25 +1784,34 @@
     }
   }
 
-  /* [🖼️ 가족에게 보낼 예쁜 편지 그림 저장] */
+  function buildCurrentPostcardDataUrl() {
+    var sess = getActiveSession();
+    var weekObj = DATA.getWeekByNumber(sess.week);
+    var title = ($('inputManuscriptTitle').value || '').trim() || (weekObj.shortTitle + ' 이야기');
+    var body = ($('textareaManuscriptBody').value || '').trim();
+    var bookAuthor = getEffectiveAuthorBookName(sess);
+
+    return SCRIBE.generatePostcardImage({
+      partnerName: sess.partnerName || '사랑하는 가족',
+      authorName: bookAuthor,
+      weekTitle: weekObj.title,
+      title: title,
+      body: body,
+      dateStr: formatTodayKorean()
+    });
+  }
+
+  /* [🖼️ 갤러리에 예쁜 편지 그림 저장] */
   function handleSavePostcardImage() {
     var body = ($('textareaManuscriptBody').value || '').trim();
     if (!body) {
       showToast('편지 그림으로 만들 이야기가 아직 비어 있어요.');
       return;
     }
-    var weekObj = DATA.getWeekByNumber(state.currentWeek);
-    var title = ($('inputManuscriptTitle').value || '').trim() || (weekObj.shortTitle + ' 이야기');
-
-    var dataUrl = SCRIBE.generatePostcardImage({
-      partnerName: state.partnerName || '사랑하는 가족',
-      authorName: state.authorName || '저자님',
-      weekTitle: weekObj.title,
-      title: title,
-      body: body,
-      dateStr: formatTodayKorean()
-    });
-
+    var sess = getActiveSession();
+    var weekObj = DATA.getWeekByNumber(sess.week);
+    var bookAuthor = getEffectiveAuthorBookName(sess);
+    var dataUrl = buildCurrentPostcardDataUrl();
     if (!dataUrl) {
       showToast('편지 그림을 만드는 중 문제가 생겼어요.');
       return;
@@ -1291,29 +1820,32 @@
     $('postcardPreviewImg').src = dataUrl;
     $('postcardPreviewWrap').classList.remove('hidden');
 
-    /* 자동 파일 다운로드 (스마트폰 갤러리·다운로드 폴더 저장) */
     try {
-      var safeAuthor = String(state.authorName || '저자님').replace(/[^가-힣a-zA-Z0-9]/g, '');
+      var safeAuthor = String(bookAuthor).replace(/[^가-힣a-zA-Z0-9]/g, '') || '저자님';
       var a = doc.createElement('a');
       a.href = dataUrl;
       a.download = '가족편지_' + safeAuthor + '_' + weekObj.week + '주.png';
       doc.body.appendChild(a);
       a.click();
       doc.body.removeChild(a);
-      showToast('예쁜 편지 그림을 저장했어요! 가족에게 바로 보내 보세요.');
+      showToast('예쁜 편지 그림을 저장했어요!');
     } catch (e) {
       showToast('아래 편지 그림을 길게 눌러 사진함에 저장해 주세요.');
     }
   }
 
-  /* [💌 카카오톡으로 바로 보내기] (모바일 기본 공유창 우선 -> 클립보드 폴백) */
+  /* [💌 가족에게 편지 그림·원고 바로 보내기] — 편지 그림 PNG 파일 공유 우선 -> 전체 원고 텍스트 폴백 */
   function handleShareToKakao() {
-    var weekObj = DATA.getWeekByNumber(state.currentWeek);
+    var sess = getActiveSession();
+    var weekObj = DATA.getWeekByNumber(sess.week);
     var title = ($('inputManuscriptTitle').value || '').trim() || (weekObj.shortTitle + ' 이야기');
     var body = ($('textareaManuscriptBody').value || '').trim();
+    var bookAuthor = getEffectiveAuthorBookName(sess);
+
     var cardText = SCRIBE.buildFamilyReplyCard({
-      partnerName: state.partnerName,
-      authorName: state.authorName,
+      partnerName: sess.partnerName,
+      authorName: bookAuthor,
+      role: sess.role,
       weekTitle: weekObj.title,
       title: title,
       body: body
@@ -1322,27 +1854,58 @@
     $('familyReplyPreviewText').textContent = cardText;
     $('familyReplyPreviewBox').classList.remove('hidden');
 
+    var dataUrl = buildCurrentPostcardDataUrl();
+    if (dataUrl) {
+      $('postcardPreviewImg').src = dataUrl;
+      $('postcardPreviewWrap').classList.remove('hidden');
+    }
+
     if (global.navigator && global.navigator.share) {
+      /* 1순위: 편지 그림 PNG 파일 + 감사 인사 동시 공유 */
+      if (dataUrl && SCRIBE.dataUrlToPngFile && global.navigator.canShare) {
+        var pngFile = SCRIBE.dataUrlToPngFile(dataUrl, '가족편지_' + weekObj.week + '주.png');
+        if (pngFile) {
+          try {
+            if (global.navigator.canShare({ files: [pngFile] })) {
+              global.navigator.share({
+                title: '[K-GAB 가족대화] ' + title,
+                text: cardText,
+                files: [pngFile]
+              }).then(function () {
+                showToast(sess.partnerName + '에게 예쁜 편지 그림을 보냈어요!');
+              }, function () {
+                copyTextToClipboard(cardText, function () {
+                  showToast('답장 원고 전체를 복사해 두었어요. 카톡에 바로 붙여넣기 하세요!');
+                });
+              });
+              return;
+            }
+          } catch (eFile) {
+            /* fallback to text share */
+          }
+        }
+      }
+
+      /* 2순위: 전체 원고 텍스트 공유 */
       try {
         global.navigator.share({
           title: '[K-GAB 가족대화] ' + title,
           text: cardText
         }).then(function () {
-          showToast('가족에게 이야기를 보냈어요!');
+          showToast(sess.partnerName + '에게 이야기를 보냈어요!');
         }, function () {
-          /* 공유창 닫기 시에도 복사해 두어 바로 붙여넣기 가능하게 배려 */
           copyTextToClipboard(cardText, function () {
-            showToast('답장 글을 복사해 두었어요. 카카오톡에 바로 붙여넣기 하세요!');
+            showToast('답장 원고 전체를 복사해 두었어요. 카톡에 붙여넣기 하세요!');
           });
         });
         return;
-      } catch (e) {
+      } catch (eText) {
         /* fallback below */
       }
     }
 
     copyTextToClipboard(cardText, function () {
-      showToast('카카오톡에 보낼 답장 글을 복사했어요! 대화창에 붙여넣기 하세요.');
+      showToast('카카오톡에 보낼 답장 원고 전체를 복사했어요! 대화창에 붙여넣기 하세요.');
     });
   }
 
@@ -1432,14 +1995,14 @@
     if (!lastRedPenResult || !lastRedPenResult.hasChanges) {
       return;
     }
-    var ws = ensureWeekState(state.currentWeek);
-    if (ws.manuscript.userEditedText) {
+    var sess = getActiveSession();
+    if (sess.manuscript.userEditedText) {
       if (!global.confirm('직접 고쳐 쓰신 본문에 빨간 펜 다듬기 내용을 적용할까요?')) {
         return;
       }
     }
-    ws.manuscript.text = lastRedPenResult.revised;
-    $('textareaManuscriptBody').value = ws.manuscript.text;
+    sess.manuscript.text = lastRedPenResult.revised;
+    $('textareaManuscriptBody').value = sess.manuscript.text;
     updateManuscriptCharCount();
     checkManuscriptPii();
     scheduleSave();
@@ -1448,16 +2011,18 @@
   }
 
   function handlePrintLargeManuscript() {
-    var weekObj = DATA.getWeekByNumber(state.currentWeek);
+    var sess = getActiveSession();
+    var weekObj = DATA.getWeekByNumber(sess.week);
     var title = ($('inputManuscriptTitle').value || '').trim() || (weekObj.shortTitle + ' 이야기');
     var body = ($('textareaManuscriptBody').value || '').trim();
+    var bookAuthor = getEffectiveAuthorBookName(sess);
     if (!body) {
       showToast('인쇄할 원고 내용이 비어 있어요.');
       return;
     }
     $('printTitle').textContent = title;
     $('printWeek').textContent = weekObj.title;
-    $('printAuthor').textContent = '지은이: ' + (state.authorName || '저자님') + ' (대화 상대: ' + (state.partnerName || '가족') + ')';
+    $('printAuthor').textContent = '저자: ' + bookAuthor + ' · 인터뷰어: ' + sess.partnerName;
     $('printDate').textContent = formatTodayKorean();
 
     var printBody = $('printBody');
@@ -1477,111 +2042,7 @@
   }
 
   /* ==========================================================
-     모달 1: 자녀·손주용 효도 질문 링크 만들기
-     ========================================================== */
-  var inviteQuestionValues = ['', '', ''];
-
-  function renderInviteQuestionInputs() {
-    var list = $('inviteQuestionsList');
-    list.innerHTML = '';
-    var i;
-    for (i = 0; i < inviteQuestionValues.length; i++) {
-      (function (idx) {
-        var row = doc.createElement('div');
-        row.className = 'invite-q-row';
-
-        var num = doc.createElement('span');
-        num.className = 'invite-q-num';
-        num.textContent = (idx + 1) + '.';
-        row.appendChild(num);
-
-        var inp = doc.createElement('input');
-        inp.type = 'text';
-        inp.className = 'invite-q-input';
-        inp.value = inviteQuestionValues[idx];
-        inp.placeholder = '예: 어릴 때 제일 좋아하셨던 음식은 뭐였어요?';
-        inp.addEventListener('input', function () {
-          inviteQuestionValues[idx] = inp.value;
-        });
-        row.appendChild(inp);
-
-        if (inviteQuestionValues.length > 3) {
-          var rm = doc.createElement('button');
-          rm.type = 'button';
-          rm.className = 'btn-remove-q';
-          rm.textContent = '✕';
-          rm.setAttribute('aria-label', '질문 삭제');
-          rm.addEventListener('click', function () {
-            inviteQuestionValues.splice(idx, 1);
-            renderInviteQuestionInputs();
-          });
-          row.appendChild(rm);
-        }
-
-        list.appendChild(row);
-      })(i);
-    }
-    $('btnAddInviteQuestion').disabled = inviteQuestionValues.length >= 5;
-  }
-
-  function openInviteModal() {
-    $('invSenderName').value = ($('inputPartnerName').value || state.partnerName || '').trim();
-    $('invAuthorName').value = ($('inputAuthorName').value || state.authorName || '').trim();
-    $('invRoleSelect').value = (state.role === 'grandchild' || state.role === 'child' || state.role === 'chronicler') ? state.role : 'child';
-    $('invWeekSelect').value = String(state.currentWeek || 1);
-    $('inviteResultBox').classList.add('hidden');
-    renderInviteQuestionInputs();
-    $('inviteModal').classList.remove('hidden');
-  }
-
-  function collectInvitePayload() {
-    var sender = ($('invSenderName').value || '').trim() || '큰딸 예지';
-    var author = ($('invAuthorName').value || '').trim() || '엄마';
-    var role = $('invRoleSelect').value || 'child';
-    var week = parseInt($('invWeekSelect').value, 10) || 1;
-    var qs = [];
-    var i;
-    for (i = 0; i < inviteQuestionValues.length; i++) {
-      var t = String(inviteQuestionValues[i] || '').trim();
-      if (t) {
-        qs.push(t);
-      }
-    }
-    if (qs.length === 0) {
-      qs = INVITE.getSampleFilialQuestions(role).slice(0, 3);
-    }
-    return {
-      partnerName: sender,
-      authorName: author,
-      role: role,
-      week: week,
-      questions: qs
-    };
-  }
-
-  function applyInviteArrival(payload, userInitiated) {
-    state.partnerName = payload.partnerName || '큰딸 예지';
-    state.authorName = payload.authorName || '엄마';
-    state.role = DATA.detectRoleFromName(state.partnerName, payload.role || 'child');
-    state.currentWeek = parseInt(payload.week, 10) || 1;
-    state.inviteArrivalMessage = state.partnerName + '에게서 안부 대화가 도착했습니다';
-
-    var ws = ensureWeekState(state.currentWeek);
-    ws.customQuestions = (payload.questions && payload.questions.length > 0) ? payload.questions.slice(0, 5) : [];
-    ws.customIndex = 0;
-    ws.messages = [];
-    ws.stageIndex = 0;
-
-    postOpeningQuestionForWeek(state.currentWeek, true);
-    var firstQ = getLatestQuestionText(ws);
-    if (userInitiated && firstQ) {
-      unlockAndSpeakKorean(state.inviteArrivalMessage + '. ' + firstQ, false);
-    }
-    switchView('chat', true);
-  }
-
-  /* ==========================================================
-     모달 2: 공용 기기용 2단계 확인 초기화
+     공용 기기 2단계 확인 초기화 & 강사 시연 도구
      ========================================================== */
   function openResetModal() {
     closeDrawer();
@@ -1592,6 +2053,7 @@
 
   function performFullReset() {
     stopVoiceListening(true);
+    stopCreatorRecording();
     stopSpeaking();
     releaseWakeLock();
     try {
@@ -1606,39 +2068,55 @@
         /* ignore */
       }
     }
+    creatorVoiceDataUrl = '';
+    creatorAvatarDataUrl = '';
+    creatorQuestions = ['', '', ''];
+    isCreatorPreviewMode = false;
     state = createDefaultState();
     applyFontLevel('normal', false);
     $('resetModal').classList.add('hidden');
-    switchView('start', false);
+    switchView('gate', false);
     updateAutosaveLabel('✓ 새 저자님 준비됨');
-    showToast('모든 기록을 비웠습니다. 새 저자님 이야기를 시작해 보세요.');
+    showToast('모든 기록을 비웠습니다. 처음 화면에서 새로 시작해 보세요.');
   }
 
-  /* ==========================================================
-     강사 시연 도구 (홍길동 & 손자 민준이)
-     ========================================================== */
   function loadInstructorDemoSample() {
     var sample = DATA.getDemoSampleData();
+    isCreatorPreviewMode = false;
+    state.isRecipientLocked = false;
     state.partnerName = sample.partnerName;
     state.authorName = sample.authorName;
+    state.authorBookName = sample.authorName;
     state.role = sample.role;
     state.partnerAvatar = '';
     state.currentWeek = sample.week;
     state.inviteArrivalMessage = '';
 
-    var ws = ensureWeekState(sample.week);
-    ws.setIndex = sample.setIndex;
-    ws.stageIndex = sample.stageIndex;
-    ws.customQuestions = [];
-    ws.customIndex = 0;
-    ws.messages = JSON.parse(JSON.stringify(sample.messages));
-    ws.manuscript = {
-      title: '',
-      text: '',
-      suggestions: [],
-      userEditedTitle: false,
-      userEditedText: false
+    var key = 'demo_hong_minjun_w1';
+    state.sessions[key] = {
+      key: key,
+      week: sample.week,
+      partnerName: sample.partnerName,
+      authorName: sample.authorName,
+      authorBookName: sample.authorName,
+      role: sample.role,
+      partnerAvatar: '',
+      voiceGreetingDataUrl: '',
+      setIndex: sample.setIndex,
+      stageIndex: sample.stageIndex,
+      customQuestions: [],
+      customIndex: 0,
+      customCompleted: false,
+      messages: JSON.parse(JSON.stringify(sample.messages)),
+      manuscript: {
+        title: '',
+        text: '',
+        suggestions: [],
+        userEditedTitle: false,
+        userEditedText: false
+      }
     };
+    state.activeSessionKey = key;
 
     var det = $('instructorDemoDetails');
     if (det) {
@@ -1653,7 +2131,7 @@
      이벤트 바인딩 및 초기화
      ========================================================== */
   function bindEvents() {
-    /* 1줄 슬림 헤더 & 서랍 메뉴 */
+    /* 56px 슬림 헤더 & 서랍 메뉴 */
     $('btnOpenDrawer').addEventListener('click', openDrawer);
     $('btnCloseDrawer').addEventListener('click', closeDrawer);
     $('drawerBackdrop').addEventListener('click', closeDrawer);
@@ -1665,7 +2143,6 @@
       }
     });
 
-    /* Wake Lock 탭 복귀 시 자동 재요청 */
     doc.addEventListener('visibilitychange', function () {
       if (doc.visibilityState === 'visible' && state.view === 'chat') {
         acquireWakeLock();
@@ -1688,9 +2165,14 @@
       showToast(state.ttsAutoRead ? '새 질문이 오면 목소리로 읽어 드려요.' : '목소리 자동 읽기를 껐어요.');
     });
 
+    $('btnGoCreatorDrawer').addEventListener('click', function () {
+      closeDrawer();
+      switchView('creator', false);
+    });
+
     $('btnChangePartnerDrawer').addEventListener('click', function () {
       closeDrawer();
-      switchView('start', true);
+      switchView('gate', false);
     });
 
     var currentFamilyLink = doc.querySelector('.drawer-link-current');
@@ -1721,15 +2203,108 @@
       }
       closeDrawer();
       applyInviteArrival({
-        partnerName: '큰딸 예지',
-        authorName: '엄마',
+        inviteId: 'demo_invite_jang',
+        partnerName: '장정업',
+        authorName: '어머니',
         role: 'child',
         week: 1,
-        questions: INVITE.getSampleFilialQuestions('child')
-      }, true);
+        questions: INVITE.getSampleFilialQuestions('child', '어머니')
+      }, { isPreview: false, userInitiated: true });
     });
 
-    /* 화면 1: 첫 시작 화면 */
+    /* 화면 0: 첫 화면 주체 2원화 게이트 */
+    $('btnChooseRoleChild').addEventListener('click', function () {
+      state.isRecipientLocked = false;
+      isCreatorPreviewMode = false;
+      switchView('creator', false);
+    });
+
+    $('btnChooseRoleParent').addEventListener('click', function () {
+      state.isRecipientLocked = false;
+      isCreatorPreviewMode = false;
+      switchView('start', false);
+    });
+
+    /* 화면 1-A: 자녀 질문 발송 스튜디오 */
+    $('btnCreatorBackGate').addEventListener('click', function () {
+      switchView('gate', false);
+    });
+
+    var creatorRoleBtns = doc.querySelectorAll('.btn-creator-role');
+    var ci;
+    for (ci = 0; ci < creatorRoleBtns.length; ci++) {
+      (function (btn) {
+        btn.addEventListener('click', function () {
+          creatorRole = btn.getAttribute('data-role') || 'child';
+          syncCreatorForm();
+        });
+      })(creatorRoleBtns[ci]);
+    }
+
+    $('btnAddInviteQuestion').addEventListener('click', function () {
+      if (creatorQuestions.length < 5) {
+        creatorQuestions.push('');
+        renderCreatorQuestionInputs();
+      }
+    });
+
+    $('btnFillSampleInviteQ').addEventListener('click', function () {
+      var typedAuthor = ($('invAuthorName').value || '').trim();
+      creatorQuestions = INVITE.getSampleFilialQuestions(creatorRole, typedAuthor);
+      renderCreatorQuestionInputs();
+      showToast('입력하신 호칭에 맞춰 추천 질문 4개를 채워 드렸어요.');
+    });
+
+    $('btnCreatorRecToggle').addEventListener('click', toggleCreatorVoiceRecord);
+    $('btnCreatorClearAudio').addEventListener('click', function () {
+      stopCreatorRecording();
+      creatorVoiceDataUrl = '';
+      $('creatorAudioPlayer').removeAttribute('src');
+      $('creatorAudioPreviewWrap').classList.add('hidden');
+      $('creatorRecTimer').textContent = '0초 / 10초';
+      $('btnCreatorRecToggle').textContent = '🔴 10초 안부 녹음 시작';
+    });
+
+    $('inputCreatorPhoto').addEventListener('change', function (ev) {
+      var files = ev.target.files;
+      if (files && files[0]) {
+        compressPhotoFile(files[0], function (dataUrl) {
+          creatorAvatarDataUrl = dataUrl;
+          renderAvatarInto($('creatorAvatarPreview'), creatorAvatarDataUrl, creatorRole);
+          $('btnCreatorRemovePhoto').classList.remove('hidden');
+          showToast('보낼 사진이 등록되었어요.');
+        });
+      }
+      ev.target.value = '';
+    });
+
+    $('btnCreatorRemovePhoto').addEventListener('click', function () {
+      creatorAvatarDataUrl = '';
+      renderAvatarInto($('creatorAvatarPreview'), '', creatorRole);
+      $('btnCreatorRemovePhoto').classList.add('hidden');
+    });
+
+    $('btnSendInviteKakao').addEventListener('click', function () {
+      finishCreatorShare('share');
+    });
+
+    $('btnCopyInviteLink').addEventListener('click', function () {
+      finishCreatorShare('copy');
+    });
+
+    $('btnPreviewInviteLink').addEventListener('click', function () {
+      var payload = collectCreatorPayload(true);
+      if (!payload) {
+        return;
+      }
+      applyInviteArrival(payload, { isPreview: true, userInitiated: true });
+    });
+
+    /* 화면 1-B: 부모님·저자님 직접 시작 (프리셋은 말투 전용 — 입력된 이름 절대 보존!) */
+    $('btnStartBackGate').addEventListener('click', function () {
+      switchView('gate', false);
+    });
+
     $('inputPartnerName').addEventListener('input', function () {
       updatePartnerParticle();
       state.partnerName = $('inputPartnerName').value.trim();
@@ -1740,6 +2315,7 @@
 
     $('inputAuthorName').addEventListener('input', function () {
       state.authorName = $('inputAuthorName').value.trim();
+      state.authorBookName = state.authorName;
       scheduleSave();
     });
 
@@ -1748,17 +2324,11 @@
     for (i = 0; i < presetBtns.length; i++) {
       (function (btn) {
         btn.addEventListener('click', function () {
-          var role = btn.getAttribute('data-role');
-          var defPartner = btn.getAttribute('data-partner');
-          var defAuthor = btn.getAttribute('data-author');
-          state.role = role;
-          state.partnerName = defPartner;
-          var curAuth = $('inputAuthorName').value.trim();
-          if (!curAuth || curAuth === '할머니' || curAuth === '엄마' || curAuth === '저자님') {
-            state.authorName = defAuthor;
-          }
+          /* 핵심 버그 수정: 프리셋은 오직 말투(role)만 변경하고 사용자가 입력한 이름은 절대 덮어쓰지 않음 */
+          state.role = btn.getAttribute('data-role') || 'child';
           syncStartFormFromState();
           scheduleSave();
+          showToast(DATA.getRoleMeta(state.role).badge + '를 선택했어요.');
         });
       })(presetBtns[i]);
     }
@@ -1766,7 +2336,13 @@
     $('inputPartnerPhoto').addEventListener('change', function (ev) {
       var files = ev.target.files;
       if (files && files[0]) {
-        handlePartnerPhotoUpload(files[0]);
+        compressPhotoFile(files[0], function (dataUrl) {
+          state.partnerAvatar = dataUrl;
+          renderAvatarInto($('startAvatarPreview'), state.partnerAvatar, state.role);
+          $('btnRemovePhoto').classList.remove('hidden');
+          scheduleSave();
+          showToast('상대방 사진이 등록되었어요.');
+        });
       }
       ev.target.value = '';
     });
@@ -1780,41 +2356,20 @@
 
     $('btnStartChat').addEventListener('click', startConversationFromForm);
 
-    /* 효도 질문 초대 링크 모달 */
-    $('btnOpenInviteModal').addEventListener('click', openInviteModal);
-    $('btnCloseInviteModal').addEventListener('click', function () { $('inviteModal').classList.add('hidden'); });
-    $('btnAddInviteQuestion').addEventListener('click', function () {
-      if (inviteQuestionValues.length < 5) {
-        inviteQuestionValues.push('');
-        renderInviteQuestionInputs();
-      }
-    });
-    $('btnFillSampleInviteQ').addEventListener('click', function () {
-      inviteQuestionValues = INVITE.getSampleFilialQuestions($('invRoleSelect').value);
-      renderInviteQuestionInputs();
-      showToast('추천 효도 질문을 채워 드렸어요.');
-    });
-    $('btnCopyInviteLink').addEventListener('click', function () {
-      var payload = collectInvitePayload();
-      var url = INVITE.createInviteUrl(payload);
-      var msg = INVITE.buildKakaoShareMessage(payload, url);
-      $('inviteGeneratedUrl').value = url;
-      $('inviteResultBox').classList.remove('hidden');
-      copyTextToClipboard(msg, function () {
-        showToast('카카오톡 공유용 초대 링크를 복사했어요!');
-      });
-    });
-    $('btnPreviewInviteLink').addEventListener('click', function () {
-      var payload = collectInvitePayload();
-      $('inviteModal').classList.add('hidden');
-      applyInviteArrival(payload, true);
+    /* 화면 2: 대화방 & 모바일 엄지 하단 바 */
+    $('btnReturnToCreator').addEventListener('click', function () {
+      isCreatorPreviewMode = false;
+      switchView('creator', false);
     });
 
-    /* 화면 2: 대화방 & 모바일 엄지 하단 바 */
     $('btnArrivalHearFirst').addEventListener('click', function () {
-      var ws = ensureWeekState(state.currentWeek);
-      var q = getLatestQuestionText(ws);
-      unlockAndSpeakKorean(state.inviteArrivalMessage + '. ' + q, true);
+      var sess = getActiveSession();
+      var q = getLatestQuestionText(sess);
+      if (sess.voiceGreetingDataUrl) {
+        playVoiceGreetingThenQuestion(sess.voiceGreetingDataUrl, q);
+      } else {
+        unlockAndSpeakKorean(state.inviteArrivalMessage + '. ' + q, true);
+      }
       state.inviteArrivalMessage = '';
       $('inviteArrivalBanner').classList.add('hidden');
       scheduleSave();
@@ -1824,17 +2379,34 @@
       switchView('manuscript', true);
     });
 
+    $('btnCustomDoneWeave').addEventListener('click', function () {
+      switchView('manuscript', true);
+    });
+
+    $('btnCustomDoneMore').addEventListener('click', function () {
+      var sess = getActiveSession();
+      sess.customCompleted = false;
+      sess.stageIndex = 0;
+      postOpeningQuestionForSession(sess, false);
+      var q = getLatestQuestionText(sess);
+      if (q) {
+        unlockAndSpeakKorean(q, false);
+      }
+      renderChatView();
+      scheduleSave();
+    });
+
     $('btnMaskChatPii').addEventListener('click', function () {
-      var ws = ensureWeekState(state.currentWeek);
+      var sess = getActiveSession();
       var k;
-      for (k = 0; k < ws.messages.length; k++) {
-        if (ws.messages[k].id === lastPiiMsgId) {
-          ws.messages[k].text = SCRIBE.maskPersonalInfo(ws.messages[k].text);
+      for (k = 0; k < sess.messages.length; k++) {
+        if (sess.messages[k].id === lastPiiMsgId) {
+          sess.messages[k].text = SCRIBE.maskPersonalInfo(sess.messages[k].text);
           break;
         }
       }
       $('piiChatAlert').classList.add('hidden');
-      renderChatMessages(ws);
+      renderChatMessages(sess);
       scheduleSave();
       showToast('개인정보를 안전하게 가렸어요.');
     });
@@ -1862,7 +2434,6 @@
     });
 
     $('voiceDraftTextarea').addEventListener('input', function () {
-      /* 저자님이 직접 고치신 텍스트도 committedText에 즉시 반영해 다음 음성 인식 시 덮어쓰기 방지 */
       committedText = ($('voiceDraftTextarea').value || '').trim();
       interimText = '';
     });
@@ -1899,9 +2470,16 @@
       }
     });
 
-    /* 화면 3: 완성 원고 · 빨간 펜 수술 · 편지 그림 저장 */
+    /* 화면 3: 완성 원고 · 서지 주체 표기 · 빨간 펜 수술 · 편지 그림 공유 */
     $('btnBackToChat').addEventListener('click', function () {
       switchView('chat', true);
+    });
+
+    $('inputAuthorBookName').addEventListener('input', function () {
+      var sess = getActiveSession();
+      sess.authorBookName = $('inputAuthorBookName').value.trim() || sess.authorName;
+      state.authorBookName = sess.authorBookName;
+      scheduleSave();
     });
 
     $('btnSavePostcard').addEventListener('click', handleSavePostcardImage);
@@ -1914,24 +2492,24 @@
     });
 
     $('inputManuscriptTitle').addEventListener('input', function () {
-      var ws = ensureWeekState(state.currentWeek);
-      ws.manuscript.title = $('inputManuscriptTitle').value;
-      ws.manuscript.userEditedTitle = true;
+      var sess = getActiveSession();
+      sess.manuscript.title = $('inputManuscriptTitle').value;
+      sess.manuscript.userEditedTitle = true;
       scheduleSave();
     });
 
     $('textareaManuscriptBody').addEventListener('input', function () {
-      var ws = ensureWeekState(state.currentWeek);
-      ws.manuscript.text = $('textareaManuscriptBody').value;
-      ws.manuscript.userEditedText = true;
+      var sess = getActiveSession();
+      sess.manuscript.text = $('textareaManuscriptBody').value;
+      sess.manuscript.userEditedText = true;
       updateManuscriptCharCount();
       checkManuscriptPii();
       scheduleSave();
     });
 
     $('btnRegenerateMs').addEventListener('click', function () {
-      var ws = ensureWeekState(state.currentWeek);
-      if (ws.manuscript.userEditedText) {
+      var sess = getActiveSession();
+      if (sess.manuscript.userEditedText) {
         if (!global.confirm('직접 고쳐 쓰신 원고가 있어요. 최신 대화 내용으로 새로 다시 엮을까요?')) {
           return;
         }
@@ -1947,9 +2525,9 @@
     });
 
     $('btnMaskMsPii').addEventListener('click', function () {
-      var ws = ensureWeekState(state.currentWeek);
-      ws.manuscript.text = SCRIBE.maskPersonalInfo($('textareaManuscriptBody').value);
-      $('textareaManuscriptBody').value = ws.manuscript.text;
+      var sess = getActiveSession();
+      sess.manuscript.text = SCRIBE.maskPersonalInfo($('textareaManuscriptBody').value);
+      $('textareaManuscriptBody').value = sess.manuscript.text;
       $('piiMsAlert').classList.add('hidden');
       updateManuscriptCharCount();
       scheduleSave();
@@ -1960,10 +2538,14 @@
     });
 
     $('btnCopyFullManuscript').addEventListener('click', function () {
-      var weekObj = DATA.getWeekByNumber(state.currentWeek);
+      var sess = getActiveSession();
+      var weekObj = DATA.getWeekByNumber(sess.week);
       var title = ($('inputManuscriptTitle').value || '').trim();
       var body = ($('textareaManuscriptBody').value || '').trim();
-      var full = '[' + weekObj.title + '] ' + title + '\n\n' + body + '\n\n— ' + (state.authorName || '저자님');
+      var bookAuthor = getEffectiveAuthorBookName(sess);
+      var full = '[' + weekObj.title + '] ' + title + '\n' +
+        '저자: ' + bookAuthor + ' · 인터뷰어: ' + sess.partnerName + '\n\n' +
+        body;
       copyTextToClipboard(full, function () {
         showToast('완성된 원고 전체를 복사했어요!');
       });
@@ -1979,19 +2561,35 @@
     applyFontLevel(state.fontLevel, false);
     bindEvents();
 
-    /* ?invite=... 접속 시 설정 화면 건너뛰고 즉시 대화방 열기 */
-    var invitePayload = INVITE.parseInviteFromLocation();
-    if (invitePayload) {
-      applyInviteArrival(invitePayload, false);
+    /* 1. 클라우드 보관함 초대 링크 (?id=...) 접속 시 분기 생략 -> 즉시 대화방 */
+    var cloudId = INVITE.getCloudInviteIdFromLocation();
+    if (cloudId) {
+      showToast('가족이 보낸 안부 목소리와 질문을 불러오는 중이에요…');
+      INVITE.fetchInviteFromCloud(cloudId, function (payload) {
+        applyInviteArrival(payload, { isPreview: false, userInitiated: false });
+      }, function (errMsg) {
+        showToast(errMsg || '초대 정보를 찾지 못해 첫 화면을 열었어요.');
+        switchView('gate', false);
+      });
       return;
     }
 
-    if (state.view === 'chat' && state.partnerName) {
-      switchView('chat', false);
-    } else if (state.view === 'manuscript' && state.partnerName) {
-      switchView('manuscript', false);
-    } else {
+    /* 2. 무서버 초대 링크 (?invite=...) 접속 시 분기 생략 -> 즉시 대화방 */
+    var invitePayload = INVITE.parseInviteFromLocation();
+    if (invitePayload) {
+      applyInviteArrival(invitePayload, { isPreview: false, userInitiated: false });
+      return;
+    }
+
+    /* 3. 저장된 진행 화면 복원 또는 2원화 역할 선택 게이트 표시 */
+    if ((state.view === 'chat' || state.view === 'manuscript') && state.activeSessionKey && state.sessions[state.activeSessionKey]) {
+      switchView(state.view, false);
+    } else if (state.view === 'creator') {
+      switchView('creator', false);
+    } else if (state.view === 'start') {
       switchView('start', false);
+    } else {
+      switchView('gate', false);
     }
   }
 

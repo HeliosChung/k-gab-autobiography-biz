@@ -135,7 +135,7 @@
 
     /* 분량이 400자 미만으로 너무 짧으면 사실 추가 없이 회고 여운 문장 1줄만 부드럽게 보완 */
     if (essayText.length < 400) {
-      essayText += '\n\n앞으로도 이렇게 소소한 안부를 나누며 내 인생의 한 장면을 차곡차곡 남겨 두고 싶다. 오늘 ' + authorName + '의 이름으로 기록한 이 이야기가 가족들에게 작은 미소로 전해지기를 바란다.';
+      essayText += '\n\n앞으로도 이렇게 소소한 안부를 나누며 내 인생의 한 장면을 차곡차곡 남겨 두고 싶다. 오늘 ' + authorName + '의 목소리로 기록한 이 이야기가 가족들에게 작은 미소로 전해지기를 바란다.';
     }
 
     return {
@@ -380,24 +380,57 @@
   }
 
   /* ==========================================================
-     질문해 준 가족에게 보낼 답장 카드 생성
+     질문해 준 가족에게 보낼 답장 카드 생성 (전체 원고 보존 + 관계별 어투 + 서지 주체 표기)
      ========================================================== */
   function buildFamilyReplyCard(options) {
     var partnerName = options.partnerName || '사랑하는 가족';
     var authorName = options.authorName || '저자님';
+    var role = options.role || 'child';
     var weekTitle = options.weekTitle || '1주 뿌리와 가족';
     var title = options.title || '오늘 나눈 내 인생 이야기';
     var body = String(options.body || '').trim();
-    var previewBody = body.length > 480 ? (body.slice(0, 480).replace(/\s+$/g, '') + '…') : body;
 
-    return '💌 ' + partnerName + '에게 보내는 자서전 답장 카드\n' +
+    var greetingLine = '';
+    if (role === 'grandchild' || role === 'child') {
+      greetingLine = partnerName + ', 오늘 다정하게 안부 물어봐 줘서 참 고마웠어.\n' +
+        '덕분에 잊고 있던 옛날이야기를 이렇게 한 편의 글로 남겼단다.';
+    } else {
+      greetingLine = partnerName + '님, 오늘 정성껏 질문해 주셔서 감사합니다.\n' +
+        '덕분에 소중한 인생의 기억을 한 편의 자서전 글로 남겼습니다.';
+    }
+
+    return '💌 ' + partnerName + '에게 보내는 자서전 답장\n' +
       '━━━━━━━━━━━━━━━━━━\n' +
-      '📖 [' + weekTitle + '] ' + title + '\n\n' +
-      partnerName + ', 오늘 다정하게 안부 물어봐 줘서 참 고마웠어.\n' +
-      '덕분에 잊고 있던 옛날이야기를 이렇게 한 편의 글로 남겼단다.\n\n' +
-      previewBody + '\n' +
+      '📖 [' + weekTitle + '] ' + title + '\n' +
+      '✍️ 저자: ' + authorName + ' · 인터뷰어: ' + partnerName + '\n\n' +
+      greetingLine + '\n\n' +
+      body + '\n' +
       '━━━━━━━━━━━━━━━━━━\n' +
-      '💛 ' + authorName + ' 올림 (K-GAB 가족대화 자서전)';
+      '💛 저자 ' + authorName + ' 올림 (K-GAB 가족대화 자서전)';
+  }
+
+  /* PNG DataURL -> 모바일 Web Share API 전송용 File 객체 변환 */
+  function dataUrlToPngFile(dataUrl, fileName) {
+    try {
+      var parts = String(dataUrl || '').split(',');
+      if (parts.length < 2) {
+        return null;
+      }
+      var binStr = global.atob(parts[1]);
+      var len = binStr.length;
+      var bytes = new Uint8Array(len);
+      var i;
+      for (i = 0; i < len; i++) {
+        bytes[i] = binStr.charCodeAt(i);
+      }
+      var blob = new Blob([bytes], { type: 'image/png' });
+      if (typeof global.File === 'function') {
+        return new global.File([blob], fileName || '가족편지.png', { type: 'image/png' });
+      }
+      return null;
+    } catch (e) {
+      return null;
+    }
   }
 
   /* ==========================================================
@@ -543,32 +576,32 @@
       by += lineHeight;
     }
 
-    /* 7. 하단 서명 및 낙관 도장 */
+    /* 7. 하단 공식 서지 주체 표기(저자 · 인터뷰어) 및 낙관 도장 */
     ctx.strokeStyle = '#DFC4A3';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(104, H - 210);
-    ctx.lineTo(W - 104, H - 210);
+    ctx.moveTo(104, H - 220);
+    ctx.lineTo(W - 104, H - 220);
     ctx.stroke();
 
     ctx.fillStyle = '#4A3F36';
-    ctx.font = 'bold 34px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
-    ctx.fillText(authorName + ' 올림', 104, H - 150);
+    ctx.font = 'bold 32px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
+    ctx.fillText('저자: ' + authorName + '  ·  인터뷰어: ' + partnerName, 104, H - 158);
 
     if (dateStr) {
       ctx.fillStyle = '#75685C';
-      ctx.font = '26px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
-      ctx.fillText(dateStr, 104, H - 102);
+      ctx.font = '25px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
+      ctx.fillText(dateStr + ' · K-GAB 가족대화 자서전', 104, H - 108);
     }
 
     /* 따뜻한 붉은 낙관 도장 */
     ctx.strokeStyle = '#B83A24';
     ctx.lineWidth = 4;
-    ctx.strokeRect(W - 216, H - 186, 108, 86);
+    ctx.strokeRect(W - 216, H - 190, 108, 86);
     ctx.fillStyle = '#B83A24';
     ctx.font = 'bold 28px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
-    ctx.fillText('마음', W - 190, H - 156);
-    ctx.fillText('편지', W - 190, H - 122);
+    ctx.fillText('마음', W - 190, H - 160);
+    ctx.fillText('편지', W - 190, H - 126);
 
     try {
       return canvas.toDataURL('image/png');
@@ -584,6 +617,7 @@
     detectPersonalInfo: detectPersonalInfo,
     maskPersonalInfo: maskPersonalInfo,
     buildFamilyReplyCard: buildFamilyReplyCard,
-    generatePostcardImage: generatePostcardImage
+    generatePostcardImage: generatePostcardImage,
+    dataUrlToPngFile: dataUrlToPngFile
   };
 })(window);

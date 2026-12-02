@@ -515,6 +515,405 @@ a:focus-visible {
 }
 
 /* ==========================================================
+   화면 0: 첫 화면 주체(역할) 2원화 게이트 & 화면 1-A 자녀 스튜디오
+   ========================================================== */
+.gate-section,
+.creator-section {
+  padding: 16px 12px calc(32px + env(safe-area-inset-bottom));
+}
+
+.gate-card,
+.creator-card {
+  background: var(--bg-card);
+  border: 2px solid var(--border-soft);
+  border-radius: var(--radius-lg);
+  padding: 20px 14px;
+  box-shadow: var(--shadow-card);
+}
+
+.gate-card {
+  text-align: center;
+}
+
+.gate-heading {
+  margin: 0 0 8px;
+  font-size: 1.32rem;
+  font-weight: 800;
+  line-height: 1.4;
+}
+
+.gate-sub {
+  margin: 0 0 18px;
+  font-size: 0.92rem;
+  color: var(--ink-secondary);
+}
+
+.role-gate-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.role-choice-card {
+  width: 100%;
+  padding: 18px 16px;
+  border-radius: 16px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: transform 0.12s ease;
+}
+
+.role-card-child {
+  border: 2.5px solid #D9B400;
+  background: #FFF9D6;
+  color: #2B1D00;
+}
+
+.role-card-parent {
+  border: 2.5px solid var(--brand-warm);
+  background: #FFF3E8;
+  color: #2A160B;
+}
+
+.role-card-icon {
+  font-size: 2rem;
+  line-height: 1.1;
+}
+
+.role-card-title {
+  font-size: 1.12rem;
+  font-weight: 800;
+}
+
+.role-card-desc {
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--ink-secondary);
+}
+
+.section-top-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.btn-mini-back {
+  min-height: 40px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border-strong);
+  background: #FAF7F2;
+  font-weight: 800;
+  font-size: 0.86rem;
+}
+
+.creator-badge,
+.author-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.creator-badge {
+  background: #FFF3BF;
+  color: #6E4A00;
+}
+
+.author-badge {
+  background: var(--brand-soft);
+  color: var(--brand-warm-dark);
+}
+
+.creator-heading {
+  margin: 0 0 6px;
+  font-size: 1.22rem;
+  font-weight: 800;
+}
+
+.creator-intro {
+  margin: 0 0 14px;
+  font-size: 0.9rem;
+  color: var(--ink-secondary);
+}
+
+.creator-subblock {
+  margin-bottom: 14px;
+}
+
+.field-block-label {
+  display: block;
+  font-weight: 800;
+  font-size: 0.88rem;
+  margin-bottom: 6px;
+}
+
+.tone-pill-group {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.btn-creator-role {
+  min-width: 0;
+  min-height: 46px;
+  padding: 8px 6px;
+  border-radius: 10px;
+  border: 2px solid var(--border-soft);
+  background: #FAF7F2;
+  font-weight: 800;
+  font-size: 0.84rem;
+}
+
+.btn-creator-role.is-selected {
+  border-color: var(--brand-warm);
+  background: #FFF1E0;
+  color: var(--brand-warm-dark);
+}
+
+/* 자녀 선택형 10초 안부 음성 녹음 카드 */
+.creator-voice-details {
+  margin: 14px 0;
+  padding: 12px;
+  background: #FFF9F2;
+  border: 2px dashed #DFB48E;
+  border-radius: 14px;
+}
+
+.creator-voice-summary {
+  cursor: pointer;
+  font-weight: 800;
+  font-size: 0.96rem;
+  color: var(--brand-warm-dark);
+  list-style: none;
+}
+
+.creator-voice-summary::-webkit-details-marker {
+  display: none;
+}
+
+.creator-voice-summary::before {
+  content: "▸ ";
+}
+
+.creator-voice-details[open] .creator-voice-summary::before {
+  content: "▾ ";
+}
+
+.creator-voice-body {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #EFE0CF;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.voice-opt-desc {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--ink-secondary);
+}
+
+.voice-rec-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.btn-creator-rec {
+  flex: 1 1 180px;
+  min-height: 52px;
+  padding: 10px 14px;
+  border: none;
+  border-radius: 12px;
+  background: #C81E1E;
+  color: #FFFFFF;
+  font-weight: 800;
+  font-size: 0.96rem;
+}
+
+.btn-creator-rec.is-recording {
+  background: #1B6E47;
+}
+
+.creator-rec-timer {
+  font-weight: 800;
+  font-size: 0.94rem;
+  color: #991B1B;
+}
+
+.creator-audio-preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.creator-audio-el {
+  flex: 1 1 200px;
+  max-width: 100%;
+  height: 44px;
+}
+
+.creator-photo-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.voice-privacy-note {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--accent-green);
+  font-weight: 700;
+}
+
+.invite-share-tip {
+  margin: 8px 0 0;
+  font-size: 0.84rem;
+  color: #145335;
+  font-weight: 700;
+}
+
+.creator-cta-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+/* 미리보기 복귀 바 & 맞춤 질문 완주 카드 & 서지 주체 카드 */
+.preview-return-bar {
+  background: #1C4D87;
+  color: #FFFFFF;
+  padding: 10px 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.btn-return-creator {
+  min-height: 40px;
+  padding: 6px 12px;
+  border: none;
+  border-radius: 8px;
+  background: #FEE500;
+  color: #1B1815;
+  font-weight: 800;
+  font-size: 0.86rem;
+}
+
+.custom-done-card {
+  margin: 0 12px 150px;
+  padding: 16px 14px;
+  background: #FFFBF0;
+  border: 2.5px solid var(--brand-warm);
+  border-radius: 16px;
+  box-shadow: var(--shadow-card);
+  text-align: center;
+}
+
+.custom-done-card strong {
+  display: block;
+  font-size: 1.08rem;
+  color: var(--brand-warm-dark);
+  margin-bottom: 6px;
+}
+
+.custom-done-card p {
+  margin: 0 0 12px;
+  font-size: 0.9rem;
+  color: var(--ink-secondary);
+}
+
+.custom-done-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.btn-voice-greeting-replay {
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 2px solid var(--brand-warm);
+  background: #FFF3E5;
+  color: var(--brand-warm-dark);
+  font-weight: 800;
+  font-size: 0.92rem;
+}
+
+.attribution-card {
+  margin: 14px 0;
+  padding: 12px;
+  background: #FAF6F0;
+  border: 1.5px solid #DFD2C3;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.attribution-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.attr-label {
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: var(--ink-secondary);
+}
+
+.attr-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 8px;
+  background: #FFFFFF;
+  font-weight: 800;
+}
+
+.attribution-meta {
+  font-size: 0.9rem;
+  color: var(--ink-primary);
+}
+
+.drawer-link-current {
+  border-color: var(--brand-warm);
+  background: var(--brand-soft);
+  color: var(--brand-warm-dark);
+}
+
+.drawer-current-tag {
+  font-size: 0.76rem;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--brand-warm);
+  color: #FFFFFF;
+}
+
+html.font-xlarge .tone-pill-group {
+  grid-template-columns: 1fr;
+}
+
+/* ==========================================================
    2. 화면 1: 극단적으로 단순화된 첫 시작 화면
    ========================================================== */
 .start-section {
