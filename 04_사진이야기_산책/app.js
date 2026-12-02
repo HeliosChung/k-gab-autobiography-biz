@@ -1766,6 +1766,8 @@ window.KGAB_WALK.createAppendOnlySpeechBuffer = function (initialText) {
         recognition.interimResults = true;
         recRuntime.recognition = recognition;
         var lastProcessedFinalIndex = -1;
+        recRuntime.confSum = 0;
+        recRuntime.confCount = 0;
 
         recognition.onresult = function (event) {
           var newFinal = "";
@@ -1778,6 +1780,10 @@ window.KGAB_WALK.createAppendOnlySpeechBuffer = function (initialText) {
             if (res.isFinal) {
               if (i <= lastProcessedFinalIndex) continue;
               lastProcessedFinalIndex = i;
+              if (typeof res[0].confidence === "number" && res[0].confidence > 0) {
+                recRuntime.confSum += res[0].confidence;
+                recRuntime.confCount += 1;
+              }
               newFinal += (newFinal ? " " : "") + transcript.trim();
             } else {
               newInterim += transcript;
@@ -1989,9 +1995,20 @@ window.KGAB_WALK.createAppendOnlySpeechBuffer = function (initialText) {
     }
 
     var sc = state.scenes[recRuntime.sceneIndex];
+    var voiceAnalysis = null;
+    var avgConf = recRuntime.confCount > 0 ? (recRuntime.confSum / recRuntime.confCount) : -1;
+    recRuntime.confSum = 0;
+    recRuntime.confCount = 0;
+
     if (sc) {
       if (recRuntime.mode === "voice" && finalText) {
-        sc.story = finalText;
+        if (window.KGAB_WALK && window.KGAB_WALK.scribeEngine && window.KGAB_WALK.scribeEngine.analyzeVoiceUtterance) {
+          voiceAnalysis = window.KGAB_WALK.scribeEngine.analyzeVoiceUtterance(finalText, avgConf);
+          sc.story = voiceAnalysis.correctedText || finalText;
+          speechBuffer.syncManualEdit(sc.story);
+        } else {
+          sc.story = finalText;
+        }
       }
       sc.savedAt = formatTimeNow();
       persistState(true);
@@ -2001,8 +2018,14 @@ window.KGAB_WALK.createAppendOnlySpeechBuffer = function (initialText) {
     renderStampBar();
     renderActiveScene();
 
-    if (!silent && !hadActiveRecorder) {
-      toast("✅ 말씀하신 이야기가 안전하게 저장되었습니다.", "emerald");
+    if (!silent) {
+      if (voiceAnalysis && voiceAnalysis.needsClarification) {
+        toast("🎙️ " + voiceAnalysis.clarificationText, "");
+      } else if (voiceAnalysis && voiceAnalysis.summaryReply) {
+        toast(voiceAnalysis.summaryReply, "emerald");
+      } else if (!hadActiveRecorder) {
+        toast("✅ 말씀하신 이야기가 안전하게 저장되었습니다.", "emerald");
+      }
     }
   }
 

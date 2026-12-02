@@ -734,11 +734,247 @@ window.KGAB_WALK.scribeEngine = (function () {
     };
   }
 
+  /* ========================================================================
+     8. 문맥 기반 음성 발음 오인식 자동 보정 · 전체 문장 종합 요약 · 정중한 되묻기
+        - 앞단어 자르기 폐기: 전체 발화에서 핵심 소재·정서 종합
+        - 같은 문장 뒷부분 정확 어휘와 앞부분 오인식 음운 대조 자동 교정
+        - 저신뢰·모호 발화 시 억지 감동 금지 -> 정중한 되묻기
+     ======================================================================== */
+  var VOICE_LIFE_VOCAB = {
+    food: [
+      "냉이 된장국", "쑥 된장국", "달래 된장국", "시래기국", "된장국", "된장찌개",
+      "김치찌개", "청국장", "미역국", "쑥국", "콩나물국", "국밥", "꽁보리밥", "보리밥",
+      "비빔밥", "누룽지", "수제비", "칼국수", "국수", "부침개", "인절미", "송편", "떡국",
+      "냉이", "쑥", "달래", "두릅", "시래기", "고사리", "도라지", "나물", "김장", "김치",
+      "동치미", "고구마", "감자", "옥수수", "고등어", "잡채", "불고기", "도시락", "집밥", "밥상"
+    ],
+    play: [
+      "구슬치기", "고무줄놀이", "고무줄", "딱지치기", "숨바꼭질", "소풍", "운동회",
+      "라디오", "전축", "노래", "골목", "학교", "교실", "친구", "단짝", "선생님", "사진", "여행", "바다", "산"
+    ],
+    family: [
+      "어머니", "엄마", "아버지", "아빠", "할머니", "할아버지", "언니", "오빠", "누나", "형", "동생",
+      "남편", "아내", "아들", "딸", "손자", "손녀", "손주", "식구", "가족", "부모님",
+      "고향", "옛집", "마당", "부엌", "아궁이", "장독대", "대청마루", "연탄불", "가마솥", "명절"
+    ],
+    work: [
+      "월급봉투", "월급", "품삯", "공장", "농사", "밭매기", "시장", "장날", "일터",
+      "직장", "동료", "재봉틀", "주판", "장부", "보릿고개", "살림", "다듬이질"
+    ]
+  };
+
+  var VOICE_PHONETIC_RULES = [
+    { re: /나는\s*란이(?=\s*(?:된장국|된장찌개|국|찌개|나물|무침))/g, to: "나는 냉이", from: "나는란이" },
+    { re: /(^|[^가-힣])(?:란이|난이|랑이|냉기)(?=\s*(?:된장국|된장찌개|나물|무침))/g, to: "$1냉이", from: "란이" },
+    { re: /시레기|실애기/g, to: "시래기", from: "시레기" },
+    { re: /보리고개/g, to: "보릿고개", from: "보리고개" },
+    { re: /수재비/g, to: "수제비", from: "수재비" },
+    { re: /부침게/g, to: "부침개", from: "부침게" },
+    { re: /누릉지/g, to: "누룽지", from: "누릉지" },
+    { re: /공보리밥/g, to: "꽁보리밥", from: "공보리밥" },
+    { re: /동침이/g, to: "동치미", from: "동침이" },
+    { re: /쑥꾹/g, to: "쑥국", from: "쑥꾹" },
+    { re: /청국짱/g, to: "청국장", from: "청국짱" },
+    { re: /달레(?=\s*(?:된장국|된장찌개|장|나물|무침))/g, to: "달래", from: "달레" },
+    { re: /두릎/g, to: "두릅", from: "두릎" },
+    { re: /아궁니/g, to: "아궁이", from: "아궁니" },
+    { re: /가마솓/g, to: "가마솥", from: "가마솓" },
+    { re: /장독때/g, to: "장독대", from: "장독때" },
+    { re: /대청말루/g, to: "대청마루", from: "대청말루" },
+    { re: /연탄뿔/g, to: "연탄불", from: "연탄뿔" },
+    { re: /구술치기/g, to: "구슬치기", from: "구술치기" },
+    { re: /닥지치기/g, to: "딱지치기", from: "닥지치기" },
+    { re: /재봉툴/g, to: "재봉틀", from: "재봉툴" },
+    { re: /월급뽕투/g, to: "월급봉투", from: "월급뽕투" },
+    { re: /다드미질/g, to: "다듬이질", from: "다드미질" }
+  ];
+
+  function decomposeHangulJamo(str) {
+    var out = "";
+    for (var i = 0; i < str.length; i++) {
+      var code = str.charCodeAt(i);
+      if (code >= 0xAC00 && code <= 0xD7A3) {
+        var idx = code - 0xAC00;
+        var cho = Math.floor(idx / 588);
+        var jung = Math.floor((idx % 588) / 28);
+        var jong = idx % 28;
+        out += String.fromCharCode(0x1100 + cho) + String.fromCharCode(0x1161 + jung) + (jong ? String.fromCharCode(0x11A7 + jong) : "");
+      } else {
+        out += str.charAt(i);
+      }
+    }
+    return out;
+  }
+
+  function calcPhoneticSim(a, b) {
+    if (!a || !b) return 0;
+    if (a === b) return 1;
+    var da = decomposeHangulJamo(a);
+    var db = decomposeHangulJamo(b);
+    var maxLen = Math.max(da.length, db.length);
+    if (!maxLen) return 0;
+    var matches = 0;
+    var used = {};
+    for (var i = 0; i < da.length; i++) {
+      var ch = da.charAt(i);
+      var pos = db.indexOf(ch);
+      while (pos !== -1 && used[pos]) pos = db.indexOf(ch, pos + 1);
+      if (pos !== -1) {
+        used[pos] = true;
+        matches += 1;
+      }
+    }
+    return matches / maxLen;
+  }
+
+  function correctVoiceMisrecognition(rawText) {
+    var text = String(rawText || "").replace(/\s+/g, " ").trim();
+    var corrections = [];
+    if (!text) return { correctedText: "", corrections: corrections };
+
+    for (var i = 0; i < VOICE_PHONETIC_RULES.length; i++) {
+      var rule = VOICE_PHONETIC_RULES[i];
+      if (rule.re.test(text)) {
+        rule.re.lastIndex = 0;
+        var prev = text;
+        text = text.replace(rule.re, rule.to);
+        if (text !== prev) corrections.push({ from: rule.from, to: rule.to });
+      }
+    }
+
+    var knownInSentence = [];
+    var cats = ["food", "play", "family", "work"];
+    for (var c = 0; c < cats.length; c++) {
+      var list = VOICE_LIFE_VOCAB[cats[c]];
+      for (var k = 0; k < list.length; k++) {
+        if (list[k].length >= 2 && list[k].indexOf(" ") === -1 && text.indexOf(list[k]) !== -1) {
+          knownInSentence.push(list[k]);
+        }
+      }
+    }
+
+    if (knownInSentence.length > 0) {
+      var tokens = text.split(" ");
+      for (var ti = 0; ti < tokens.length; ti++) {
+        var tok = tokens[ti];
+        var cleanTok = tok.replace(/[.,!?~"'()]/g, "");
+        var prefixPronoun = "";
+        var tail = cleanTok;
+        var pMatch = cleanTok.match(/^(나는|내가|저는|제가|우리)(.{2,4})$/);
+        if (pMatch) {
+          prefixPronoun = pMatch[1];
+          tail = pMatch[2];
+        }
+        if (tail.length < 2 || tail.length > 4) continue;
+        var alreadyKnown = false;
+        for (var m = 0; m < knownInSentence.length; m++) {
+          if (tail === knownInSentence[m] || cleanTok.indexOf(knownInSentence[m]) !== -1) {
+            alreadyKnown = true;
+            break;
+          }
+        }
+        if (alreadyKnown) continue;
+        if (/^(시절|그때|옛날|어릴|요즘|지금|항상|자주|정말|너무|진짜|그냥|반찬|먹으|지냈|좋아|살았|있었|없었)/.test(tail)) continue;
+        if (/(에서|으로|으며|하며|었고|하고|이면|인데|에도|에는|까지|부터)$/.test(tail)) continue;
+
+        for (var m2 = 0; m2 < knownInSentence.length; m2++) {
+          var target = knownInSentence[m2];
+          if (tail.length !== target.length) continue;
+          var shareSyl = false;
+          for (var s = 0; s < tail.length; s++) {
+            if (tail.charAt(s) === target.charAt(s)) { shareSyl = true; break; }
+          }
+          if (shareSyl && text.lastIndexOf(target) > text.indexOf(cleanTok) && calcPhoneticSim(tail, target) >= 0.62) {
+            var replaced = prefixPronoun ? (prefixPronoun + " " + target) : target;
+            tokens[ti] = tok.replace(cleanTok, replaced);
+            corrections.push({ from: cleanTok, to: replaced });
+            break;
+          }
+        }
+      }
+      text = tokens.join(" ").replace(/\s+/g, " ").trim();
+    }
+
+    return { correctedText: text, corrections: corrections };
+  }
+
+  function analyzeVoiceUtterance(rawText, avgConfidence) {
+    var corr = correctVoiceMisrecognition(rawText);
+    var corrected = corr.correctedText;
+    var entities = [];
+    var seen = {};
+
+    var foodMods = ["냉이", "쑥", "달래", "시래기", "김치", "콩나물", "두릅", "보리", "미역"];
+    var foodHeads = ["된장국", "된장찌개", "찌개", "나물", "국", "밥"];
+    for (var fm = 0; fm < foodMods.length; fm++) {
+      if (corrected.indexOf(foodMods[fm]) === -1) continue;
+      for (var fh = 0; fh < foodHeads.length; fh++) {
+        if (corrected.indexOf(foodHeads[fh]) !== -1 && foodMods[fm] !== foodHeads[fh]) {
+          var comp = foodMods[fm] + " " + foodHeads[fh];
+          if (!seen[comp]) { seen[comp] = true; entities.push(comp); }
+          break;
+        }
+      }
+    }
+
+    var cats = ["food", "play", "family", "work"];
+    for (var c = 0; c < cats.length; c++) {
+      var list = VOICE_LIFE_VOCAB[cats[c]];
+      for (var k = 0; k < list.length; k++) {
+        var term = list[k];
+        if (corrected.indexOf(term) !== -1 && !seen[term]) {
+          var covered = entities.some(function (e) { return e.indexOf(term) !== -1; });
+          if (!covered) { seen[term] = true; entities.push(term); }
+        }
+      }
+    }
+
+    var stripped = corrected
+      .replace(/[.,!?~"'()\[\]{}]/g, " ")
+      .replace(/\b(?:응+|어+|음+|아+|글쎄|그니까|그러니까|저기|있잖아|있잖아요|그냥|좀|참|뭐|할까)\b/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    var hasPred = /(해|해요|했|였|었|았|먹|가|와|봐|좋|맛|살|일|놀|웃|울|있|없|돼|지라|구먼|했제|셨제|더라고|거든요|지요|네요|어요|아요|다$|야$)/.test(corrected);
+
+    var unclear = !stripped || stripped.length <= 2 ||
+      (typeof avgConfidence === "number" && avgConfidence > 0 && avgConfidence < 0.55 && entities.length === 0) ||
+      (entities.length === 0 && stripped.length <= 7) ||
+      (entities.length === 0 && !hasPred && stripped.length <= 10);
+
+    if (unclear) {
+      return {
+        correctedText: corrected,
+        corrections: corr.corrections,
+        needsClarification: true,
+        clarificationText: "방금 말씀하신 부분이 조금 흐리게 들렸어요. 어떤 이야기인지 한 번만 더 천천히 들려주실 수 있을까요?",
+        summaryReply: "",
+        primaryTopic: ""
+      };
+    }
+
+    var primary = entities[0] || "";
+    var secondary = entities[1] || "";
+    var reply = primary
+      ? ("🌿 \"" + primary + "\"" + (secondary ? ("와 \"" + secondary + "\"") : "") + "에 담긴 소중한 장면을 생생하게 잘 받아 적었습니다. 저자님만의 입말이 따뜻하게 살아 있네요!")
+      : "🌿 저자님의 소중한 추억 이야기가 한 편의 장면으로 잘 담겼습니다. 고유의 입말은 그대로 살려 두었습니다.";
+
+    return {
+      correctedText: corrected,
+      corrections: corr.corrections,
+      needsClarification: false,
+      clarificationText: "",
+      summaryReply: reply,
+      primaryTopic: primary
+    };
+  }
+
   return {
     cleanDictation: cleanDictation,
     extractSceneFacts: extractSceneFacts,
     extractDialectExpressions: extractDialectExpressions,
     detectSensitiveInfo: detectSensitiveInfo,
+    correctVoiceMisrecognition: correctVoiceMisrecognition,
+    analyzeVoiceUtterance: analyzeVoiceUtterance,
     composeEpisode: composeEpisode,
     composeFullManuscript: composeFullManuscript,
     runThreeWordSurgery: runThreeWordSurgery

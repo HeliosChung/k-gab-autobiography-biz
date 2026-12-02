@@ -4696,6 +4696,8 @@ window.KGAB.studioView = (function () {
       interimText: "",
       paraPrefix: paraPrefix,
       paraSuffix: paraSuffix,
+      confSum: 0,
+      confCount: 0,
       userStopped: false,
       restartTimer: null
     };
@@ -4722,6 +4724,10 @@ window.KGAB.studioView = (function () {
             if (res.isFinal) {
               if (i <= lastProcessedFinalIndex) continue;
               lastProcessedFinalIndex = i;
+              if (typeof res[0].confidence === "number" && res[0].confidence > 0) {
+                sess.confSum += res[0].confidence;
+                sess.confCount += 1;
+              }
               newFinalChunk = joinVoiceSpace(newFinalChunk, textPart);
             } else {
               liveInterimChunk = joinVoiceSpace(liveInterimChunk, textPart);
@@ -4817,13 +4823,25 @@ window.KGAB.studioView = (function () {
   }
 
   function stopRecording() {
+    var analysisFeedback = null;
     if (voiceSession) {
-      voiceSession.userStopped = true;
-      if (voiceSession.restartTimer) {
-        clearTimeout(voiceSession.restartTimer);
-        voiceSession.restartTimer = null;
+      var activeSess = voiceSession;
+      activeSess.userStopped = true;
+      if (activeSess.restartTimer) {
+        clearTimeout(activeSess.restartTimer);
+        activeSess.restartTimer = null;
       }
-      commitInterimBuffer(voiceSession);
+      commitInterimBuffer(activeSess);
+
+      if (activeSess.committedText && window.KGAB && window.KGAB.redPenEngine && window.KGAB.redPenEngine.analyzeVoiceUtterance) {
+        var avgConf = activeSess.confCount > 0 ? (activeSess.confSum / activeSess.confCount) : -1;
+        analysisFeedback = window.KGAB.redPenEngine.analyzeVoiceUtterance(activeSess.committedText, avgConf);
+        if (analysisFeedback.correctedText && analysisFeedback.correctedText !== activeSess.committedText) {
+          activeSess.committedText = analysisFeedback.correctedText;
+          applyVoiceBufferToTarget(activeSess, activeSess.committedText, "");
+          flushAutoSaveNow();
+        }
+      }
       voiceSession = null;
     }
     if (state.recognition) {
@@ -4833,6 +4851,13 @@ window.KGAB.studioView = (function () {
     releaseWakeLock();
     state.isRecording = false;
     state.recordingTarget = null;
+    if (analysisFeedback && window.KGAB && window.KGAB.app && window.KGAB.app.toast) {
+      if (analysisFeedback.needsClarification) {
+        window.KGAB.app.toast("🎙️ " + analysisFeedback.clarificationText, "gold");
+      } else if (analysisFeedback.summaryReply) {
+        window.KGAB.app.toast(analysisFeedback.summaryReply, "emerald");
+      }
+    }
   }
 
   function openPodPreviewModal() {

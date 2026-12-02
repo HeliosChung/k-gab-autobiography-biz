@@ -84,7 +84,7 @@
           <summary class="demo-summary">강사 시연 도구 열기</summary>
           <div class="demo-body">
             <p class="demo-desc">강의 현장에서 대화·음성 낭독·원고 엮기·빨간 펜 수술·편지 그림 저장을 바로 시연할 때 사용하세요.</p>
-            <button type="button" id="btnLoadDemoSample" class="btn-demo-load">🎬 예시 대화 채우기 (홍길동 · 손자 민준이)</button>
+            <button type="button" id="btnLoadDemoSample" class="btn-demo-load">🎬 예시 대화 채우기 (홍길동 · 시연용 손자)</button>
             <button type="button" id="btnDemoInvitePreview" class="btn-demo-secondary">💌 초대 링크 도착 화면 시연 (장정업 → 어머니)</button>
           </div>
         </details>
@@ -124,150 +124,206 @@
     </section>
 
     <!-- ==========================================
-         화면 1-A: 자녀·손주 전용 질문 & 10초 안부 발송 스튜디오
+         화면 1-A: 모드 2 — 부모님께 질문 링크 보내기 (자녀·손주 질문자용)
+         1단계(위): 관계·말투 선택 -> 2단계(아래): 이름 입력 -> 3단계: 맞춤 질문 -> 4단계: 목소리 전달 카드 A/B/C
          ========================================== -->
-    <section id="viewCreator" class="view-section creator-section hidden" aria-label="자녀 손주 질문 만들기">
+    <section id="viewCreator" class="view-section creator-section hidden" aria-label="부모님께 질문 링크 보내기">
       <div class="creator-card">
         <div class="section-top-nav">
           <button type="button" id="btnCreatorBackGate" class="btn-mini-back">← 역할 다시 고르기</button>
-          <span class="creator-badge">질문자(인터뷰어) 전용</span>
+          <span class="creator-badge">모드 2 · 자녀·손주 질문자용</span>
         </div>
 
-        <h2 class="creator-heading">💌 부모님께 보낼 효도 질문 만들기</h2>
-        <p class="creator-intro">질문을 적어 카카오톡으로 보내드리면, 부모님은 복잡한 설정 없이 바로 대화방에 들어와 말로 대답하실 수 있어요.</p>
+        <h2 class="creator-heading">💌 부모님께 질문 링크 보내기</h2>
+        <p class="creator-intro">위에서 아래 순서대로 골라 주시면, 부모님이 복잡한 설정 없이 바로 대화방에 들어와 말로 대답하실 수 있어요.</p>
 
-        <!-- 1. 보내는 분 / 받으실 분 호칭 -->
-        <div class="invite-form-grid">
-          <div class="form-field">
-            <label for="invSenderName">질문하는 가족 이름 · 관계 (인터뷰어)</label>
-            <input type="text" id="invSenderName" placeholder="예: 아들 장정업" maxlength="20" autocomplete="off">
-          </div>
-          <div class="form-field">
-            <label for="invAuthorName">자서전 주인공(부모님) 호칭 (저자)</label>
-            <input type="text" id="invAuthorName" placeholder="예: 어머니" maxlength="20" autocomplete="off">
-          </div>
-        </div>
-
-        <!-- 2. 말투·관계 선택 (이름 덮어쓰기 절대 금지 — 오직 말투만 선택) -->
+        <!-- 1단계(위): 관계 및 말투 먼저 선택 (아래 이름칸 절대 건드리지 않음) -->
         <div class="creator-subblock">
-          <span class="field-block-label">대화방 말투 선택 (이름은 그대로 유지됩니다)</span>
-          <div class="tone-pill-group" role="group" aria-label="대화방 말투 선택">
-            <button type="button" class="btn-creator-role is-selected" data-role="child">👩 딸·아들 말투</button>
-            <button type="button" class="btn-creator-role" data-role="grandchild">👦 손자·손녀 말투</button>
-            <button type="button" class="btn-creator-role" data-role="chronicler">📖 기록가 존댓말</button>
+          <span class="field-block-label">1단계 · 관계 및 말투 먼저 선택 (아래 입력한 이름은 절대 지워지지 않아요)</span>
+          <div class="tone-pill-group" role="group" aria-label="질문자 관계 및 말투 선택">
+            <button type="button" class="btn-creator-role" data-role="grandchild">👦 손자·손녀</button>
+            <button type="button" class="btn-creator-role is-selected" data-role="child">👩 딸·아들</button>
+            <button type="button" class="btn-creator-role" data-role="chronicler">📖 다정한 기록가</button>
           </div>
         </div>
 
-        <!-- 3. K-GAB 10주 주제 선택 -->
+        <!-- 2단계(아래): '[ 묻는 사람 이름 ] 가 [ 자서전 저자 이름 ] 에게 묻는 이야기' -->
+        <div class="creator-subblock">
+          <span class="field-block-label">2단계 · 묻는 사람과 자서전 저자 이름 적기</span>
+          <div class="start-sentence-box">
+            <div class="sentence-line">
+              <label for="invSenderName" class="sr-only">묻는 사람 이름</label>
+              <input type="text" id="invSenderName" class="inline-blank-input" placeholder="예: 아들 정승일" maxlength="20" autocomplete="off">
+              <span class="sentence-particle" id="creatorPartnerParticle">가</span>
+              <label for="invAuthorName" class="sr-only">자서전 저자 이름</label>
+              <input type="text" id="invAuthorName" class="inline-blank-input" placeholder="예: 김현순 어머니" maxlength="20" autocomplete="off">
+              <span class="sentence-particle">에게 묻는 이야기</span>
+            </div>
+            <p class="sentence-helper">직접 적으신 이름은 위쪽 관계 버튼을 바꿔 눌러도 100% 그대로 보존됩니다.</p>
+          </div>
+        </div>
+
+        <!-- 3단계: K-GAB 10주 주제 & 부모님께 여쭤볼 맞춤 질문 3~5개 -->
         <div class="form-field creator-subblock">
-          <label for="invWeekSelect">어울리는 K-GAB 10주 주제</label>
+          <label for="invWeekSelect">3단계 · 어울리는 K-GAB 10주 주제 및 맞춤 질문 (3~5개)</label>
           <select id="invWeekSelect"></select>
         </div>
 
-        <!-- 4. 맞춤 질문 3~5개 -->
         <div class="invite-questions-block">
           <div class="invite-q-head">
-            <label>꼭 여쭤보고 싶은 맞춤 질문 (3~5개)</label>
+            <label>부모님께 여쭤볼 맞춤 질문</label>
             <button type="button" id="btnFillSampleInviteQ" class="btn-chip-small">✨ 추천 질문 채우기</button>
           </div>
           <div id="inviteQuestionsList" class="invite-q-list"></div>
           <button type="button" id="btnAddInviteQuestion" class="btn-add-q">+ 질문 추가 (최대 5개)</button>
         </div>
 
-        <!-- 5. 선택 옵션: 내 목소리 10초 안부 인사 + 사진 함께 담기 -->
-        <details id="creatorVoiceDetails" class="creator-voice-details">
-          <summary class="creator-voice-summary">🎙️ 내 목소리로 10초 안부 인사 함께 담기 (선택)</summary>
-          <div class="creator-voice-body">
-            <p class="voice-opt-desc">녹음하지 않으셔도 한국어 목소리가 질문을 따뜻하게 읽어 드립니다. 원하시면 <strong>"어머니, 나 장정업이에요~ 어릴 때 이야기 들려주세요"</strong>처럼 10초 안부를 담아 보세요.</p>
-
-            <div class="voice-rec-controls">
-              <button type="button" id="btnCreatorRecToggle" class="btn-creator-rec">🔴 10초 안부 녹음 시작</button>
-              <span id="creatorRecTimer" class="creator-rec-timer">0초 / 10초</span>
-            </div>
-
-            <div id="creatorAudioPreviewWrap" class="creator-audio-preview hidden">
-              <audio id="creatorAudioPlayer" controls class="creator-audio-el"></audio>
-              <button type="button" id="btnCreatorClearAudio" class="btn-photo-clear">✕ 녹음 빼기</button>
-            </div>
-
-            <!-- 선택 사진 첨부 -->
-            <div class="creator-photo-row">
-              <div id="creatorAvatarPreview" class="avatar-preview-circle" aria-hidden="true">👩</div>
-              <div class="avatar-upload-controls">
-                <label for="inputCreatorPhoto" class="btn-photo-pick">📷 내 사진 함께 보내기 (선택)</label>
-                <input type="file" id="inputCreatorPhoto" accept="image/*" class="sr-only">
-                <button type="button" id="btnCreatorRemovePhoto" class="btn-photo-clear hidden">사진 빼기</button>
-              </div>
-            </div>
-
-            <p class="voice-privacy-note">🔒 10초 안부 음성과 사진은 임시 보관함에 30일간만 보관 후 자동 삭제되며, 어르신의 답변은 절대 서버로 전송되지 않습니다.</p>
+        <!-- 선택 사진 첨부 -->
+        <div class="creator-photo-row creator-subblock">
+          <div id="creatorAvatarPreview" class="avatar-preview-circle" aria-hidden="true">👩</div>
+          <div class="avatar-upload-controls">
+            <label for="inputCreatorPhoto" class="btn-photo-pick">📷 질문자 사진 넣기 (선택)</label>
+            <input type="file" id="inputCreatorPhoto" accept="image/*" class="sr-only">
+            <button type="button" id="btnCreatorRemovePhoto" class="btn-photo-clear hidden">사진 빼기</button>
           </div>
-        </details>
+        </div>
 
-        <!-- 생성된 링크 & 카톡 동반 팁 -->
+        <!-- 4단계: 목소리 전달 방식 3종 선택 카드 (기본값: 선택 카드 C) -->
+        <div class="voice-delivery-block" role="radiogroup" aria-label="부모님께 질문을 들려드릴 목소리 방식 선택">
+          <h3 class="voice-delivery-heading">4단계 · 부모님께 질문을 어떤 목소리로 들려드릴까요?</h3>
+
+          <!-- 선택 카드 A: 내 목소리로 직접 녹음해서 들려주기 (함께 있을 때 · IndexedDB) -->
+          <div id="voiceCardA" class="voice-option-card" data-voice-mode="local_idb">
+            <button type="button" class="voice-card-header-btn" data-select-voice-mode="local_idb" aria-pressed="false">
+              <span class="voice-card-radio" aria-hidden="true"></span>
+              <span class="voice-card-title-wrap">
+                <strong class="voice-card-title">🎙️ 내 목소리로 직접 녹음해서 들려주기 (함께 있을 때)</strong>
+                <span class="voice-card-sub">이 기기에 질문별 육성을 안전하게 담아 바로 부모님과 대화를 시작합니다.</span>
+              </span>
+            </button>
+            <div id="voiceCardBodyA" class="voice-card-body hidden">
+              <p class="voice-card-guide">아래에서 질문마다 내 목소리를 녹음한 뒤 <strong>[이 기기에서 부모님 대화 시작하기]</strong>를 누르시면, 대화방 말풍선에서 방금 녹음한 실제 육성이 바로 들립니다.</p>
+              <div id="voiceRecListA" class="per-question-rec-list"></div>
+              <button type="button" id="btnStartLocalVoiceChat" class="btn-primary-large">🎙️ 이 기기에서 부모님 대화 시작하기</button>
+            </div>
+          </div>
+
+          <!-- 선택 카드 B: 카톡 링크로 내 실제 목소리 보내기 (클라우드 임시 저장 · Supabase Storage) -->
+          <div id="voiceCardB" class="voice-option-card" data-voice-mode="cloud_supabase">
+            <button type="button" class="voice-card-header-btn" data-select-voice-mode="cloud_supabase" aria-pressed="false">
+              <span class="voice-card-radio" aria-hidden="true"></span>
+              <span class="voice-card-title-wrap">
+                <strong class="voice-card-title">☁️ 카톡 링크로 내 실제 목소리 보내기 (클라우드 임시 저장)</strong>
+                <span class="voice-card-sub">질문별 육성을 임시 클라우드에 올리고 고유 번호만 카톡 링크에 담아 보냅니다.</span>
+              </span>
+            </button>
+            <div id="voiceCardBodyB" class="voice-card-body hidden">
+              <p class="voice-card-guide">질문마다 내 목소리를 녹음해 주세요. 저장소가 아직 연결되지 않았거나 전송에 실패하면 멈추지 않고 자동으로 <strong>선택 카드 C(AI 목소리)</strong>로 전환되어 링크가 안전하게 만들어집니다.</p>
+              <div id="voiceRecListB" class="per-question-rec-list"></div>
+
+              <details id="supabaseConfigDetails" class="supabase-config-details">
+                <summary class="supabase-config-summary">⚙️ Supabase 저장소 연결 설정 (URL / Anon Key)</summary>
+                <div class="supabase-config-body">
+                  <div class="form-field">
+                    <label for="inputSupabaseUrl">Supabase 프로젝트 URL</label>
+                    <input type="url" id="inputSupabaseUrl" placeholder="예: https://xxxxx.supabase.co" autocomplete="off">
+                  </div>
+                  <div class="form-field">
+                    <label for="inputSupabaseAnonKey">Supabase Anon Key</label>
+                    <input type="password" id="inputSupabaseAnonKey" placeholder="공개 Anon Key 입력" autocomplete="off">
+                  </div>
+                  <div class="form-field">
+                    <label for="inputSupabaseBucket">저장소 버킷 이름 (공개 버킷)</label>
+                    <input type="text" id="inputSupabaseBucket" placeholder="kgab-voice-notes" autocomplete="off">
+                  </div>
+                  <button type="button" id="btnSaveSupabaseCfg" class="btn-secondary-soft">💾 연결 설정 저장</button>
+                </div>
+              </details>
+            </div>
+          </div>
+
+          <!-- 선택 카드 C: 다정한 AI 목소리(TTS)로 자동 낭독 (기본 선택) -->
+          <div id="voiceCardC" class="voice-option-card is-selected" data-voice-mode="ai_tts">
+            <button type="button" class="voice-card-header-btn" data-select-voice-mode="ai_tts" aria-pressed="true">
+              <span class="voice-card-radio" aria-hidden="true"></span>
+              <span class="voice-card-title-wrap">
+                <strong class="voice-card-title">🔊 다정한 AI 목소리(TTS)로 자동 낭독 <span class="voice-default-pill">기본 선택</span></strong>
+                <span class="voice-card-sub">별도 녹음 없이 카톡 링크만 보내면, 부모님 휴대폰에서 선택한 말투로 한국어 음성이 자동 낭독됩니다.</span>
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 생성된 링크 & 안내 -->
         <div id="inviteResultBox" class="invite-result-box hidden">
           <label for="inviteGeneratedUrl" class="invite-result-label">생성된 카카오톡 공유용 링크</label>
           <input type="text" id="inviteGeneratedUrl" class="invite-url-input" readonly>
-          <p id="inviteShareTipText" class="invite-share-tip">💡 팁: 카톡방에 링크를 보낸 뒤 카톡 마이크 버튼으로 5초 안부 음성을 함께 보내시면 어르신이 훨씬 반가워하세요!</p>
+          <p id="inviteShareTipText" class="invite-share-tip">💡 부모님이 링크를 누르시면 설정 화면 없이 곧바로 대화방이 열리고 질문을 읽어 드립니다.</p>
         </div>
 
         <!-- 발송 버튼들 -->
-        <div class="creator-cta-group">
+        <div id="creatorShareCtaGroup" class="creator-cta-group">
           <button type="button" id="btnSendInviteKakao" class="btn-primary-large">💌 카카오톡으로 질문 링크 보내기</button>
           <button type="button" id="btnCopyInviteLink" class="btn-invite-cta">📋 초대 링크·안내 문구 복사하기</button>
-          <button type="button" id="btnPreviewInviteLink" class="btn-secondary-soft">👀 어르신이 받게 될 화면 미리보기</button>
+          <button type="button" id="btnPreviewInviteLink" class="btn-secondary-soft">👀 부모님이 받게 될 화면 미리보기</button>
         </div>
       </div>
     </section>
 
     <!-- ==========================================
-         화면 1-B: 내가 직접 내 자서전 쓰기 (저자 본인용)
+         화면 1-B: 모드 1 — 내가 직접 내 자서전 쓰기 (저자 본인용)
+         1단계(위): 인터뷰어 관계·말투 먼저 선택 -> 2단계(아래): 빈 입력칸 + placeholder (이름 덮어쓰기 원천 차단)
          ========================================== -->
     <section id="viewStart" class="view-section start-section hidden" aria-label="내가 직접 내 자서전 쓰기">
       <div class="start-card">
         <div class="section-top-nav">
           <button type="button" id="btnStartBackGate" class="btn-mini-back">← 역할 다시 고르기</button>
-          <span class="author-badge">저자 본인용</span>
+          <span class="author-badge">모드 1 · 저자 본인용</span>
         </div>
 
         <p class="start-eyebrow">내가 직접 내 자서전 쓰기</p>
 
-        <!-- 입력칸 1: 저자님(나) 성함 / 입력칸 2: 함께 대화할 인터뷰어 -->
-        <div class="self-author-form">
-          <div class="form-field">
-            <label for="inputAuthorName">1. 저자님(나) 성함 (원고의 저자명이 됩니다)</label>
-            <input type="text" id="inputAuthorName" class="self-form-input" placeholder="예: 정승일" maxlength="20" autocomplete="off">
+        <!-- 1단계(위): 인터뷰어 관계·말투 먼저 선택 (이름칸 절대 안 건드림) -->
+        <div class="start-step-block">
+          <span class="field-block-label">1단계 · 대화할 상대의 관계와 말투를 먼저 골라 주세요</span>
+          <div class="preset-group preset-group-4" role="group" aria-label="인터뷰어 관계 및 말투 선택">
+            <button type="button" class="btn-preset is-selected" data-role="chronicler" data-label="다정한 기록가">
+              <span class="preset-emoji">📖</span>
+              <span class="preset-name">다정한 기록가</span>
+              <span class="preset-desc">정중한 인터뷰 (기본)</span>
+            </button>
+            <button type="button" class="btn-preset" data-role="grandchild" data-label="손자·손녀">
+              <span class="preset-emoji">👦</span>
+              <span class="preset-name">손자·손녀</span>
+              <span class="preset-desc">살가운 손주 말투</span>
+            </button>
+            <button type="button" class="btn-preset" data-role="child" data-label="딸·아들">
+              <span class="preset-emoji">👩</span>
+              <span class="preset-name">딸·아들</span>
+              <span class="preset-desc">다정한 자녀 말투</span>
+            </button>
+            <button type="button" class="btn-preset" data-role="future_self" data-label="10년 뒤의 나">
+              <span class="preset-emoji">🕰️</span>
+              <span class="preset-name">10년 뒤의 나</span>
+              <span class="preset-desc">나와의 대화</span>
+            </button>
           </div>
-
-          <div class="form-field">
-            <label for="inputPartnerName">2. 함께 대화할 인터뷰어 (직접 입력 또는 아래 선택)</label>
-            <input type="text" id="inputPartnerName" class="self-form-input" value="다정한 기록가" placeholder="예: 다정한 기록가" maxlength="20" autocomplete="off">
-          </div>
-          <span id="partnerParticle" class="sr-only">가</span>
         </div>
 
-        <!-- 인터뷰어 선택 버튼 4개 (기본값: 다정한 기록가) -->
-        <div class="preset-group preset-group-4" role="group" aria-label="인터뷰어 선택">
-          <button type="button" class="btn-preset is-selected" data-role="chronicler" data-label="다정한 기록가">
-            <span class="preset-emoji">📖</span>
-            <span class="preset-name">다정한 기록가</span>
-            <span class="preset-desc">정중한 인터뷰</span>
-          </button>
-          <button type="button" class="btn-preset" data-role="future_self" data-label="10년 뒤의 나">
-            <span class="preset-emoji">✨</span>
-            <span class="preset-name">10년 뒤의 나</span>
-            <span class="preset-desc">나와의 대화</span>
-          </button>
-          <button type="button" class="btn-preset" data-role="grandchild" data-label="손자·손녀">
-            <span class="preset-emoji">👦</span>
-            <span class="preset-name">손자·손녀</span>
-            <span class="preset-desc">살가운 손주</span>
-          </button>
-          <button type="button" class="btn-preset" data-role="child" data-label="딸·아들">
-            <span class="preset-emoji">👩</span>
-            <span class="preset-name">딸·아들</span>
-            <span class="preset-desc">다정한 자녀</span>
-          </button>
+        <!-- 2단계(아래): '[ 인터뷰어 호칭 ] 가 [ 저자님(나) 성함 ] 에게 묻는 이야기' (실제 value 비움 · placeholder만 표시) -->
+        <div class="start-step-block">
+          <span class="field-block-label">2단계 · 호칭과 저자님 성함을 적어 주세요 (직접 적은 이름은 절대 지워지지 않아요)</span>
+          <div class="start-sentence-box">
+            <div class="sentence-line">
+              <label for="inputPartnerName" class="sr-only">인터뷰어 호칭</label>
+              <input type="text" id="inputPartnerName" class="inline-blank-input" placeholder="예: 다정한 기록가" maxlength="20" autocomplete="off">
+              <span class="sentence-particle" id="partnerParticle">가</span>
+              <label for="inputAuthorName" class="sr-only">저자님(나) 성함</label>
+              <input type="text" id="inputAuthorName" class="inline-blank-input" placeholder="예: 정승일" maxlength="20" autocomplete="off">
+              <span class="sentence-particle">에게 묻는 이야기</span>
+            </div>
+            <p class="sentence-helper">인터뷰어 칸을 비워 두시면 위에서 고른 관계 말투로 정중히 대화합니다. 저자님 성함을 적은 뒤 위쪽 관계 버튼을 바꿔 눌러도 성함은 그대로 유지됩니다.</p>
+          </div>
         </div>
 
         <!-- 앨범 사진 등록 옵션 -->

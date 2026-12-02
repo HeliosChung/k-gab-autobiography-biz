@@ -63,8 +63,8 @@
         badge: '다정한 자녀 말투',
         defaultPartner: '딸·아들',
         defaultAuthor: '어머니',
-        placeholderPartner: '예: 아들 장정업',
-        placeholderAuthor: '예: 어머니, 아버지'
+        placeholderPartner: '예: 아들 정승일',
+        placeholderAuthor: '예: 김현순 어머니'
       },
       chronicler: {
         role: 'chronicler',
@@ -77,7 +77,7 @@
       },
       future_self: {
         role: 'future_self',
-        emoji: '✨',
+        emoji: '🕰️',
         badge: '다정한 나의 대화',
         defaultPartner: '10년 뒤의 나',
         defaultAuthor: '오늘의 나',
@@ -1212,10 +1212,10 @@
     return call + ', "' + weekObj.shortTitle + '" 주제의 이야기를 훌륭하게 들려주셨습니다. 바로 아래 버튼을 눌러 한 편의 자서전 원고로 엮어 보세요.';
   }
 
-  /* 강사 시연용 샘플 대화 (홍길동 & 손자 민준이) */
+  /* 강사 시연용 샘플 대화 (홍길동 · 시연용 손자) */
   function getDemoSampleData() {
     return {
-      partnerName: '손자 민준이',
+      partnerName: '손자',
       authorName: '홍길동 할아버지',
       role: 'grandchild',
       week: 1,
@@ -1227,7 +1227,7 @@
           sender: 'partner',
           kind: 'question',
           stageTag: '가벼운 기억 열기 ①',
-          text: '홍길동 할아버지! 저 손자 민준이예요 😊 오늘 옛날이야기 하나만 들려주세요!\n어릴 때 집에서 먹던 음식 중에 지금도 냄새만 맡으면 딱 떠오르는 음식이 있으세요? 국이나 나물, 간식 뭐든 좋아요!',
+          text: '홍길동 할아버지! 저 손자예요 😊 오늘 옛날이야기 하나만 들려주세요!\n어릴 때 집에서 먹던 음식 중에 지금도 냄새만 맡으면 딱 떠오르는 음식이 있으세요? 국이나 나물, 간식 뭐든 좋아요!',
           time: '오전 10:12'
         },
         {
@@ -1278,7 +1278,7 @@
           id: 'demo_8',
           sender: 'author',
           kind: 'answer',
-          text: '별다른 반찬 없어도 식구끼리 마주 보고 따뜻한 국 한 그릇 나누면 그게 제일 큰 복이더라고. 민준이 너도 바쁘더라도 꼭 가족하고 밥 한 끼 천천히 챙겨 먹으며 살았으면 좋겠구나.',
+          text: '별다른 반찬 없어도 식구끼리 마주 보고 따뜻한 국 한 그릇 나누면 그게 제일 큰 복이더라고. 너도 바쁘더라도 꼭 가족하고 밥 한 끼 천천히 챙겨 먹으며 살았으면 좋겠구나.',
           time: '오전 10:18'
         },
         {

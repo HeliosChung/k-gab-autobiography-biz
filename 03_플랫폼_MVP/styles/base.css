@@ -992,7 +992,7 @@ html.ultra-zoom .footer-grid {
     display: inline-flex;
   }
   .app-main {
-    padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
   }
 }
 
@@ -1016,12 +1016,12 @@ html.ultra-zoom .footer-grid {
     padding: 36px 0;
   }
   .site-footer {
-    padding-bottom: calc(36px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
   }
   .toast-container {
     left: 14px;
     right: 14px;
-    bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(64px + env(safe-area-inset-bottom, 0px));
   }
   .toast {
     max-width: 100%;

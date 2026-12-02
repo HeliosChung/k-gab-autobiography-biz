@@ -1,14 +1,19 @@
 /* ==========================================================
-   K-GAB 가족대화 자서전 — 자녀·손주용 효도 질문 초대 링크 & 하이브리드 보관함 엔진
-   - 기본(무서버): UTF-8 한글 깨짐 방지 URL-safe Base64 (?invite=...)
-   - 선택(10초 육성 안부): Netlify Blobs 임시 보관함 (?id=..., 30일 자동 파기)
-   - 미연결·오프라인 시 무서버 링크로 자동 폴백
+   K-GAB 가족대화 자서전 — 효도 질문 초대 링크 · IndexedDB 육성 · Supabase Storage 클라우드 엔진
+   - 선택 카드 A: 브라우저 IndexedDB 질문별 실제 육성 보관 (같은 기기에서 부모님 대화 시작)
+   - 선택 카드 B: Supabase Storage REST API 업로드 -> ?invite=...&audioId=... (미설정·실패 시 선택 카드 C 자동 폴백)
+   - 선택 카드 C(기본): UTF-8 한글 깨짐 방지 URL-safe Base64 (?invite=...) + 한국어 AI 음성 자동 낭독
    Vanilla ES5 전용
    ========================================================== */
 (function (global) {
   'use strict';
 
   var PROD_BASE_URL = 'https://k-gab-family-talk.netlify.app/';
+  var SUPABASE_CFG_KEY = 'kgab_family_supabase_cfg_v1';
+  var IDB_NAME = 'kgab_family_voice_db';
+  var IDB_VERSION = 1;
+  var IDB_STORE = 'voice_packs';
+  var memoryVoiceStore = {};
 
   function hasBatchim(word) {
     if (global.KGAB_FAMILY_DATA && global.KGAB_FAMILY_DATA.hasBatchim) {
@@ -57,7 +62,6 @@
     return decodeURIComponent(encoded);
   }
 
-  /* 동일 초대 링크 재접속 시 이어하기용 결정론적 세션 해시 */
   function hashInviteKey(str) {
     var s = String(str || '');
     var h = 5381;
@@ -69,7 +73,12 @@
     return 'inv_' + h.toString(36);
   }
 
-  /* 공유용 기준 도메인 계산 (로컬 파일·localhost에서도 어머니 폰에서 열리는 배포 도메인 보정) */
+  function generateAudioId() {
+    var ts = Date.now().toString(36);
+    var rnd = Math.floor(Math.random() * 1679616).toString(36);
+    return 'v' + ts + '_' + rnd;
+  }
+
   function resolveShareBaseUrl(baseHref) {
     if (baseHref) {
       return baseHref;
@@ -82,8 +91,286 @@
     return PROD_BASE_URL;
   }
 
-  /* 무서버 초대 데이터 -> ?invite=... 링크 생성 */
-  function createInviteUrl(payload, baseHref) {
+  /* ==========================================================
+     1. 브라우저 IndexedDB 질문별 실제 육성 보관소 (선택 카드 A)
+     ========================================================== */
+  function openVoiceDb(onSuccess, onError) {
+    if (!global.indexedDB) {
+      if (onError) {
+        onError('IndexedDB 미지원');
+      }
+      return;
+    }
+    try {
+      var req = global.indexedDB.open(IDB_NAME, IDB_VERSION);
+      req.onupgradeneeded = function (ev) {
+        var db = ev.target.result;
+        if (!db.objectStoreNames.contains(IDB_STORE)) {
+          db.createObjectStore(IDB_STORE, { keyPath: 'id' });
+        }
+      };
+      req.onsuccess = function (ev) {
+        if (onSuccess) {
+          onSuccess(ev.target.result);
+        }
+      };
+      req.onerror = function () {
+        if (onError) {
+          onError('IndexedDB 열기 실패');
+        }
+      };
+    } catch (e) {
+      if (onError) {
+        onError('IndexedDB 예외');
+      }
+    }
+  }
+
+  function saveLocalVoicePack(packId, questionAudioList, onDone) {
+    var id = String(packId || generateAudioId());
+    var record = {
+      id: id,
+      questionsAudio: Array.isArray(questionAudioList) ? questionAudioList.slice(0) : [],
+      savedAt: Date.now()
+    };
+    memoryVoiceStore[id] = record;
+
+    openVoiceDb(function (db) {
+      try {
+        var tx = db.transaction([IDB_STORE], 'readwrite');
+        var store = tx.objectStore(IDB_STORE);
+        store.put(record);
+        tx.oncomplete = function () {
+          if (onDone) {
+            onDone(id, true);
+          }
+        };
+        tx.onerror = function () {
+          if (onDone) {
+            onDone(id, false);
+          }
+        };
+      } catch (e) {
+        if (onDone) {
+          onDone(id, false);
+        }
+      }
+    }, function () {
+      if (onDone) {
+        onDone(id, false);
+      }
+    });
+  }
+
+  function loadLocalVoicePack(packId, onDone) {
+    var id = String(packId || '');
+    if (!id) {
+      if (onDone) {
+        onDone(null);
+      }
+      return;
+    }
+    if (memoryVoiceStore[id]) {
+      if (onDone) {
+        onDone(memoryVoiceStore[id].questionsAudio || []);
+      }
+      return;
+    }
+    openVoiceDb(function (db) {
+      try {
+        var tx = db.transaction([IDB_STORE], 'readonly');
+        var store = tx.objectStore(IDB_STORE);
+        var req = store.get(id);
+        req.onsuccess = function () {
+          var res = req.result;
+          if (res && Array.isArray(res.questionsAudio)) {
+            memoryVoiceStore[id] = res;
+            if (onDone) {
+              onDone(res.questionsAudio);
+            }
+          } else if (onDone) {
+            onDone(null);
+          }
+        };
+        req.onerror = function () {
+          if (onDone) {
+            onDone(null);
+          }
+        };
+      } catch (e) {
+        if (onDone) {
+          onDone(null);
+        }
+      }
+    }, function () {
+      if (onDone) {
+        onDone(null);
+      }
+    });
+  }
+
+  function clearAllLocalVoicePacks() {
+    memoryVoiceStore = {};
+    openVoiceDb(function (db) {
+      try {
+        var tx = db.transaction([IDB_STORE], 'readwrite');
+        tx.objectStore(IDB_STORE).clear();
+      } catch (e) {
+        /* ignore */
+      }
+    });
+  }
+
+  /* ==========================================================
+     2. Supabase Storage REST API 연동 (선택 카드 B)
+     ========================================================== */
+  function getSupabaseConfig() {
+    var def = { url: '', anonKey: '', bucket: 'kgab-voice-notes' };
+    try {
+      var raw = global.localStorage.getItem(SUPABASE_CFG_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          def.url = String(parsed.url || '').replace(/\/+$/, '').trim();
+          def.anonKey = String(parsed.anonKey || '').trim();
+          def.bucket = String(parsed.bucket || 'kgab-voice-notes').trim() || 'kgab-voice-notes';
+        }
+      }
+    } catch (e) {
+      /* ignore */
+    }
+    return def;
+  }
+
+  function saveSupabaseConfig(cfg) {
+    var clean = {
+      url: String((cfg && cfg.url) || '').replace(/\/+$/, '').trim(),
+      anonKey: String((cfg && cfg.anonKey) || '').trim(),
+      bucket: String((cfg && cfg.bucket) || 'kgab-voice-notes').trim() || 'kgab-voice-notes'
+    };
+    try {
+      global.localStorage.setItem(SUPABASE_CFG_KEY, JSON.stringify(clean));
+    } catch (e) {
+      /* ignore */
+    }
+    return clean;
+  }
+
+  function uploadVoicePackToSupabase(questionAudioList, cfgInput, onSuccess, onError) {
+    var cfg = cfgInput && cfgInput.url ? {
+      url: String(cfgInput.url).replace(/\/+$/, '').trim(),
+      anonKey: String(cfgInput.anonKey || '').trim(),
+      bucket: String(cfgInput.bucket || 'kgab-voice-notes').trim() || 'kgab-voice-notes'
+    } : getSupabaseConfig();
+
+    if (!cfg.url || !cfg.anonKey) {
+      if (onError) {
+        onError('Supabase 저장소 주소(URL) 또는 공개 키(Anon Key)가 설정되지 않았습니다.');
+      }
+      return;
+    }
+    if (typeof global.fetch !== 'function') {
+      if (onError) {
+        onError('이 브라우저에서는 클라우드 전송을 사용할 수 없습니다.');
+      }
+      return;
+    }
+
+    var audioId = generateAudioId();
+    var objectPath = 'kgab_voice_' + audioId + '.json';
+    var endpoint = cfg.url + '/storage/v1/object/' + encodeURIComponent(cfg.bucket) + '/' + encodeURIComponent(objectPath);
+    var bodyPayload = JSON.stringify({
+      audioId: audioId,
+      questionsAudio: Array.isArray(questionAudioList) ? questionAudioList : [],
+      createdAt: Date.now()
+    });
+
+    try {
+      global.fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'apikey': cfg.anonKey,
+          'Authorization': 'Bearer ' + cfg.anonKey,
+          'Content-Type': 'application/json',
+          'x-upsert': 'true'
+        },
+        body: bodyPayload
+      }).then(function (res) {
+        if (!res.ok) {
+          throw new Error('HTTP ' + res.status);
+        }
+        return res.text();
+      }).then(function () {
+        if (onSuccess) {
+          onSuccess({
+            audioId: audioId,
+            publicBase: cfg.url + '/storage/v1/object/public/' + encodeURIComponent(cfg.bucket)
+          });
+        }
+      })['catch'](function (err) {
+        if (onError) {
+          onError(err && err.message ? err.message : '클라우드 업로드에 실패했습니다.');
+        }
+      });
+    } catch (e) {
+      if (onError) {
+        onError('클라우드 요청 중 문제가 발생했습니다.');
+      }
+    }
+  }
+
+  function fetchVoicePackFromSupabase(audioId, publicBase, onSuccess, onError) {
+    if (!audioId || typeof global.fetch !== 'function') {
+      if (onError) {
+        onError('음성 고유 번호가 없습니다.');
+      }
+      return;
+    }
+    var base = String(publicBase || '').replace(/\/+$/, '');
+    if (!base) {
+      var cfg = getSupabaseConfig();
+      if (cfg.url) {
+        base = cfg.url + '/storage/v1/object/public/' + encodeURIComponent(cfg.bucket);
+      }
+    }
+    if (!base) {
+      if (onError) {
+        onError('클라우드 음성 저장소 주소가 없습니다.');
+      }
+      return;
+    }
+
+    var url = base + '/kgab_voice_' + encodeURIComponent(audioId) + '.json';
+    try {
+      global.fetch(url, { method: 'GET', cache: 'no-store' }).then(function (res) {
+        if (!res.ok) {
+          throw new Error('HTTP ' + res.status);
+        }
+        return res.json();
+      }).then(function (data) {
+        if (data && Array.isArray(data.questionsAudio)) {
+          if (onSuccess) {
+            onSuccess(data.questionsAudio);
+          }
+        } else if (onError) {
+          onError('음성 데이터 형식이 올바르지 않습니다.');
+        }
+      })['catch'](function () {
+        if (onError) {
+          onError('클라우드 음성을 불러오지 못해 다정한 AI 목소리로 읽어 드립니다.');
+        }
+      });
+    } catch (e) {
+      if (onError) {
+        onError('클라우드 음성을 불러오지 못했습니다.');
+      }
+    }
+  }
+
+  /* ==========================================================
+     3. 초대 URL 생성 및 복원 (?invite=... & 선택적 ?audioId=...)
+     ========================================================== */
+  function createInviteUrl(payload, baseHref, cloudAudioMeta) {
     var cleanQuestions = [];
     var rawQ = payload.questions || [];
     var i;
@@ -98,27 +385,32 @@
     }
 
     var compact = {
-      v: 2,
+      v: 3,
       p: String(payload.partnerName || '가족').trim(),
       a: String(payload.authorName || '어머니').trim(),
       r: String(payload.role || 'child'),
       w: parseInt(payload.week, 10) || 1,
       q: cleanQuestions
     };
+    if (cloudAudioMeta && cloudAudioMeta.publicBase) {
+      compact.sb = cloudAudioMeta.publicBase;
+    }
 
     var jsonStr = JSON.stringify(compact);
     var token = encodeUtf8Base64(jsonStr);
     var base = resolveShareBaseUrl(baseHref);
-    return base + '?invite=' + encodeURIComponent(token);
+    var finalUrl = base + '?invite=' + encodeURIComponent(token);
+    if (cloudAudioMeta && cloudAudioMeta.audioId) {
+      finalUrl += '&audioId=' + encodeURIComponent(cloudAudioMeta.audioId);
+    }
+    return finalUrl;
   }
 
-  /* 짧은 보관함 링크(?id=...) 생성 */
   function createCloudInviteUrl(id, baseHref) {
     var base = resolveShareBaseUrl(baseHref);
     return base + '?id=' + encodeURIComponent(String(id || '').trim());
   }
 
-  /* URL 쿼리스트링에서 파라미터 파싱 */
   function getQueryParam(searchStr, key) {
     var query = String(searchStr || '').replace(/^\?/, '');
     if (!query) {
@@ -139,8 +431,7 @@
     return '';
   }
 
-  /* 토큰 문자열 복원 */
-  function parseInviteToken(token) {
+  function parseInviteToken(token, audioId) {
     if (!token) {
       return null;
     }
@@ -170,12 +461,14 @@
     }
 
     return {
-      inviteId: hashInviteKey(token),
+      inviteId: hashInviteKey(token + '|' + (audioId || '')),
       partnerName: String(parsed.p || parsed.partnerName || '가족').trim(),
       authorName: String(parsed.a || parsed.authorName || '저자님').trim(),
       role: String(parsed.r || parsed.role || 'child'),
       week: parseInt(parsed.w || parsed.week, 10) || 1,
       questions: questions,
+      audioId: String(audioId || '').trim(),
+      supabasePublicBase: String(parsed.sb || '').trim(),
       voiceDataUrl: '',
       avatarDataUrl: ''
     };
@@ -187,7 +480,8 @@
     if (!token) {
       return null;
     }
-    return parseInviteToken(token);
+    var audioId = getQueryParam(rawSearch, 'audioId');
+    return parseInviteToken(token, audioId);
   }
 
   function getCloudInviteIdFromLocation(searchStr) {
@@ -195,45 +489,6 @@
     return getQueryParam(rawSearch, 'id');
   }
 
-  /* Netlify Blobs 임시 보관함 업로드 (10초 안부 육성 + 사진) */
-  function uploadInviteToCloud(payload, onSuccess, onError) {
-    if (typeof global.fetch !== 'function' || (global.location && global.location.protocol === 'file:')) {
-      if (onError) {
-        onError('로컬 환경에서는 임시 보관함을 사용할 수 없습니다.');
-      }
-      return;
-    }
-    try {
-      global.fetch('/api/invite', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      }).then(function (res) {
-        if (!res.ok) {
-          throw new Error('HTTP ' + res.status);
-        }
-        return res.json();
-      }).then(function (data) {
-        if (data && data.id) {
-          if (onSuccess) {
-            onSuccess(data.id);
-          }
-        } else if (onError) {
-          onError('보관함 번호를 받지 못했습니다.');
-        }
-      })['catch'](function (err) {
-        if (onError) {
-          onError(err && err.message ? err.message : '보관함 연결 실패');
-        }
-      });
-    } catch (e) {
-      if (onError) {
-        onError('보관함 요청 중 오류가 발생했습니다.');
-      }
-    }
-  }
-
-  /* Netlify Blobs 임시 보관함 조회 (?id=...) */
   function fetchInviteFromCloud(id, onSuccess, onError) {
     if (!id || typeof global.fetch !== 'function') {
       if (onError) {
@@ -281,7 +536,6 @@
     }
   }
 
-  /* 추천 효도 질문 4개 샘플 (입력한 어르신 호칭 동적 치환) */
   function getSampleFilialQuestions(role, authorCallName) {
     var call = String(authorCallName || '').trim();
     if (role === 'grandchild') {
@@ -311,18 +565,17 @@
     ];
   }
 
-  /* 카카오톡 공유 문구 조합 (받침 조사 보정) */
-  function buildKakaoShareMessage(payload, url, hasVoiceGreeting) {
+  function buildKakaoShareMessage(payload, url, hasRecordedVoice) {
     var sender = payload.partnerName || '가족';
-    var author = payload.authorName || '어르신';
+    var author = payload.authorName || '부모님';
     var subjectParticle = josa(sender, '이', '가');
-    if (hasVoiceGreeting) {
-      return '💌 ' + sender + '에게서 안부 목소리와 질문이 도착했어요!\n\n' +
-        author + ', 아래 파란 글씨를 꾹 누르시면 ' + sender + '의 안부 목소리와 질문이 바로 열려요. 편하게 말로 대답해 주세요!\n\n' +
+    if (hasRecordedVoice) {
+      return '💌 ' + sender + '의 실제 목소리와 질문이 도착했어요!\n\n' +
+        author + ', 아래 파란 글씨를 꾹 누르시면 ' + sender + '의 녹음된 목소리로 질문이 바로 들려요. 편하게 말로 대답해 주세요!\n\n' +
         url;
     }
     return '💌 ' + sender + '에게서 안부 질문이 도착했어요!\n\n' +
-      author + ', 아래 파란 글씨를 꾹 누르시면 ' + sender + subjectParticle + ' 여쭤보는 질문이 바로 열려요. 편하게 말로 대답해 주세요!\n\n' +
+      author + ', 아래 파란 글씨를 꾹 누르시면 ' + sender + subjectParticle + ' 여쭤보는 질문이 다정한 목소리로 바로 열려요. 편하게 말로 대답해 주세요!\n\n' +
       url;
   }
 
@@ -331,12 +584,19 @@
     encodeUtf8Base64: encodeUtf8Base64,
     decodeUtf8Base64: decodeUtf8Base64,
     hashInviteKey: hashInviteKey,
+    generateAudioId: generateAudioId,
+    saveLocalVoicePack: saveLocalVoicePack,
+    loadLocalVoicePack: loadLocalVoicePack,
+    clearAllLocalVoicePacks: clearAllLocalVoicePacks,
+    getSupabaseConfig: getSupabaseConfig,
+    saveSupabaseConfig: saveSupabaseConfig,
+    uploadVoicePackToSupabase: uploadVoicePackToSupabase,
+    fetchVoicePackFromSupabase: fetchVoicePackFromSupabase,
     createInviteUrl: createInviteUrl,
     createCloudInviteUrl: createCloudInviteUrl,
     parseInviteToken: parseInviteToken,
     parseInviteFromLocation: parseInviteFromLocation,
     getCloudInviteIdFromLocation: getCloudInviteIdFromLocation,
-    uploadInviteToCloud: uploadInviteToCloud,
     fetchInviteFromCloud: fetchInviteFromCloud,
     getSampleFilialQuestions: getSampleFilialQuestions,
     buildKakaoShareMessage: buildKakaoShareMessage

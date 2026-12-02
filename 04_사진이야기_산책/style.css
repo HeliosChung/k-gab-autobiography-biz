@@ -3237,11 +3237,11 @@ body {
 }
 
 .site-footer {
-  padding-bottom: calc(36px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
 }
 
 .app-main {
-  padding: 12px 0 calc(48px + env(safe-area-inset-bottom, 0px));
+  padding: 12px 0 calc(64px + env(safe-area-inset-bottom, 0px));
 }
 
 .btn-full {
