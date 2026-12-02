@@ -1,8 +1,10 @@
 # K-GAB 사진·이야기 산책 (`04_사진이야기_산책`) 작업 이력 (`WORK_LOG.md`)
 
-> **배포 주소**: `https://k-gab-photo-walk.netlify.app` (양방향 연결 본 플랫폼: `https://k-gab-autobiography-biz.netlify.app`)
+> **배포 주소**: `https://helioschung.github.io/k-gab-autobiography-biz/04_사진이야기_산책/` (양방향 연결 본 플랫폼: `https://helioschung.github.io/k-gab-autobiography-biz/03_플랫폼_MVP/`)
 
 ## 작업 이력
+
+- **[2026-12-03 01:13]** | GitHub Pages 공식 호스팅 URL 전환 완료(`netlify.app` 잔재 0건 검증 PASS) — `[☰ 메뉴]` 서랍 3대 앱 삼각 이동 링크 및 푸터 링크를 모두 GitHub Pages 공식 주소(`https://helioschung.github.io/k-gab-autobiography-biz/03_플랫폼_MVP/`, `.../04_사진이야기_산책/`, `.../05_가족대화_자서전/`)로 일괄 교체 | `04_사진이야기_산책/index.html`, `04_사진이야기_산책/WORK_LOG.md` | GitHub Pages 실배포 주소(`https://helioschung.github.io/k-gab-autobiography-biz/04_사진이야기_산책/`) 현장 접속 확인
 
 - **[2026-12-03 00:21]** | `04_사진이야기_산책` **3대 앱 공통 STT 문맥 기반 발음 오인식 자동 보정 · 전체 문장 종합 요약 · 정중한 되묻기 엔진 및 모바일 하단 안전 여백 보강** 완료(전 JS 구문·153개 DOM ID·단위 테스트 `'란이 된장국'→'냉이 된장국'` 및 모호 발화 되묻기·Headless Chrome 360px·최대 글씨 가로 넘침 0px·JS 런타임 예외 0건 전수 PASS) — ① `scribeEngine.js`에 한국 생활·음식 어휘 사전 및 동일 발화 내 한글 자모 음운 유사도 기반 자동 교정(`correctVoiceMisrecognition`), 전체 발화 핵심 소재 종합 요약 및 저신뢰·모호 발화 정중한 되묻기(`analyzeVoiceUtterance`) 탑재, ② `app.js`에 음성 인식 `confidence` 추적 및 구술 완료 시 자동 문맥 교정·되묻기/종합 피드백 연동, ③ `style.css` 하단 여백 `calc(64px + env(safe-area-inset-bottom, 0px))` 확보로 Netlify 배지 겹침 방지 완료 | `04_사진이야기_산책/scribeEngine.js`, `04_사진이야기_산책/app.js`, `04_사진이야기_산책/style.css`, `04_사진이야기_산책/WORK_LOG.md` | 실사이트(`https://k-gab-photo-walk.netlify.app`)에서 장문 음성 구술 자동 보정·되묻기 현장 검수
 

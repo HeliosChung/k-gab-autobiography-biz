@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0, viewport-fit=cover">
+  <title>K-GAB 자서전 통합 플랫폼 — 3대 웹앱 안내</title>
+  <meta name="description" content="제임스 비렌의 지시적 자서전(K-GAB) 이론과 스마트폰 음성 받아쓰기, 지능형 필사 비서, 빨간 펜 3단어 수술을 결합한 K-GAB 3대 자서전 웹앱 공식 포털">
+  <meta name="format-detection" content="telephone=no">
+  <style>
+    :root {
+      --bg-paper: #FAF6F0;
+      --bg-card: #FFFFFF;
+      --navy-900: #16233E;
+      --navy-800: #1E3156;
+      --emerald-700: #1B6B50;
+      --emerald-soft: #E9F6F0;
+      --warm-700: #A84A1F;
+      --warm-600: #C45826;
+      --warm-soft: #FFF2E6;
+      --gold-600: #B8862D;
+      --gold-soft: #FDF5E4;
+      --ink-900: #1B1815;
+      --ink-700: #433D37;
+      --ink-500: #6B6258;
+      --border-soft: #E5DDD2;
+      --shadow-card: 0 8px 24px rgba(22, 35, 62, 0.08);
+      --radius-lg: 20px;
+      --radius-md: 14px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      font-size: 16px;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    html.font-large {
+      font-size: 20px;
+    }
+
+    html.font-xlarge {
+      font-size: 24px;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      background: var(--bg-paper);
+      color: var(--ink-900);
+      line-height: 1.6;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* 56px 슬림 고정 헤더 */
+    .portal-header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      height: 56px;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1.5px solid var(--border-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      gap: 10px;
+    }
+
+    .header-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 9px;
+      border-radius: 9px;
+      background: var(--navy-900);
+      color: #FFFFFF;
+      font-weight: 900;
+      font-size: 0.8rem;
+      letter-spacing: 0.04em;
+      flex-shrink: 0;
+    }
+
+    .header-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--navy-900);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .btn-font-cycle {
+      flex-shrink: 0;
+      min-height: 40px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 2px solid var(--navy-800);
+      background: #FFFFFF;
+      color: var(--navy-900);
+      font-size: 0.88rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .portal-main {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 24px 16px calc(64px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .hero-box {
+      background: linear-gradient(145deg, #16233E 0%, #243963 100%);
+      color: #FFFFFF;
+      border-radius: var(--radius-lg);
+      padding: 26px 20px;
+      margin-bottom: 22px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .hero-eyebrow {
+      display: inline-block;
+      margin: 0 0 10px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      color: #FCE8BE;
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+
+    .hero-heading {
+      margin: 0 0 10px;
+      font-size: 1.52rem;
+      line-height: 1.35;
+      font-weight: 900;
+      word-break: keep-all;
+    }
+
+    .hero-desc {
+      margin: 0;
+      font-size: 0.96rem;
+      color: rgba(255, 255, 255, 0.9);
+      word-break: keep-all;
+    }
+
+    .section-guide {
+      margin: 0 0 14px;
+      font-size: 1.04rem;
+      font-weight: 800;
+      color: var(--navy-900);
+      word-break: keep-all;
+    }
+
+    .app-cards-list {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .app-entry-card {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: var(--bg-card);
+      border: 2px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      padding: 20px 18px;
+      text-decoration: none;
+      color: inherit;
+      box-shadow: var(--shadow-card);
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .app-entry-card:hover,
+    .app-entry-card:focus-visible {
+      transform: translateY(-2px);
+      outline: none;
+    }
+
+    .app-entry-card.is-textbook {
+      border-top: 6px solid var(--navy-800);
+    }
+    .app-entry-card.is-textbook:hover {
+      border-color: var(--navy-800);
+    }
+
+    .app-entry-card.is-photo {
+      border-top: 6px solid var(--emerald-700);
+    }
+    .app-entry-card.is-photo:hover {
+      border-color: var(--emerald-700);
+    }
+
+    .app-entry-card.is-family {
+      border-top: 6px solid var(--warm-600);
+    }
+    .app-entry-card.is-family:hover {
+      border-color: var(--warm-600);
+    }
+
+    .card-top-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .card-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.7rem;
+      flex-shrink: 0;
+    }
+
+    .is-textbook .card-icon {
+      background: #EBF0FA;
+    }
+    .is-photo .card-icon {
+      background: var(--emerald-soft);
+    }
+    .is-family .card-icon {
+      background: var(--warm-soft);
+    }
+
+    .card-title-group {
+      min-width: 0;
+    }
+
+    .card-tag {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 2px 9px;
+      border-radius: 999px;
+      margin-bottom: 4px;
+    }
+
+    .is-textbook .card-tag {
+      background: #EBF0FA;
+      color: var(--navy-800);
+    }
+    .is-photo .card-tag {
+      background: var(--emerald-soft);
+      color: var(--emerald-700);
+    }
+    .is-family .card-tag {
+      background: var(--warm-soft);
+      color: var(--warm-700);
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 1.24rem;
+      font-weight: 900;
+      color: var(--ink-900);
+      word-break: keep-all;
+    }
+
+    .card-desc {
+      margin: 0;
+      font-size: 0.94rem;
+      color: var(--ink-700);
+      word-break: keep-all;
+    }
+
+    .card-cta-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 60px;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      font-size: 1.04rem;
+      font-weight: 800;
+      color: #FFFFFF;
+      text-align: center;
+      word-break: keep-all;
+    }
+
+    .is-textbook .card-cta-bar {
+      background: var(--navy-800);
+    }
+    .is-photo .card-cta-bar {
+      background: var(--emerald-700);
+    }
+    .is-family .card-cta-bar {
+      background: var(--warm-600);
+    }
+
+    .safety-box {
+      margin-top: 24px;
+      padding: 18px;
+      border-radius: var(--radius-md);
+      background: var(--gold-soft);
+      border: 1.5px solid #E5C98E;
+      color: var(--ink-700);
+      font-size: 0.9rem;
+      word-break: keep-all;
+    }
+
+    .safety-box strong {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--navy-900);
+      font-size: 0.96rem;
+    }
+
+    .portal-footer {
+      margin-top: 26px;
+      padding-top: 16px;
+      border-top: 1.5px solid var(--border-soft);
+      text-align: center;
+      font-size: 0.84rem;
+      color: var(--ink-500);
+      word-break: keep-all;
+    }
+  </style>
+</head>
+<body>
+  <header class="portal-header">
+    <div class="header-brand">
+      <span class="brand-badge">K-GAB</span>
+      <h1 class="header-title">K-GAB 자서전 플랫폼</h1>
+    </div>
+    <button type="button" id="btnCycleFont" class="btn-font-cycle" aria-label="글씨 크기 바꾸기">가+ 글씨</button>
+  </header>
+
+  <main class="portal-main">
+    <section class="hero-box" aria-label="K-GAB 플랫폼 소개">
+      <span class="hero-eyebrow">제임스 비렌 지시적 자서전(K-GAB) · 시리즈 01·02·03</span>
+      <h2 class="hero-heading">목소리로 들려주고<br>한 권의 인생 책으로 남깁니다</h2>
+      <p class="hero-desc">
+        저자님의 소중한 기억을 가장 편한 방법으로 기록해 보세요. 세 가지 앱 모두 왼쪽 상단 [☰ 메뉴]에서 언제든 자유롭게 오갈 수 있습니다.
+      </p>
+    </section>
+
+    <h3 class="section-guide">👇 원하시는 자서전 앱을 눌러 바로 시작해 보세요</h3>
+
+    <div class="app-cards-list">
+      <a class="app-entry-card is-textbook" href="https://helioschung.github.io/k-gab-autobiography-biz/03_플랫폼_MVP/">
+        <div class="card-top-row">
+          <div class="card-icon" aria-hidden="true">📖</div>
+          <div class="card-title-group">
+            <span class="card-tag">시리즈 01·02·03 연동</span>
+            <h4 class="card-title">정규 10주 교과서</h4>
+          </div>
+        </div>
+        <p class="card-desc">
+          3분 에너지 좌표 진단, 1~10주 체계적 집필 지도, 음성 받아쓰기, 지능형 필사 비서, 빨간 펜 3단어 수술, 강사 120분 대시보드를 하나로 담은 표준 집필실입니다.
+        </p>
+        <div class="card-cta-bar">📖 정규 10주 교과서 입장하기 →</div>
+      </a>
+
+      <a class="app-entry-card is-photo" href="https://helioschung.github.io/k-gab-autobiography-biz/04_사진이야기_산책/">
+        <div class="card-top-row">
+          <div class="card-icon" aria-hidden="true">📸</div>
+          <div class="card-title-group">
+            <span class="card-tag">내 목소리 영상 자서전</span>
+            <h4 class="card-title">사진·이야기 산책</h4>
+          </div>
+        </div>
+        <p class="card-desc">
+          앨범 속 옛 사진이나 짧은 영상 1장부터 가볍게 시작해 오감 마중물 질문에 답하고, 내 목소리가 담긴 영상 자서전과 가족 편지 그림으로 완성합니다.
+        </p>
+        <div class="card-cta-bar">📸 사진·이야기 산책 입장하기 →</div>
+      </a>
+
+      <a class="app-entry-card is-family" href="https://helioschung.github.io/k-gab-autobiography-biz/05_가족대화_자서전/">
+        <div class="card-top-row">
+          <div class="card-icon" aria-hidden="true">💬</div>
+          <div class="card-title-group">
+            <span class="card-tag">세대공감 효도 질문</span>
+            <h4 class="card-title">가족 대화 자서전</h4>
+          </div>
+        </div>
+        <p class="card-desc">
+          자녀·손주가 보낸 효도 질문이나 다정한 기록가와 카카오톡처럼 소리 내어 대화하며 한 편의 자서전과 예쁜 편지 그림을 완성합니다.
+        </p>
+        <div class="card-cta-bar">💬 가족 대화 자서전 입장하기 →</div>
+      </a>
+    </div>
+
+    <aside class="safety-box" aria-label="개인정보 및 입말 보호 안내">
+      <strong>🔒 내 이야기·사진·목소리 외부 유출 차단</strong>
+      저자님의 모든 기록은 이 기기 안에만 안전하게 자동 저장되며, 저자님 고유의 구수한 사투리와 정겨운 입말은 고치지 않고 소중히 살려 둡니다.
+    </aside>
+
+    <footer class="portal-footer">
+      © 2026 K-GAB Project (시니어리부트팩토리 · 이비씨에듀 · 도서출판 리부트북스). All rights reserved.
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+      var levels = ['normal', 'large', 'xlarge'];
+      var labels = { normal: '가+ 글씨', large: '가+ 크게', xlarge: '가+ 아주 크게' };
+      var idx = 0;
+      var btn = document.getElementById('btnCycleFont');
+
+      function apply(nextIdx) {
+        idx = nextIdx % levels.length;
+        var lv = levels[idx];
+        document.documentElement.classList.remove('font-large', 'font-xlarge');
+        if (lv === 'large') document.documentElement.classList.add('font-large');
+        if (lv === 'xlarge') document.documentElement.classList.add('font-xlarge');
+        if (btn) btn.textContent = labels[lv];
+      }
+
+      if (btn) {
+        btn.addEventListener('click', function () {
+          apply(idx + 1);
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

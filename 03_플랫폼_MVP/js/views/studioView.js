@@ -1290,7 +1290,7 @@ window.KGAB.studioView = (function () {
       "제목: " + info.title + "\n" +
       "(" + info.week + "주차 · " + info.weekTitle + ")\n\n" +
       snippet + "\n\n" +
-      "— K-GAB 살아있는 AI 자서전 교과서 (https://k-gab-autobiography-biz.netlify.app)";
+      "— K-GAB 살아있는 AI 자서전 교과서 (https://helioschung.github.io/k-gab-autobiography-biz/03_플랫폼_MVP/)";
 
     if (typeof navigator !== "undefined" && navigator.share) {
       navigator.share({

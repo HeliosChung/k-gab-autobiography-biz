@@ -8,7 +8,7 @@
 (function (global) {
   'use strict';
 
-  var PROD_BASE_URL = 'https://k-gab-family-talk.netlify.app/';
+  var PROD_BASE_URL = 'https://helioschung.github.io/k-gab-autobiography-biz/05_가족대화_자서전/';
   var SUPABASE_CFG_KEY = 'kgab_family_supabase_cfg_v1';
   var IDB_NAME = 'kgab_family_voice_db';
   var IDB_VERSION = 1;
@@ -86,7 +86,11 @@
     if (global.location && global.location.protocol === 'https:' &&
       global.location.hostname !== 'localhost' &&
       global.location.hostname !== '127.0.0.1') {
-      return global.location.origin + global.location.pathname;
+      var cleanPath = String(global.location.pathname || '/').replace(/index\.html$/i, '');
+      if (cleanPath.charAt(cleanPath.length - 1) !== '/') {
+        cleanPath += '/';
+      }
+      return global.location.origin + cleanPath;
     }
     return PROD_BASE_URL;
   }

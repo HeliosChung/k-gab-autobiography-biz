@@ -7,7 +7,7 @@
 ## 1. 로컬 실행 및 배포
 
 - **로컬 실행**: 별도 빌드 없이 `03_플랫폼_MVP/index.html`을 최신 브라우저(Chrome·Edge·Safari)에서 바로 열 수 있습니다.
-- **실사이트(Netlify 자동 배포)**: `https://k-gab-autobiography-biz.netlify.app` (`origin/main` Push 시 자동 빌드·배포)
+- **실사이트(GitHub Pages 공식 배포)**: `https://helioschung.github.io/k-gab-autobiography-biz/03_플랫폼_MVP/` (`origin/main` Push 시 자동 반영)
 
 ---
 
