@@ -198,6 +198,19 @@ a {
   font-size: 0.74rem !important;
 }
 
+.btn-photo-walk {
+  background: var(--emerald-100);
+  color: var(--emerald-700);
+  border: 1.5px solid var(--emerald-600);
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.btn-photo-walk:hover {
+  background: #D3EFE2;
+  color: var(--navy-900);
+}
+
 /* Fluid Ultra-Zoom Layout Protection (165% ~ 230% zero clipping & zero overlap) */
 html[data-font-zoom="165"] .btn,
 html[data-font-zoom="200"] .btn,
@@ -246,6 +259,11 @@ html.ultra-zoom .font-zoom-bar {
   flex-wrap: wrap;
   border-radius: var(--radius-md);
   padding: 6px;
+}
+
+html.ultra-zoom .btn-photo-walk {
+  width: 100%;
+  text-align: center;
 }
 
 html.ultra-zoom .card {

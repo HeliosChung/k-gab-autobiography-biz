@@ -15,7 +15,7 @@ window.KGAB_WALK.theaterEngine = (function () {
   "use strict";
 
   var ASPECT_SPECS = {
-    "16:9": { width: 1280, height: 720, label: "가로형 16:9 (TV·PC용)" },
+    "16:9": { width: 1280, height: 720, label: "가로형 16:9 (텔레비전·컴퓨터용)" },
     "9:16": { width: 720, height: 1280, label: "세로형 9:16 (스마트폰·카톡용)" }
   };
 

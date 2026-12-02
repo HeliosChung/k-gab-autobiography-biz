@@ -86,7 +86,7 @@ window.KGAB_WALK.scribeEngine = (function () {
       category: "상투적 미화",
       pattern: /깊은\s+울림을\s+준다/g,
       replacement: "지금도 마음을 따뜻하게 건드린다",
-      reason: "AI 상투구 ‘깊은 울림’을 어르신의 솔직한 감정 표현으로 복원"
+      reason: "상투구 ‘깊은 울림’을 저자님의 솔직한 감정 표현으로 복원"
     },
     {
       category: "상투적 미화",
@@ -326,11 +326,74 @@ window.KGAB_WALK.scribeEngine = (function () {
     };
   }
 
-  /* 구술체 어미를 따뜻한 1인칭 회고체로 자연스럽게 정돈 */
+  /* 사투리·고유 입말 앵커 검출 (절대 표준어로 덮어쓰지 않고 보존!) */
+  var DIALECT_PATTERNS = /(?:[가-힣]{1,5}(?:능교|했소|했데이|았데이|었데이|하드만|었드만|았드만|았제|었제|했제|그랬제|하더랑께|당께|어유|했슈|그랬슈|갔슈|왔슈)|워매|아따|참말로|그라제|마카|하믄|거시기|아이고야|그려|그랑께|오메|머시냐|지발|우야꼬|맞제|좋드라)/g;
+
+  function extractDialectExpressions(text) {
+    var m = String(text || "").match(DIALECT_PATTERNS);
+    if (!m) return [];
+    var unique = [];
+    m.forEach(function (tok) {
+      if (unique.indexOf(tok) === -1) unique.push(tok);
+    });
+    return unique;
+  }
+
+  /* 민감정보(PII: 전화번호 · 주민등록번호 · 상세 집 주소) 패턴 정밀 탐지 */
+  function detectSensitiveInfo(text) {
+    var src = String(text || "");
+    var findings = [];
+
+    function addFinding(type, label, sample) {
+      var trimmed = String(sample || "").trim();
+      if (!trimmed) return;
+      var dup = findings.some(function (f) { return f.type === type && f.sample === trimmed; });
+      if (!dup) {
+        findings.push({ type: type, label: label, sample: trimmed });
+      }
+    }
+
+    // 1) 주민등록번호 (6자리-7자리 또는 성별코드 포함 패턴)
+    var rrnMatches = src.match(/\b\d{6}\s*[-–—]\s*[1-4]\d{6}\b/g);
+    if (rrnMatches) {
+      rrnMatches.forEach(function (m) { addFinding("rrn", "주민등록번호", m); });
+    }
+
+    // 2) 전화번호 (휴대폰 010/011/016~019, 유선 02/031~064)
+    var phoneMatches = src.match(/(?:01[016789]|02|0[3-6][1-5])\s*[-–—.\s]?\s*\d{3,4}\s*[-–—.\s]?\s*\d{4}/g);
+    if (phoneMatches) {
+      phoneMatches.forEach(function (m) { addFinding("phone", "전화번호", m); });
+    }
+
+    // 3) 상세 집 주소 (도로명+건물번호, 동/리+번지, 아파트 동·호수)
+    var roadAddr = src.match(/[가-힣]{1,10}(?:대로|로|길)\s*\d{1,4}(?:-\d{1,4})?(?:\s*\d{1,4}호)?/g);
+    if (roadAddr) {
+      roadAddr.forEach(function (m) { addFinding("address", "상세 도로명 주소", m); });
+    }
+    var jibunAddr = src.match(/[가-힣]{1,8}(?:동|읍|면|리)\s+\d{1,4}(?:-\d{1,4})?\s*(?:번지|호)?/g);
+    if (jibunAddr) {
+      jibunAddr.forEach(function (m) { addFinding("address", "상세 지번 주소", m); });
+    }
+    var aptAddr = src.match(/\d{1,4}\s*동\s*\d{1,4}\s*호/g);
+    if (aptAddr) {
+      aptAddr.forEach(function (m) { addFinding("address", "상세 동·호수 주소", m); });
+    }
+
+    return {
+      hasSensitive: findings.length > 0,
+      findings: findings,
+      summary: findings.length > 0
+        ? "감지된 항목: " + findings.map(function (f) { return f.label + "(" + f.sample + ")"; }).join(", ")
+        : ""
+    };
+  }
+
+  /* 구술체 어미를 따뜻한 1인칭 회고체로 정돈 (구수한 사투리 어미는 절대 고치지 않고 보존!) */
   function toWarmMemoirTone(text) {
     var s = String(text || "").trim();
     if (!s) return "";
 
+    // 사투리 문장 종결(~유, ~제, ~능교, ~데이, ~당께, ~드만, ~소 등)은 손대지 않음
     s = s.replace(/([가-힣])어요([.?!])/g, function (match, ch, punc) {
       var code = ch.charCodeAt(0) - 0xAC00;
       if (code >= 0 && code <= 11171 && (code % 28) === 20) {
@@ -639,14 +702,22 @@ window.KGAB_WALK.scribeEngine = (function () {
       })
       .replace(/\n/g, "<br>");
 
-    // 원문에서 보존된 화자의 실제 사실·오감 앵커 집계
+    // 원문에서 보존된 화자의 실제 사실·오감 앵커 및 사투리·고유 입말 집계
     var combinedSource = (rawStoriesList || []).join(" ") + " " + afterText;
     var preservedFacts = extractSceneFacts(combinedSource).anchors;
+    var preservedDialects = extractDialectExpressions(combinedSource);
+    preservedDialects.forEach(function (d) {
+      if (preservedFacts.indexOf(d) === -1) preservedFacts.push(d);
+    });
     var totalCount = counts["상투적 미화"] + counts["기계적 번역투"] + counts["허구의 수식"];
 
+    var dialectNote = preservedDialects.length > 0
+      ? " (사투리·입말 " + preservedDialects.join("·") + " 원형 보존)"
+      : " (저자님 고유의 구수한 사투리와 정겨운 입말은 그대로 살려 두었습니다)";
+
     var summary = totalCount > 0
-      ? "총 " + totalCount + "곳을 빨간 펜으로 짚어 내어 어르신의 진솔한 입말로 되살렸습니다. (상투적 미화 " + counts["상투적 미화"] + "건 · 기계적 번역투 " + counts["기계적 번역투"] + "건 · 허구의 수식 " + counts["허구의 수식"] + "건)"
-      : "상투적 미화·기계적 번역투·허구의 수식이 없는 담백하고 진솔한 어르신만의 원고입니다!";
+      ? "총 " + totalCount + "곳을 빨간 펜으로 짚어 내어 저자님의 진솔한 입말로 되살렸습니다. (상투적 미화 " + counts["상투적 미화"] + "건 · 기계적 번역투 " + counts["기계적 번역투"] + "건 · 허구의 수식 " + counts["허구의 수식"] + "건)" + dialectNote
+      : "상투적 미화·기계적 번역투·허구의 수식이 없는 담백하고 진솔한 저자님만의 원고입니다!" + dialectNote;
 
     return {
       beforeText: beforeText,
@@ -657,6 +728,7 @@ window.KGAB_WALK.scribeEngine = (function () {
       counts: counts,
       totalCount: totalCount,
       preservedFacts: preservedFacts,
+      preservedDialects: preservedDialects,
       summary: summary,
       ranAt: Date.now()
     };
@@ -665,6 +737,8 @@ window.KGAB_WALK.scribeEngine = (function () {
   return {
     cleanDictation: cleanDictation,
     extractSceneFacts: extractSceneFacts,
+    extractDialectExpressions: extractDialectExpressions,
+    detectSensitiveInfo: detectSensitiveInfo,
     composeEpisode: composeEpisode,
     composeFullManuscript: composeFullManuscript,
     runThreeWordSurgery: runThreeWordSurgery
