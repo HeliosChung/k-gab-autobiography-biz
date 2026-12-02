@@ -80,8 +80,12 @@
     var answers = [];
     var i;
     for (i = 0; i < messages.length; i++) {
-      if (messages[i].sender === 'author' && String(messages[i].text || '').trim()) {
-        answers.push(String(messages[i].text).trim());
+      if (messages[i].sender === 'author' && !messages[i].isUnclear && String(messages[i].text || '').trim()) {
+        var rawAns = String(messages[i].text).trim();
+        if (global.KGAB_FAMILY_DATA && global.KGAB_FAMILY_DATA.correctVoiceMisrecognition) {
+          rawAns = global.KGAB_FAMILY_DATA.correctVoiceMisrecognition(rawAns).correctedText;
+        }
+        answers.push(rawAns);
       }
     }
 

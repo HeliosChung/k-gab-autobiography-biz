@@ -817,7 +817,7 @@ a:focus-visible {
 }
 
 .custom-done-card {
-  margin: 0 12px 150px;
+  margin: 0 12px 215px;
   padding: 16px 14px;
   background: #FFFBF0;
   border: 2.5px solid var(--brand-warm);
@@ -1328,7 +1328,7 @@ html.font-xlarge .tone-pill-group {
 /* 카카오톡형 말풍선 피드 */
 .chat-messages {
   flex: 1 1 auto;
-  padding: 14px 12px 150px;
+  padding: 14px 12px 215px;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -1482,7 +1482,7 @@ html.font-xlarge .tone-pill-group {
 }
 
 /* ==========================================================
-   고정 하단 엄지손가락 입력 바 (env(safe-area-inset-bottom))
+   고정 하단 엄지손가락 입력 바 (env(safe-area-inset-bottom) + Netlify 우측 하단 배지 완전 회피)
    ========================================================== */
 .mobile-bottom-dock {
   position: fixed;
@@ -1491,11 +1491,11 @@ html.font-xlarge .tone-pill-group {
   transform: translateX(-50%);
   width: 100%;
   max-width: 680px;
-  z-index: 45;
+  z-index: 60;
   background: #FFFFFF;
   border-top: 2px solid var(--border-soft);
   box-shadow: 0 -4px 18px rgba(27, 24, 21, 0.10);
-  padding: 10px 10px calc(12px + env(safe-area-inset-bottom));
+  padding: 10px 12px calc(62px + env(safe-area-inset-bottom));
 }
 
 /* 기본 말하기 모드: 가로 80% 말하기 단일 버튼 + 20% 자판 전환 */
@@ -2338,7 +2338,7 @@ html.font-xlarge .tone-pill-group {
 .toast-banner {
   position: fixed;
   left: 50%;
-  bottom: calc(92px + env(safe-area-inset-bottom));
+  bottom: calc(148px + env(safe-area-inset-bottom));
   transform: translateX(-50%);
   z-index: 160;
   max-width: 92vw;

@@ -35,6 +35,8 @@
   var committedText = '';
   var interimText = '';
   var lastProcessedFinalIndex = -1;
+  var voiceConfidenceSum = 0;
+  var voiceConfidenceCount = 0;
   var voiceSilenceTimer = null;
   var voiceRestartTimer = null;
 
@@ -1007,7 +1009,7 @@
     var c = 0;
     var i;
     for (i = 0; i < msgs.length; i++) {
-      if (msgs[i].sender === 'author') {
+      if (msgs[i].sender === 'author' && !msgs[i].isUnclear) {
         c += 1;
       }
     }
@@ -1379,26 +1381,42 @@
     showToast('다른 쉬운 질문으로 바꿔 드렸어요.');
   }
 
-  /* 저자님 답변 전송 -> 공감 맞장구 -> 맞춤 질문 완주 감지 또는 다음 질문 */
-  function submitAuthorReply(rawText) {
+  /* 저자님 답변 전송 -> 발음 오인식 보정 -> 모호 시 되묻기 / 명확 시 종합 요약 공감 -> 다음 질문 */
+  function submitAuthorReply(rawText, replyMeta) {
     var text = String(rawText || '').trim();
     if (!text) {
       showToast('대답을 먼저 말씀하시거나 글자로 적어 주세요.');
       return;
     }
 
+    var meta = replyMeta || {};
+    var avgConfidence = typeof meta.avgConfidence === 'number' ? meta.avgConfidence : -1;
     var sess = getActiveSession();
+    var currentQuestionText = getLatestQuestionText(sess);
+
+    /* 1. 문맥 기반 발음 오인식 보정 + 전체 문장 의미 종합 분석 + 모호 발화 감지 */
+    var analysis = DATA.analyzeAndBuildResponse({
+      answerText: text,
+      role: sess.role,
+      authorCallName: sess.authorName,
+      questionText: currentQuestionText,
+      weekNum: sess.week,
+      avgConfidence: avgConfidence
+    });
+
+    var finalAuthorText = analysis.correctedText || text;
     var msgId = 'a_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
     sess.messages.push({
       id: msgId,
       sender: 'author',
       kind: 'answer',
-      text: text,
+      isUnclear: !!analysis.needsClarification,
+      text: finalAuthorText,
       time: nowTimeLabel()
     });
 
     /* 전화번호·상세 주소·주민번호 실시간 감지 */
-    var piiCheck = SCRIBE.detectPersonalInfo(text);
+    var piiCheck = SCRIBE.detectPersonalInfo(finalAuthorText);
     if (piiCheck.found) {
       lastPiiMsgId = msgId;
       $('piiChatAlertText').textContent = '방금 내용에 ' + piiCheck.types.join('·') + ' 정보가 들어간 것 같아요. 책이나 공유 글에는 가려 두시는 편이 안전해요.';
@@ -1407,9 +1425,23 @@
       $('piiChatAlert').classList.add('hidden');
     }
 
-    /* 1. 핵심 단어 인용 따뜻한 공감 맞장구 */
-    var turns = countAuthorReplies(sess);
-    var empathyText = DATA.buildEmpathyBubble(text, sess.role, sess.authorName, turns - 1);
+    /* 2. 이해 불가·모호한 발화 감지 시: 아는 척 감동 금지 + 다음 질문으로 넘기지 않고 정중하게 되묻기 */
+    if (analysis.needsClarification) {
+      sess.messages.push({
+        id: 'c_' + Date.now() + '_clarify',
+        sender: 'partner',
+        kind: 'empathy',
+        text: analysis.empathyText,
+        time: nowTimeLabel()
+      });
+      unlockAndSpeakKorean(analysis.empathyText, false);
+      renderChatView();
+      scheduleSave();
+      return;
+    }
+
+    /* 3. 문장 전체 종합 요약 + 질문 주제 맞춤 따뜻한 공감 맞장구 */
+    var empathyText = analysis.empathyText;
     sess.messages.push({
       id: 'e_' + Date.now() + '_emp',
       sender: 'partner',
@@ -1532,6 +1564,8 @@
     }
     interimText = '';
     lastProcessedFinalIndex = -1;
+    voiceConfidenceSum = 0;
+    voiceConfidenceCount = 0;
 
     isRecordingDesired = true;
     renderDockMode();
@@ -1615,6 +1649,10 @@
               continue;
             }
             lastProcessedFinalIndex = i;
+            if (typeof event.results[i][0].confidence === 'number' && event.results[i][0].confidence > 0) {
+              voiceConfidenceSum += event.results[i][0].confidence;
+              voiceConfidenceCount += 1;
+            }
             newFinalChunk = joinTextAppendOnly(newFinalChunk, transcript);
           } else {
             nextInterim = joinTextAppendOnly(nextInterim, transcript);
@@ -2444,10 +2482,13 @@
 
     $('btnVoiceSend').addEventListener('click', function () {
       flushInterimToCommitted();
+      var avgConf = voiceConfidenceCount > 0 ? (voiceConfidenceSum / voiceConfidenceCount) : -1;
       var spoken = (committedText || ($('voiceDraftTextarea').value || '').trim()).trim();
       stopVoiceListening(true);
+      voiceConfidenceSum = 0;
+      voiceConfidenceCount = 0;
       if (spoken) {
-        submitAuthorReply(spoken);
+        submitAuthorReply(spoken, { avgConfidence: avgConf });
       } else {
         showToast('전송할 말씀이 아직 비어 있어요.');
       }

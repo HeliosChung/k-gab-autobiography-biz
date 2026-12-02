@@ -580,109 +580,609 @@
     return prefix + coreText;
   }
 
-  /* 답변에서 핵심 단어 추출 (공감 맞장구 인용용) */
-  function extractKeyPhrase(answerText) {
-    var text = String(answerText || '').replace(/[.,!?~"'()\[\]{}]/g, ' ').replace(/\s+/g, ' ').trim();
+  /* ==========================================================
+     문맥 기반 음성 발음 오인식 자동 보정 (후처리 필터)
+     - 같은 문장 뒷부분의 정확한 단어와 앞부분 음운 유사 오인식 자동 보정
+     - 한국 생활사·음식 어휘 문맥 보정
+     ========================================================== */
+  var LIFE_VOCAB = {
+    food: [
+      '냉이 된장국', '쑥 된장국', '달래 된장국', '시래기 된장국', '시래기국', '된장국', '된장찌개',
+      '김치찌개', '청국장', '미역국', '쑥국', '콩나물국', '소고기뭇국', '북엇국', '감자국', '국밥',
+      '꽁보리밥', '보리밥', '비빔밥', '누룽지', '수제비', '칼국수', '콩국수', '잔치국수', '국수',
+      '부침개', '김치전', '파전', '빈대떡', '인절미', '송편', '시루떡', '가래떡', '떡국', '만두',
+      '냉이', '쑥', '달래', '두릅', '시래기', '고사리', '도라지', '취나물', '나물', '김장', '김치',
+      '동치미', '깍두기', '고구마', '감자', '옥수수', '밤', '사과', '귤', '고등어', '갈치', '조기',
+      '잡채', '불고기', '갈비', '삼계탕', '백숙', '식혜', '수정과', '도시락', '집밥', '밥상', '반찬', '간식', '빵', '커피'
+    ],
+    play: [
+      '구슬치기', '고무줄놀이', '고무줄', '딱지치기', '숨바꼭질', '술래잡기', '공기놀이', '제기차기',
+      '팽이치기', '연날리기', '썰매', '소풍', '운동회', '라디오', '전축', '노래', '극장', '영화',
+      '골목', '학교', '교실', '책가방', '연필', '짝꿍', '단짝', '친구', '선생님', '첫사랑', '편지', '사진', '구두', '옷'
+    ],
+    family: [
+      '어머니', '엄마', '아버지', '아빠', '할머니', '할아버지', '언니', '오빠', '누나', '형', '동생',
+      '남편', '아내', '영감', '아들', '딸', '손자', '손녀', '손주', '식구', '가족', '부모님', '이웃',
+      '고향', '옛집', '마당', '부엌', '아궁이', '장독대', '안방', '연탄', '연탄불', '자개장', '가마솥', '명절', '추석', '설날'
+    ],
+    work: [
+      '월급봉투', '월급', '품삯', '공장', '농사', '밭매기', '논', '밭', '장사', '가게', '시장', '장날',
+      '일터', '직장', '회사', '동료', '재봉틀', '주판', '장부', '연장', '기계', '흙', '보릿고개',
+      '외환위기', '살림', '양육', '돌봄', '다듬이질', '흉터', '굳은살', '병원', '수술'
+    ],
+    wisdom: [
+      '건강', '산책', '행복', '감사', '사랑', '믿음', '약속', '양심', '원칙', '좌우명', '가훈',
+      '소망', '여행', '나들이', '바다', '산', '화분', '축복', '유산', '지혜', '성실', '배려', '화목'
+    ]
+  };
+
+  var STATIC_PHONETIC_RULES = [
+    { re: /나는\s*란이(?=\s*(?:된장국|된장찌개|국|찌개|나물|무침))/g, to: '나는 냉이', from: '나는란이' },
+    { re: /(^|[^가-힣])(?:란이|난이|랑이|냉기)(?=\s*(?:된장국|된장찌개|나물|무침))/g, to: '$1냉이', from: '란이' },
+    { re: /시레기|실애기/g, to: '시래기', from: '시레기' },
+    { re: /보리고개/g, to: '보릿고개', from: '보리고개' },
+    { re: /수재비/g, to: '수제비', from: '수재비' },
+    { re: /부침게/g, to: '부침개', from: '부침게' },
+    { re: /누릉지/g, to: '누룽지', from: '누릉지' },
+    { re: /공보리밥/g, to: '꽁보리밥', from: '공보리밥' },
+    { re: /동침이/g, to: '동치미', from: '동침이' },
+    { re: /쑥꾹/g, to: '쑥국', from: '쑥꾹' },
+    { re: /청국짱/g, to: '청국장', from: '청국짱' },
+    { re: /달레(?=\s*(?:된장국|된장찌개|장|나물|무침))/g, to: '달래', from: '달레' },
+    { re: /두릎/g, to: '두릅', from: '두릎' },
+    { re: /아궁니/g, to: '아궁이', from: '아궁니' },
+    { re: /가마솓/g, to: '가마솥', from: '가마솓' },
+    { re: /장독때/g, to: '장독대', from: '장독때' },
+    { re: /연탄뿔/g, to: '연탄불', from: '연탄뿔' },
+    { re: /구술치기/g, to: '구슬치기', from: '구술치기' },
+    { re: /고무줄\s*노리/g, to: '고무줄놀이', from: '고무줄 노리' },
+    { re: /닥지치기/g, to: '딱지치기', from: '닥지치기' },
+    { re: /재봉툴/g, to: '재봉틀', from: '재봉툴' },
+    { re: /월급뽕투/g, to: '월급봉투', from: '월급뽕투' },
+    { re: /다드미질/g, to: '다듬이질', from: '다드미질' }
+  ];
+
+  /* 한글 초성·중성·종성 분해 (음운 유사도 계산용) */
+  function decomposeHangul(str) {
+    var out = '';
+    var i, code, idx, cho, jung, jong;
+    for (i = 0; i < str.length; i++) {
+      code = str.charCodeAt(i);
+      if (code >= 0xAC00 && code <= 0xD7A3) {
+        idx = code - 0xAC00;
+        cho = Math.floor(idx / 588);
+        jung = Math.floor((idx % 588) / 28);
+        jong = idx % 28;
+        out += String.fromCharCode(0x1100 + cho) + String.fromCharCode(0x1161 + jung) + (jong ? String.fromCharCode(0x11A7 + jong) : '');
+      } else {
+        out += str.charAt(i);
+      }
+    }
+    return out;
+  }
+
+  function phoneticSimilarity(a, b) {
+    if (!a || !b) {
+      return 0;
+    }
+    if (a === b) {
+      return 1;
+    }
+    var da = decomposeHangul(a);
+    var db = decomposeHangul(b);
+    var maxLen = Math.max(da.length, db.length);
+    if (maxLen === 0) {
+      return 0;
+    }
+    var matches = 0;
+    var i;
+    var used = {};
+    for (i = 0; i < da.length; i++) {
+      var ch = da.charAt(i);
+      var pos = db.indexOf(ch);
+      while (pos !== -1 && used[pos]) {
+        pos = db.indexOf(ch, pos + 1);
+      }
+      if (pos !== -1) {
+        used[pos] = true;
+        matches += 1;
+      }
+    }
+    return matches / maxLen;
+  }
+
+  /* 같은 문장 뒷부분의 정확한 단어 문맥으로 앞부분 오인식 자동 보정 */
+  function correctVoiceMisrecognition(rawText) {
+    var text = String(rawText || '').replace(/\s+/g, ' ').trim();
+    var corrections = [];
     if (!text) {
+      return { correctedText: '', corrections: corrections };
+    }
+
+    var i, m, prev;
+    /* 1단계: 한국 생활사·음식 어휘 고정 발음 보정 사전 */
+    for (i = 0; i < STATIC_PHONETIC_RULES.length; i++) {
+      var rule = STATIC_PHONETIC_RULES[i];
+      if (rule.re.test(text)) {
+        rule.re.lastIndex = 0;
+        prev = text;
+        text = text.replace(rule.re, rule.to);
+        if (text !== prev) {
+          corrections.push({ from: rule.from, to: rule.to });
+        }
+      }
+    }
+
+    /* 2단계: 문장 내 뒷부분 정확 어휘 기반 앞부분 음운 유사 오인식 보정
+       (예: "나는란이 된장국 ... 지금도 냉이 들어간 그 된장국" -> "나는 냉이 된장국") */
+    var knownInSentence = [];
+    var cats = ['food', 'play', 'family', 'work', 'wisdom'];
+    var c, k;
+    for (c = 0; c < cats.length; c++) {
+      var list = LIFE_VOCAB[cats[c]];
+      for (k = 0; k < list.length; k++) {
+        if (list[k].length >= 2 && list[k].indexOf(' ') === -1 && text.indexOf(list[k]) !== -1) {
+          knownInSentence.push(list[k]);
+        }
+      }
+    }
+
+    if (knownInSentence.length > 0) {
+      var tokens = text.split(' ');
+      var tIdx;
+      for (tIdx = 0; tIdx < tokens.length; tIdx++) {
+        var tok = tokens[tIdx];
+        var cleanTok = tok.replace(/[.,!?~"'()]/g, '');
+        /* "나는란이" 처럼 대명사("나는/내가/우리")에 오인식 단어가 붙은 경우도 분리 검사 */
+        var prefixPronoun = '';
+        var tail = cleanTok;
+        var pMatch = cleanTok.match(/^(나는|내가|저는|제가|우리)(.{2,4})$/);
+        if (pMatch) {
+          prefixPronoun = pMatch[1];
+          tail = pMatch[2];
+        }
+        if (tail.length < 2 || tail.length > 4) {
+          continue;
+        }
+        var alreadyKnown = false;
+        for (m = 0; m < knownInSentence.length; m++) {
+          if (tail === knownInSentence[m] || cleanTok.indexOf(knownInSentence[m]) !== -1) {
+            alreadyKnown = true;
+            break;
+          }
+        }
+        if (alreadyKnown) {
+          continue;
+        }
+        var commonSkip = /^(시절|그때|옛날|어릴|요즘|지금|항상|자주|매번|정말|너무|진짜|그냥|반찬|먹으|지냈|좋아|살았|있었|없었)/;
+        if (commonSkip.test(tail) || /(에서|으로|으며|하며|었고|하고|이면|인데|에도|에는|까지|부터)$/.test(tail)) {
+          continue;
+        }
+        for (m = 0; m < knownInSentence.length; m++) {
+          var target = knownInSentence[m];
+          if (tail.length !== target.length) {
+            continue;
+          }
+          var shareSyllable = false;
+          var sIdx;
+          for (sIdx = 0; sIdx < tail.length; sIdx++) {
+            if (tail.charAt(sIdx) === target.charAt(sIdx)) {
+              shareSyllable = true;
+              break;
+            }
+          }
+          /* 문장 뒷부분에 target이 실제로 등장하고, 같은 길이 + 음절 일치 + 높은 음운 유사도일 때만 보정 */
+          if (shareSyllable && text.lastIndexOf(target) > text.indexOf(cleanTok) && phoneticSimilarity(tail, target) >= 0.62) {
+            var replaced = prefixPronoun ? (prefixPronoun + ' ' + target) : target;
+            tokens[tIdx] = tok.replace(cleanTok, replaced);
+            corrections.push({ from: cleanTok, to: replaced });
+            break;
+          }
+        }
+      }
+      text = tokens.join(' ').replace(/\s+/g, ' ').trim();
+    }
+
+    return {
+      correctedText: text,
+      corrections: corrections
+    };
+  }
+
+  /* 질문 텍스트 + 주차 정보로 카테고리(음식·놀이·가족·일터·지혜) 판별 */
+  function detectCategory(questionText, answerText, weekNum) {
+    var q = String(questionText || '');
+    var a = String(answerText || '');
+    var scores = { food: 0, play: 0, family: 0, work: 0, wisdom: 0 };
+
+    if (/(음식|국|나물|간식|밥상|집밥|도시락|김장|반찬|먹던|드셨|레시피|맛집|차\s*한\s*잔)/.test(q)) {
+      scores.food += 4;
+    }
+    if (/(놀이|구슬|고무줄|딱지|숨바꼭질|노래|라디오|옷|구두|학교|청춘|소풍|운동회|단짝|첫사랑)/.test(q)) {
+      scores.play += 4;
+    }
+    if (/(월급|일터|일하시|돈|직업|도구|연장|고생|시련|고비|터널|위기|흉터|굳은살|아픈)/.test(q)) {
+      scores.work += 4;
+    }
+    if (/(가족|부모님|어머니|아버지|식구|집|살림|명절|배우자|은인|고마운\s*분|인연)/.test(q)) {
+      scores.family += 3;
+    }
+    if (/(지혜|원칙|좌우명|가훈|소망|나들이|행복|유산|축복|물려주|약속|건강|산책)/.test(q)) {
+      scores.wisdom += 3;
+    }
+
+    var cats = ['food', 'play', 'family', 'work', 'wisdom'];
+    var c, k;
+    for (c = 0; c < cats.length; c++) {
+      var list = LIFE_VOCAB[cats[c]];
+      for (k = 0; k < list.length; k++) {
+        if (a.indexOf(list[k]) !== -1) {
+          scores[cats[c]] += (list[k].indexOf(' ') !== -1 ? 3 : 2);
+        }
+      }
+    }
+
+    var best = 'general';
+    var bestScore = 0;
+    for (c = 0; c < cats.length; c++) {
+      if (scores[cats[c]] > bestScore) {
+        bestScore = scores[cats[c]];
+        best = cats[c];
+      }
+    }
+    if (best === 'general') {
+      var w = parseInt(weekNum, 10) || 1;
+      if (w === 3 || w === 5 || w === 7) {
+        best = 'work';
+      } else if (w === 8 || w === 9 || w === 10) {
+        best = 'wisdom';
+      } else if (w === 2) {
+        best = 'play';
+      } else {
+        best = 'family';
+      }
+    }
+    return best;
+  }
+
+  /* 문장 전체에서 핵심 소재(복합 어휘 우선) 추출 */
+  function extractHolisticEntities(text) {
+    var clean = String(text || '');
+    var found = [];
+    var seen = {};
+    var cats = ['food', 'play', 'family', 'work', 'wisdom'];
+    var c, k;
+
+    /* 1. 복합 음식 조합 우선 합성 (예: "냉이" + "된장국"이 떨어져 있어도 "냉이 된장국"으로 종합) */
+    var foodMods = ['냉이', '쑥', '달래', '시래기', '김치', '콩나물', '두릅', '보리', '소고기', '미역'];
+    var foodHeads = ['된장국', '된장찌개', '찌개', '나물', '무침', '국', '밥'];
+    var fm, fh;
+    for (fm = 0; fm < foodMods.length; fm++) {
+      if (clean.indexOf(foodMods[fm]) === -1) {
+        continue;
+      }
+      for (fh = 0; fh < foodHeads.length; fh++) {
+        if (clean.indexOf(foodHeads[fh]) !== -1 && foodMods[fm] !== foodHeads[fh]) {
+          var compound = foodMods[fm] + ' ' + foodHeads[fh];
+          if (!seen[compound]) {
+            seen[compound] = true;
+            found.push({ word: compound, category: 'food', weight: 10 });
+          }
+          break;
+        }
+      }
+    }
+
+    /* 2. 전체 문장 사전 스캔 (긴 단어 우선) */
+    for (c = 0; c < cats.length; c++) {
+      var list = LIFE_VOCAB[cats[c]];
+      for (k = 0; k < list.length; k++) {
+        var term = list[k];
+        if (clean.indexOf(term) !== -1 && !seen[term]) {
+          /* 이미 복합어 안에 포함된 하위 단어는 중복 추가 억제 */
+          var covered = false;
+          var fIdx;
+          for (fIdx = 0; fIdx < found.length; fIdx++) {
+            if (found[fIdx].word.indexOf(term) !== -1) {
+              covered = true;
+              break;
+            }
+          }
+          if (!covered) {
+            seen[term] = true;
+            found.push({ word: term, category: cats[c], weight: term.length >= 3 ? 6 : 4 });
+          }
+        }
+      }
+    }
+
+    found.sort(function (a, b) {
+      return b.weight - a.weight;
+    });
+    return found;
+  }
+
+  /* 원고 제목·요약용 핵심 단어 추출 (전체 문장 기준, 추임새 제거, 앞단어 자르기 폐기) */
+  function extractKeyPhrase(answerText) {
+    var corrected = correctVoiceMisrecognition(answerText).correctedText;
+    var entities = extractHolisticEntities(corrected);
+    if (entities.length > 0) {
+      return entities[0].word;
+    }
+
+    /* 사전에 없는 고유 명사/장소/사건이라도 추임새와 조사를 제거한 뒤 문장 전체에서 가장 의미 있는 명사구 추출 */
+    var stripped = corrected
+      .replace(/[.,!?~"'()\[\]{}]/g, ' ')
+      .replace(/^(?:응+|어+|음+|아+|글쎄|그니까|그러니까|저기|있잖아|있잖아요|아따|참말로)\s+/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!stripped) {
       return '';
     }
     var stopWords = {
-      '그냥': 1, '정말': 1, '너무': 1, '진짜': 1, '그때': 1, '나는': 1, '내가': 1,
-      '우리': 1, '저희': 1, '그리고': 1, '그래서': 1, '하지만': 1, '그런데': 1,
-      '아주': 1, '매우': 1, '많이': 1, '항상': 1, '자주': 1, '지금': 1, '옛날': 1,
-      '옛날에': 1, '어릴': 1, '어렸을': 1, '있었어': 1, '있었어요': 1, '했어': 1,
-      '했어요': 1, '같아': 1, '같아요': 1, '기억': 1, '기억이': 1, '생각': 1,
-      '생각이': 1, '제일': 1, '가장': 1, '조금': 1, '참': 1, '다': 1, '잘': 1, '좀': 1
+      '응': 1, '어': 1, '음': 1, '아': 1, '글쎄': 1, '그니까': 1, '그러니까': 1, '저기': 1,
+      '있잖아': 1, '있잖아요': 1, '그냥': 1, '정말': 1, '너무': 1, '진짜': 1, '그때': 1,
+      '나는': 1, '내가': 1, '저는': 1, '제가': 1, '우리': 1, '저희': 1, '그리고': 1,
+      '그래서': 1, '하지만': 1, '그런데': 1, '아주': 1, '매우': 1, '많이': 1, '항상': 1,
+      '자주': 1, '지금': 1, '지금도': 1, '옛날': 1, '옛날에': 1, '어릴': 1, '어렸을': 1,
+      '있었어': 1, '있었어요': 1, '했어': 1, '했어요': 1, '같아': 1, '같아요': 1, '기억': 1,
+      '기억이': 1, '생각': 1, '생각이': 1, '제일': 1, '가장': 1, '조금': 1, '참': 1, '다': 1,
+      '잘': 1, '좀': 1, '말이야': 1, '말이지': 1, '거기': 1, '여기': 1, '그것': 1, '이것': 1
     };
     var particles = /(에서부터|으로부터|에서는|으로는|이라도|까지도|보다는|처럼은|하고는|이랑|랑은|에서|에게|한테|으로|부터|까지|처럼|보다|하고|이나|라도|은|는|이|가|을|를|의|에|도|만|로|와|과|랑)$/;
 
-    var tokens = text.split(' ');
-    var candidates = [];
+    var tokens = stripped.split(' ');
+    var best = '';
     var i;
     for (i = 0; i < tokens.length; i++) {
       var raw = tokens[i];
-      if (raw.length < 2) {
-        continue;
-      }
-      if (stopWords[raw]) {
+      if (raw.length < 2 || stopWords[raw]) {
         continue;
       }
       var stem = raw.replace(particles, '');
-      if (stem.length < 2) {
-        stem = raw;
-      }
-      if (stopWords[stem]) {
+      if (stem.length < 2 || stopWords[stem]) {
         continue;
       }
-      /* 서술어 어미로 끝나는 긴 동사보다는 명사·구체어 우선 */
-      if (/(했어요|했어|였어요|였어|입니다|습니다|거든요|더라|더라고|는데|지만|니까|해서|하고)$/.test(stem)) {
+      if (/(했어요|했어|였어요|였어|입니다|습니다|거든요|더라|더라고|는데|지만|니까|해서|하고|좋아해|좋아|먹지|먹어|먹었|들어간|찾아가서)$/.test(stem)) {
         continue;
       }
-      candidates.push(stem);
-    }
-
-    if (candidates.length > 0) {
-      return candidates[0];
-    }
-    /* 후보가 없으면 짧은 어절 하나라도 추출 */
-    for (i = 0; i < tokens.length; i++) {
-      if (tokens[i].length >= 2 && !stopWords[tokens[i]]) {
-        return tokens[i].slice(0, 10);
+      if (stem.length > best.length) {
+        best = stem;
       }
     }
-    return text.slice(0, 10);
+    return best;
   }
 
-  /* 답변 속 핵심 단어를 인용한 따뜻한 공감 맞장구 생성 */
-  function buildEmpathyBubble(answerText, role, authorCallName, turnNumber) {
+  /* 화자의 정서·행동·시간 연속성 분석 */
+  function analyzeUtteranceSignals(text) {
+    var s = String(text || '');
+    return {
+      noSideDish: /(반찬\s*없|다른\s*반찬|그거\s*하나면|김치\s*하나|소박하게|밥\s*한\s*그릇)/.test(s),
+      stillNow: /(지금도|요즘도|여전히|아직도|찾아가서|사\s*먹|먹으러\s*가|가끔\s*먹|생각나|그리워)/.test(s),
+      fondness: /(좋아|맛있|꿀맛|최고|제일|행복|기뻤|웃겼|재미있|신났|즐거웠|천국|좋았|사랑)/.test(s),
+      togetherness: /(같이|함께|둘러앉아|나눠|퍼\s*주|챙겨|고마|따뜻|정겨|웃음)/.test(s),
+      hardship: /(고생|힘들|어려웠|배고팠|배곯|새벽부터|밤늦도록|눈물|아팠|버텼|이겨|견뎠|막막|가난|서러웠)/.test(s),
+      hasVerbOrPredicate: /(해|해요|했|였|었|았|먹|가|와|봐|좋|맛|살|일|놀|웃|울|있|없|돼|지라|구먼|했제|셨제|더라고|거든요|지요|네요|어요|아요|지$|다$|야$)/.test(s)
+    };
+  }
+
+  /* 이해 불가·모호한 발화 감지 (정중한 되묻기 트리거 판단) */
+  function shouldRequestClarification(correctedText, entities, signals, avgConfidence) {
+    var stripped = String(correctedText || '')
+      .replace(/[.,!?~"'()\[\]{}]/g, ' ')
+      .replace(/\b(?:응+|어+|음+|아+|글쎄|그니까|그러니까|저기|있잖아|있잖아요|그냥|좀|참|뭐)\b/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    /* 1. 실질 내용이 지나치게 짧고 인식된 소재·서술어도 없는 경우 */
+    if (!stripped || stripped.length <= 2) {
+      return true;
+    }
+
+    /* 2. 음성 인식 신뢰도가 낮고(0 < confidence < 0.55) 문맥상 알려진 소재도 없는 경우 */
+    if (typeof avgConfidence === 'number' && avgConfidence > 0 && avgConfidence < 0.55 && entities.length === 0) {
+      return true;
+    }
+
+    /* 3. "나는란"처럼 짧은 미등록 단편만 있고 소재·행동·서술어 단서가 전혀 없는 경우 */
+    if (entities.length === 0 && stripped.length <= 7 && !signals.fondness && !signals.hardship && !signals.stillNow && !signals.togetherness) {
+      return true;
+    }
+    if (entities.length === 0 && !signals.hasVerbOrPredicate && stripped.length <= 10) {
+      return true;
+    }
+    return false;
+  }
+
+  /* 정중한 되묻기(Clarification) 말풍선 생성 */
+  function buildClarificationBubble(role, authorCallName, category) {
     var call = authorCallName || getRoleMeta(role).defaultAuthor;
-    var key = extractKeyPhrase(answerText);
-    var idx = (turnNumber || 0) % 3;
+    var topicWord = '이야기';
+    if (category === 'food') {
+      topicWord = '음식';
+    } else if (category === 'play') {
+      topicWord = '놀이나 추억';
+    } else if (category === 'work') {
+      topicWord = '일이나 시절';
+    } else if (category === 'family') {
+      topicWord = '가족 이야기';
+    }
+    var topicPhrase = topicWord + josa(topicWord, '인지', '인지');
 
     if (role === 'grandchild') {
-      if (key) {
-        if (idx === 0) {
-          return '우와, "' + key + '" 이야기 듣기만 해도 눈앞에 훤히 그려지는 것 같아요! ' + call + ' 목소리로 들으니까 훨씬 더 정겨워요 😊';
-        }
-        if (idx === 1) {
-          return '진짜요?! "' + key + '" 그런 사연이 있으셨구나… 저도 오늘 처음 알았어요. ' + call + ' 이야기 진짜 재미있어요!';
-        }
-        return '와아… "' + key + '" 말씀 들으니까 마음이 괜히 따뜻해져요. ' + call + '께 이런 귀한 기억이 있으셨다니 너무 좋아요 💛';
-      }
-      return '우와, ' + call + ' 이야기 들으니까 영화 한 편 보는 것 같아요! 참 따뜻하고 좋아요 😊';
+      return call + ', 방금 말씀하신 부분이 조금 흐리게 들렸어요. 혹시 어떤 ' + topicPhrase + ' 한 번만 더 천천히 들려주실 수 있어요? 😊';
     }
-
     if (role === 'child') {
-      if (key) {
-        if (idx === 0) {
-          return call + ', "' + key + '" 이야기를 이렇게 들려주시니 제 마음도 뭉클하네요. 그때 얼마나 애쓰셨을지 눈에 선해요 💛';
-        }
-        if (idx === 1) {
-          return '아, "' + key + '"… ' + call + '께서 그런 기억을 품고 계셨군요. 바쁘다는 핑계로 진작 못 여쭤봐서 죄송하고 또 감사해요.';
-        }
-        return '"' + key + '" 말씀을 들으니 ' + call + '의 그 시절이 한층 가까이 다가오는 것 같아요. 귀한 이야기 나눠 주셔서 고마워요.';
-      }
-      return call + ', 이렇게 마음 열고 들려주시니 정말 따뜻하고 감사해요 💛';
+      return call + ', 방금 말씀하신 부분이 조금 흐리게 들렸어요. 혹시 어떤 ' + topicPhrase + ' 한 번만 더 천천히 들려주실 수 있을까요? 😊';
     }
-
     if (role === 'future_self') {
-      if (key) {
-        return '"' + key + '"… 이 기억은 시간이 흘러도 절대 흐려지지 않았으면 좋겠어. 오늘 이렇게 남겨 두길 정말 잘했다 ✨';
-      }
-      return '오늘 꺼내어 놓은 이 솔직한 마음, 오래오래 소중히 간직할게 ✨';
+      return '방금 기록한 내용이 조금 흐리게 적혔어요. 어떤 ' + topicPhrase + ' 한 번만 더 또렷하게 남겨 볼까요?';
+    }
+    return call + ', 방금 말씀하신 부분이 조금 흐리게 들렸습니다. 혹시 어떤 ' + topicPhrase + ' 한 번만 더 천천히 말씀해 주실 수 있을까요?';
+  }
+
+  /* 전체 문장 종합 요약 + 카테고리/어조 매칭 공감 응답 엔진 */
+  function analyzeAndBuildResponse(options) {
+    var rawText = String(options.answerText || '').trim();
+    var role = options.role || 'child';
+    var call = options.authorCallName || getRoleMeta(role).defaultAuthor;
+    var questionText = options.questionText || '';
+    var weekNum = options.weekNum || 1;
+    var avgConfidence = typeof options.avgConfidence === 'number' ? options.avgConfidence : -1;
+
+    /* 1. 문맥 기반 발음 오인식 자동 보정 */
+    var corr = correctVoiceMisrecognition(rawText);
+    var correctedText = corr.correctedText;
+
+    /* 2. 카테고리 · 핵심 소재 · 정서/행동 종합 분석 */
+    var category = detectCategory(questionText, correctedText, weekNum);
+    var entities = extractHolisticEntities(correctedText);
+    var signals = analyzeUtteranceSignals(correctedText);
+
+    /* 3. 이해 불가·모호한 발화 감지 시 아는 척 감동 금지 -> 정중한 되묻기 */
+    if (shouldRequestClarification(correctedText, entities, signals, avgConfidence)) {
+      return {
+        needsClarification: true,
+        correctedText: correctedText,
+        corrections: corr.corrections,
+        category: category,
+        empathyText: buildClarificationBubble(role, call, category)
+      };
     }
 
-    /* chronicler */
-    if (key) {
-      if (idx === 0) {
-        return call + ', "' + key + '"에 얽힌 참 귀한 기억을 꺼내어 주셨습니다. 생생한 생활의 온기가 고스란히 전해지네요.';
+    var primary = entities.length > 0 ? entities[0].word : extractKeyPhrase(correctedText);
+    var secondary = entities.length > 1 ? entities[1].word : '';
+    var summaryText = '';
+
+    /* 화자 정서·행동 요약 절(Clause) 조합 */
+    var detailClause = '';
+    if (category === 'food') {
+      if (signals.noSideDish && signals.stillNow) {
+        detailClause = '어릴 때 반찬 없이도 맛있게 드시고 지금도 찾아가서 드실 만큼';
+      } else if (signals.stillNow) {
+        detailClause = '지금도 생각이 나서 찾아 드실 만큼';
+      } else if (signals.noSideDish) {
+        detailClause = '다른 반찬 없이도 밥 한 그릇 뚝딱 비우실 만큼';
+      } else if (signals.togetherness) {
+        detailClause = '가족들과 둘러앉아 정겹게 나눠 드시던';
       }
-      if (idx === 1) {
-        return '"' + key + '" 이야기를 들으니 그 시절의 공기와 정서가 그대로 살아나는 듯합니다. 정말 소중한 기록입니다.';
-      }
-      return call + '께서 들려주신 "' + key + '" 이야기가 한 편의 따뜻한 수필처럼 마음에 남습니다.';
     }
-    return call + ', 진솔하고 따뜻한 이야기를 들려주셔서 깊이 감사드립니다.';
+
+    /* 카테고리 × 역할 어조 맞춤 1~2문장 종합 요약 공감 생성 */
+    if (category === 'food') {
+      if (primary) {
+        var objJosa = josa(primary, '을', '를');
+        if (role === 'grandchild') {
+          if (detailClause) {
+            summaryText = call + ', ' + detailClause + ' "' + primary + '"' + objJosa + ' 정말 좋아하시는군요! 듣기만 해도 구수한 냄새가 나는 것 같아요, 저도 같이 먹으러 가고 싶어요 😊';
+          } else {
+            summaryText = '우와, ' + call + '! "' + primary + '" 이야기 들으니까 벌써 군침이 돌아요! 그때 맛이 얼마나 정겹고 맛있었을지 상상돼요 😊';
+          }
+        } else if (role === 'child') {
+          if (detailClause) {
+            summaryText = call + ', ' + detailClause + ' "' + primary + '"' + objJosa + ' 참 좋아하시는군요! 듣기만 해도 구수한 향기가 퍼지는 것 같아요, 다음에 꼭 같이 먹으러 가요 😊';
+          } else {
+            summaryText = call + ', "' + primary + '" 이야기를 들려주시니 그 시절 따뜻한 밥상 풍경이 눈앞에 그려지네요! 정말 정겹고 맛있는 기억이에요 😊';
+          }
+        } else if (role === 'future_self') {
+          summaryText = (detailClause ? detailClause + ' 좋아하던 ' : '') + '"' + primary + '"의 맛과 온기, 오늘 이렇게 생생히 남겨 두길 참 잘했다 ✨';
+        } else {
+          if (detailClause) {
+            summaryText = call + ', ' + detailClause + ' "' + primary + '"' + objJosa + ' 각별히 좋아하셨군요. 소박하면서도 깊은 생활의 맛이 그대로 전해집니다.';
+          } else {
+            summaryText = call + ', "' + primary + '"에 담긴 정겨운 식탁의 기억을 들려주셔서 감사합니다. 그날의 따뜻한 향기가 고스란히 느껴지네요.';
+          }
+        }
+      } else {
+        summaryText = role === 'chronicler'
+          ? (call + ', 그 시절 맛있게 드시던 음식과 식탁의 온기가 고스란히 전해집니다.')
+          : (call + ', 그때 맛있게 드셨던 음식 이야기를 들으니 저까지 입맛이 돌고 참 정겨워요 😊');
+      }
+    } else if (category === 'play') {
+      if (primary) {
+        if (role === 'grandchild') {
+          summaryText = '우와, ' + call + '도 어릴 때 "' + primary + '" 하시며 신나게 노셨군요! 그때 친구들하고 웃으시던 모습이 영화처럼 그려져요 😊';
+        } else if (role === 'child') {
+          summaryText = call + '의 젊은 날에 "' + primary + '" 같은 즐거운 추억이 있으셨군요! 이야기하시는 동안 그때의 설렘이 그대로 전해져요 😊';
+        } else {
+          summaryText = call + '께서 들려주신 "' + primary + '" 시절의 생생한 추억이 참 반갑고 활기차게 다가옵니다.';
+        }
+      } else {
+        summaryText = role === 'chronicler'
+          ? (call + ', 그 시절의 풋풋하고 즐거웠던 기억이 생생하게 그려집니다.')
+          : (call + ', 그때 얼마나 신나고 즐거우셨을지 목소리에서 그대로 느껴져요 😊');
+      }
+    } else if (category === 'work' || signals.hardship) {
+      if (primary) {
+        if (role === 'grandchild') {
+          summaryText = call + ', "' + primary + '" 시절에 정말 땀 흘리며 열심히 살아오셨군요… ' + call + ' 덕분에 지금 우리 가족이 이렇게 든든하게 지낼 수 있는 것 같아요 💛';
+        } else if (role === 'child') {
+          summaryText = call + ', "' + primary + '" 이야기를 들으니 그 시절 가족을 위해 얼마나 묵묵히 애쓰셨을지 마음이 뭉클해지네요. 정말 고생 많으셨고 감사해요 💛';
+        } else {
+          summaryText = call + ', "' + primary + '" 시절을 묵묵히 견뎌 내신 치열한 삶의 무게가 깊이 전해집니다. 참 존경스러운 기록입니다.';
+        }
+      } else {
+        summaryText = role === 'chronicler'
+          ? (call + ', 쉽지 않았던 세월을 꿋꿋하게 버텨 내신 귀한 이야기를 들려주셔서 감사합니다.')
+          : (call + ', 그 힘든 시간을 묵묵히 이겨 내신 이야기에 마음이 뭉클해져요. 그동안 정말 애쓰셨어요 💛');
+      }
+    } else if (category === 'wisdom') {
+      if (primary) {
+        var wSub = secondary ? ('"' + primary + '"과 "' + secondary + '"') : ('"' + primary + '"');
+        if (role === 'grandchild') {
+          summaryText = call + '께서 들려주신 ' + wSub + ' 말씀, 저도 마음속에 꼭 새겨 둘게요! 참 든든하고 따뜻한 지혜예요 💛';
+        } else if (role === 'child') {
+          summaryText = call + '의 삶이 담긴 ' + wSub + ' 이야기를 들으니 큰 울림이 있네요. 오래오래 기억하고 실천하며 살게요 💛';
+        } else {
+          summaryText = call + '께서 평생 지켜 오신 ' + wSub + '에 대한 깊은 통찰이 고스란히 전해집니다.';
+        }
+      } else {
+        summaryText = role === 'chronicler'
+          ? (call + ', 오랜 세월에서 우러나온 귀한 삶의 지혜를 나눠 주셔서 감사합니다.')
+          : (call + ', 오랜 세월이 담긴 따뜻한 지혜를 들려주셔서 정말 고마워요 💛');
+      }
+    } else {
+      /* family 및 일반 회고 */
+      if (primary) {
+        var pairText = secondary ? ('"' + primary + '"' + josa(primary, '과', '와') + ' "' + secondary + '"') : ('"' + primary + '"');
+        if (role === 'grandchild') {
+          summaryText = call + ', ' + pairText + ' 이야기 듣기만 해도 참 따뜻하고 정겨워요! ' + call + ' 목소리로 직접 들으니 훨씬 생생해요 😊';
+        } else if (role === 'child') {
+          summaryText = call + ', ' + pairText + '에 담긴 따뜻한 기억을 들려주시니 그 시절 우리 집 풍경이 한층 가까이 다가오네요. 귀한 이야기 나눠 주셔서 고마워요 💛';
+        } else if (role === 'future_self') {
+          summaryText = pairText + '의 소중한 기억, 시간이 흘러도 흐려지지 않게 오늘 잘 남겨 두었다 ✨';
+        } else {
+          summaryText = call + ', ' + pairText + '에 얽힌 정겨운 삶의 기억을 진솔하게 들려주셔서 감사합니다.';
+        }
+      } else {
+        summaryText = role === 'chronicler'
+          ? (call + ', 진솔하고 따뜻한 이야기를 들려주셔서 깊이 감사드립니다.')
+          : (call + ', 이렇게 마음 열고 소중한 이야기를 들려주시니 정말 따뜻하고 고마워요 💛');
+      }
+    }
+
+    return {
+      needsClarification: false,
+      correctedText: correctedText,
+      corrections: corr.corrections,
+      category: category,
+      primaryTopic: primary,
+      empathyText: summaryText
+    };
+  }
+
+  /* 하위 호환 래퍼 */
+  function buildEmpathyBubble(answerText, role, authorCallName, turnNumber, extraOptions) {
+    var opts = extraOptions || {};
+    var res = analyzeAndBuildResponse({
+      answerText: answerText,
+      role: role,
+      authorCallName: authorCallName,
+      questionText: opts.questionText || '',
+      weekNum: opts.weekNum || 1,
+      avgConfidence: typeof opts.avgConfidence === 'number' ? opts.avgConfidence : -1
+    });
+    return res.empathyText;
   }
 
   /* 단계 완료 후 마무리 안내 + 계속 대화 유도 */
@@ -800,6 +1300,8 @@
     getWeekByNumber: getWeekByNumber,
     formatQuestionByRole: formatQuestionByRole,
     extractKeyPhrase: extractKeyPhrase,
+    correctVoiceMisrecognition: correctVoiceMisrecognition,
+    analyzeAndBuildResponse: analyzeAndBuildResponse,
     buildEmpathyBubble: buildEmpathyBubble,
     buildCycleClosingQuestion: buildCycleClosingQuestion,
     getDemoSampleData: getDemoSampleData
