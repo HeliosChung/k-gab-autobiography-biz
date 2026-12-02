@@ -400,12 +400,190 @@
       '💛 ' + authorName + ' 올림 (K-GAB 가족대화 자서전)';
   }
 
+  /* ==========================================================
+     가족에게 보낼 예쁜 편지 그림 (1080x1440 모바일 엽서 Canvas PNG)
+     ========================================================== */
+  function wrapCanvasLines(ctx, text, maxWidth, maxLines) {
+    var paragraphs = String(text || '').split(/\n+/);
+    var lines = [];
+    var p, i, line, ch, testLine;
+
+    for (p = 0; p < paragraphs.length; p++) {
+      var para = paragraphs[p].trim();
+      if (!para) {
+        continue;
+      }
+      line = '';
+      for (i = 0; i < para.length; i++) {
+        ch = para.charAt(i);
+        testLine = line + ch;
+        if (ctx.measureText(testLine).width > maxWidth && line.length > 0) {
+          lines.push(line);
+          line = ch === ' ' ? '' : ch;
+          if (lines.length >= maxLines) {
+            lines[maxLines - 1] = lines[maxLines - 1].slice(0, -1) + '…';
+            return lines;
+          }
+        } else {
+          line = testLine;
+        }
+      }
+      if (line) {
+        lines.push(line);
+        if (lines.length >= maxLines) {
+          if (p < paragraphs.length - 1) {
+            lines[maxLines - 1] = lines[maxLines - 1].slice(0, -1) + '…';
+          }
+          return lines;
+        }
+      }
+      if (p < paragraphs.length - 1 && lines.length < maxLines) {
+        lines.push('');
+      }
+    }
+    return lines;
+  }
+
+  function generatePostcardImage(options) {
+    var doc = global.document;
+    if (!doc || !doc.createElement) {
+      return null;
+    }
+    var canvas = doc.createElement('canvas');
+    var W = 1080;
+    var H = 1440;
+    canvas.width = W;
+    canvas.height = H;
+    var ctx = canvas.getContext('2d');
+    if (!ctx) {
+      return null;
+    }
+
+    var partnerName = options.partnerName || '사랑하는 가족';
+    var authorName = options.authorName || '저자님';
+    var weekTitle = options.weekTitle || '1주 뿌리와 가족';
+    var title = String(options.title || '오늘 나눈 내 인생 이야기').trim();
+    var body = String(options.body || '').trim();
+    var dateStr = options.dateStr || '';
+
+    /* 1. 따뜻한 한지 배경 그라데이션 */
+    var grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, '#FFFBF2');
+    grad.addColorStop(0.55, '#FCF3E3');
+    grad.addColorStop(1, '#F6E7CF');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    /* 은은한 원형 햇살 장식 */
+    ctx.fillStyle = 'rgba(232, 168, 114, 0.14)';
+    ctx.beginPath();
+    ctx.arc(960, 140, 210, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(120, 1320, 180, 0, Math.PI * 2);
+    ctx.fill();
+
+    /* 2. 이중 테두리 프레임 */
+    ctx.strokeStyle = '#C97B4B';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(46, 46, W - 92, H - 92);
+
+    ctx.strokeStyle = '#E5C399';
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(64, 64, W - 128, H - 128);
+
+    /* 3. 상단 K-GAB 배지 */
+    ctx.fillStyle = '#B85224';
+    ctx.fillRect(104, 110, 440, 56);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = 'bold 28px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('K-GAB 가족대화 · ' + weekTitle, 126, 138);
+
+    /* 4. 수신자 인사 */
+    ctx.fillStyle = '#8C3913';
+    ctx.font = 'bold 42px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
+    ctx.fillText('사랑하는 ' + partnerName + '에게', 104, 232);
+
+    /* 5. 이야기 제목 (최대 2줄) */
+    ctx.fillStyle = '#1B1815';
+    ctx.font = 'bold 50px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
+    var titleLines = wrapCanvasLines(ctx, title, W - 208, 2);
+    var ty = 312;
+    var i;
+    for (i = 0; i < titleLines.length; i++) {
+      ctx.fillText(titleLines[i], 104, ty);
+      ty += 66;
+    }
+
+    /* 구분선 */
+    ctx.strokeStyle = '#D8B389';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(104, ty + 8);
+    ctx.lineTo(W - 104, ty + 8);
+    ctx.stroke();
+
+    /* 6. 본문 (한글 자동 줄바꿈, 넉넉한 행간) */
+    ctx.fillStyle = '#2B2520';
+    ctx.font = '32px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
+    var bodyStartY = ty + 62;
+    var maxBodyY = H - 260;
+    var lineHeight = 52;
+    var maxLines = Math.floor((maxBodyY - bodyStartY) / lineHeight);
+    if (maxLines < 8) {
+      maxLines = 8;
+    }
+    var bodyLines = wrapCanvasLines(ctx, body, W - 208, maxLines);
+    var by = bodyStartY;
+    for (i = 0; i < bodyLines.length; i++) {
+      if (bodyLines[i]) {
+        ctx.fillText(bodyLines[i], 104, by);
+      }
+      by += lineHeight;
+    }
+
+    /* 7. 하단 서명 및 낙관 도장 */
+    ctx.strokeStyle = '#DFC4A3';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(104, H - 210);
+    ctx.lineTo(W - 104, H - 210);
+    ctx.stroke();
+
+    ctx.fillStyle = '#4A3F36';
+    ctx.font = 'bold 34px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
+    ctx.fillText(authorName + ' 올림', 104, H - 150);
+
+    if (dateStr) {
+      ctx.fillStyle = '#75685C';
+      ctx.font = '26px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
+      ctx.fillText(dateStr, 104, H - 102);
+    }
+
+    /* 따뜻한 붉은 낙관 도장 */
+    ctx.strokeStyle = '#B83A24';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(W - 216, H - 186, 108, 86);
+    ctx.fillStyle = '#B83A24';
+    ctx.font = 'bold 28px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
+    ctx.fillText('마음', W - 190, H - 156);
+    ctx.fillText('편지', W - 190, H - 122);
+
+    try {
+      return canvas.toDataURL('image/png');
+    } catch (e) {
+      return null;
+    }
+  }
+
   global.KGAB_FAMILY_SCRIBE = {
     weaveManuscript: weaveManuscript,
     runRedPenSurgery: runRedPenSurgery,
     detectPreservedDialects: detectPreservedDialects,
     detectPersonalInfo: detectPersonalInfo,
     maskPersonalInfo: maskPersonalInfo,
-    buildFamilyReplyCard: buildFamilyReplyCard
+    buildFamilyReplyCard: buildFamilyReplyCard,
+    generatePostcardImage: generatePostcardImage
   };
 })(window);
