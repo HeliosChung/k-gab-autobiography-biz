@@ -29,11 +29,14 @@
   var lastRedPenResult = null;
   var lastPiiMsgId = null;
 
-  /* 음성 받아쓰기(1회 터치 토글) 런타임 */
+  /* 음성 받아쓰기(1회 터치 토글 · 누적 이어붙이기 Append-Only 버퍼) 런타임 */
   var recognition = null;
   var isRecordingDesired = false;
-  var voiceFinalBuffer = '';
+  var committedText = '';
+  var interimText = '';
+  var lastProcessedFinalIndex = -1;
   var voiceSilenceTimer = null;
+  var voiceRestartTimer = null;
 
   /* Screen Wake Lock 핸들 */
   var wakeLockSentinel = null;
@@ -957,27 +960,71 @@
   }
 
   /* ==========================================================
-     1회 터치 토글(Toggle) 음성 녹음 + 3~5초 침묵 인내 대기
+     1회 터치 토글(Toggle) 음성 녹음 + 누적 이어붙이기(Append-Only)
+     - committedText(확정 원고)와 interimText(인식 중 임시 문장) 완전 분리
+     - 침묵으로 onend 발생 시 interimText 즉시 합산 보존 + UI 고정 + 마이크만 조용히 재시작
      ========================================================== */
+  function joinTextAppendOnly(base, addition) {
+    var left = String(base || '').replace(/\s+/g, ' ').trim();
+    var right = String(addition || '').replace(/\s+/g, ' ').trim();
+    if (!right) {
+      return left;
+    }
+    if (!left) {
+      return right;
+    }
+    return left + ' ' + right;
+  }
+
+  function syncVoiceDraftDisplay() {
+    var ta = $('voiceDraftTextarea');
+    if (!ta) {
+      return;
+    }
+    ta.value = joinTextAppendOnly(committedText, interimText);
+    ta.scrollTop = ta.scrollHeight;
+  }
+
+  function flushInterimToCommitted() {
+    if (interimText && interimText.trim()) {
+      committedText = joinTextAppendOnly(committedText, interimText);
+      interimText = '';
+      syncVoiceDraftDisplay();
+    }
+  }
+
+  function clearVoiceRestartTimer() {
+    if (voiceRestartTimer) {
+      global.clearTimeout(voiceRestartTimer);
+      voiceRestartTimer = null;
+    }
+  }
+
   function startVoiceListening() {
     stopSpeaking();
     acquireWakeLock();
+    clearVoiceRestartTimer();
+
     var SpeechRec = global.SpeechRecognition || global.webkitSpeechRecognition;
+
+    /* 기존 입력창에 이미 작성된 내용이 있다면 절대 지우지 않고 committedText로 승계 */
+    var existing = ($('voiceDraftTextarea').value || '').trim();
+    if (existing) {
+      committedText = existing;
+    }
+    interimText = '';
+    lastProcessedFinalIndex = -1;
 
     isRecordingDesired = true;
     renderDockMode();
+    syncVoiceDraftDisplay();
     $('listeningStatusText').textContent = '🔴 말씀하고 계십니다... 다 하시면 아래 초록 버튼을 눌러주세요';
-    $('listeningSubHint').textContent = '중간에 천천히 기억을 떠올리셔도 끊지 않고 기다려 드려요.';
+    $('listeningSubHint').textContent = '중간에 천천히 기억을 떠올리셔도 글자를 지우지 않고 기다려 드려요.';
 
     if (!SpeechRec) {
       $('listeningSubHint').textContent = '이 브라우저에서는 음성 받아쓰기가 제한되어 있어요. 아래 칸에 직접 쓰시거나 자판 마이크를 눌러 주세요.';
       $('voiceDraftTextarea').focus();
       return;
-    }
-
-    voiceFinalBuffer = ($('voiceDraftTextarea').value || '').trim();
-    if (voiceFinalBuffer) {
-      voiceFinalBuffer += ' ';
     }
 
     launchRecognitionInstance(SpeechRec);
@@ -990,62 +1037,108 @@
     }
     voiceSilenceTimer = global.setTimeout(function () {
       if (isRecordingDesired) {
-        $('listeningSubHint').textContent = '천천히 기억을 떠올려 보세요, 끊지 않고 기다리고 있어요...';
+        $('listeningSubHint').textContent = '천천히 기억을 떠올려 보세요, 앞서 하신 말씀을 그대로 두고 기다리고 있어요...';
       }
     }, 3500);
+  }
+
+  function quietRestartMicrophone(SpeechRec) {
+    clearVoiceRestartTimer();
+    if (!isRecordingDesired) {
+      return;
+    }
+    /* 기존 녹음 화면과 입력 텍스트를 전혀 리셋하지 않고 마이크만 조용히 재시작 */
+    voiceRestartTimer = global.setTimeout(function () {
+      voiceRestartTimer = null;
+      if (!isRecordingDesired) {
+        return;
+      }
+      lastProcessedFinalIndex = -1;
+      if (recognition) {
+        try {
+          recognition.start();
+          return;
+        } catch (eStart) {
+          /* 일부 모바일 브라우저에서 재사용 start() 실패 시 새 인스턴스로 조용히 이어받기 */
+        }
+      }
+      launchRecognitionInstance(SpeechRec);
+    }, 180);
   }
 
   function launchRecognitionInstance(SpeechRec) {
     try {
       if (recognition) {
         try {
+          recognition.onresult = null;
+          recognition.onerror = null;
           recognition.onend = null;
           recognition.stop();
         } catch (e0) {
           /* ignore */
         }
       }
+      lastProcessedFinalIndex = -1;
       recognition = new SpeechRec();
       recognition.lang = 'ko-KR';
       recognition.continuous = true;
       recognition.interimResults = true;
 
       recognition.onresult = function (event) {
-        var interim = '';
+        var newFinalChunk = '';
+        var nextInterim = '';
         var i;
         for (i = event.resultIndex; i < event.results.length; i++) {
-          var transcript = event.results[i][0].transcript;
+          var transcript = String(event.results[i][0].transcript || '').trim();
+          if (!transcript) {
+            continue;
+          }
           if (event.results[i].isFinal) {
-            voiceFinalBuffer += transcript.trim() + ' ';
+            if (i <= lastProcessedFinalIndex) {
+              continue;
+            }
+            lastProcessedFinalIndex = i;
+            newFinalChunk = joinTextAppendOnly(newFinalChunk, transcript);
           } else {
-            interim += transcript;
+            nextInterim = joinTextAppendOnly(nextInterim, transcript);
           }
         }
-        $('voiceDraftTextarea').value = (voiceFinalBuffer + interim).trim();
+
+        if (newFinalChunk) {
+          /* 기존 확정 원고(committedText) 뒤에 공백과 함께 누적 이어붙이기 */
+          committedText = joinTextAppendOnly(committedText, newFinalChunk);
+        }
+        interimText = nextInterim;
+        syncVoiceDraftDisplay();
         $('listeningSubHint').textContent = '잘 듣고 있어요! 천천히 이어서 말씀하셔도 됩니다.';
         resetSilenceReassuranceTimer();
       };
 
       recognition.onerror = function (event) {
         var err = event && event.error ? event.error : '';
-        if (err === 'no-speech') {
-          $('listeningSubHint').textContent = '천천히 기억을 떠올려 보세요, 끊지 않고 기다리고 있어요...';
+        /* 오류 시에도 작성 중인 임시 문장을 즉시 확정 원고에 합산해 유실 차단 */
+        flushInterimToCommitted();
+        if (err === 'no-speech' || err === 'aborted') {
+          if (isRecordingDesired) {
+            $('listeningSubHint').textContent = '천천히 기억을 떠올려 보세요, 앞서 하신 말씀을 그대로 두고 기다리고 있어요...';
+          }
           return;
         }
         if (err === 'not-allowed' || err === 'service-not-allowed') {
           isRecordingDesired = false;
-          $('listeningSubHint').textContent = '마이크 권한이 꺼져 있어요. 권한을 켜거나 자판 입력을 이용해 주세요.';
+          clearVoiceRestartTimer();
+          $('listeningSubHint').textContent = '마이크 권한이 꺼져 있어요. 권한을 켜거나 아래 칸에 이어서 적어 주세요.';
         }
       };
 
       recognition.onend = function () {
-        /* 3~5초 이상 침묵으로 브라우저가 자동 종료해도 [다 말했어요] 누르기 전까지 끊지 않고 재개 */
+        /* 1. 미완성 임시 문장(interimText)이 남아 있다면 즉시 committedText에 합산해 유실 원천 차단 */
+        flushInterimToCommitted();
+        lastProcessedFinalIndex = -1;
+
+        /* 2. 사용자가 [✅ 다 말했어요]를 누르기 전까지는 UI·텍스트를 절대 초기화하지 않고 마이크만 조용히 재시작 */
         if (isRecordingDesired) {
-          global.setTimeout(function () {
-            if (isRecordingDesired) {
-              launchRecognitionInstance(SpeechRec);
-            }
-          }, 250);
+          quietRestartMicrophone(SpeechRec);
         }
       };
 
@@ -1056,13 +1149,18 @@
   }
 
   function stopVoiceListening(clearText) {
+    /* 종료 직전 남아 있던 임시 문장도 먼저 확정 버퍼로 안전하게 합산 */
+    flushInterimToCommitted();
     isRecordingDesired = false;
+    clearVoiceRestartTimer();
     if (voiceSilenceTimer) {
       global.clearTimeout(voiceSilenceTimer);
       voiceSilenceTimer = null;
     }
     if (recognition) {
       try {
+        recognition.onresult = null;
+        recognition.onerror = null;
         recognition.onend = null;
         recognition.stop();
       } catch (e) {
@@ -1070,9 +1168,11 @@
       }
       recognition = null;
     }
+    lastProcessedFinalIndex = -1;
     if (clearText) {
+      committedText = '';
+      interimText = '';
       $('voiceDraftTextarea').value = '';
-      voiceFinalBuffer = '';
     }
     renderDockMode();
   }
@@ -1753,12 +1853,19 @@
       scheduleSave();
     });
 
+    $('voiceDraftTextarea').addEventListener('input', function () {
+      /* 저자님이 직접 고치신 텍스트도 committedText에 즉시 반영해 다음 음성 인식 시 덮어쓰기 방지 */
+      committedText = ($('voiceDraftTextarea').value || '').trim();
+      interimText = '';
+    });
+
     $('btnVoiceCancel').addEventListener('click', function () {
       stopVoiceListening(true);
     });
 
     $('btnVoiceSend').addEventListener('click', function () {
-      var spoken = ($('voiceDraftTextarea').value || '').trim();
+      flushInterimToCommitted();
+      var spoken = (committedText || ($('voiceDraftTextarea').value || '').trim()).trim();
       stopVoiceListening(true);
       if (spoken) {
         submitAuthorReply(spoken);
