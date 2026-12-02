@@ -52,19 +52,19 @@
         role: 'grandchild',
         emoji: '👦',
         badge: '살가운 손주 말투',
-        defaultPartner: '손주',
+        defaultPartner: '손자·손녀',
         defaultAuthor: '할머니',
-        placeholderPartner: '예: 손자 민준이, 손녀 수아',
+        placeholderPartner: '예: 손자·손녀 또는 이름',
         placeholderAuthor: '예: 할머니, 할아버지'
       },
       child: {
         role: 'child',
         emoji: '👩',
         badge: '다정한 자녀 말투',
-        defaultPartner: '자녀',
+        defaultPartner: '딸·아들',
         defaultAuthor: '어머니',
-        placeholderPartner: '예: 아들 장정업, 큰딸 예지',
-        placeholderAuthor: '예: 어머니, 아버지, 엄마'
+        placeholderPartner: '예: 아들 장정업',
+        placeholderAuthor: '예: 어머니, 아버지'
       },
       chronicler: {
         role: 'chronicler',
@@ -72,8 +72,8 @@
         badge: '정중한 기록가 말투',
         defaultPartner: '다정한 기록가',
         defaultAuthor: '저자님',
-        placeholderPartner: '예: 다정한 기록가, 인생 인터뷰어',
-        placeholderAuthor: '예: 저자님, 홍길동 선생님'
+        placeholderPartner: '예: 다정한 기록가',
+        placeholderAuthor: '예: 정승일'
       },
       future_self: {
         role: 'future_self',
@@ -537,9 +537,20 @@
     }
   ];
 
+  function formatHonorificCall(call, role) {
+    var c = String(call || '').trim();
+    if (!c) {
+      return getRoleMeta(role).defaultAuthor;
+    }
+    if (role === 'chronicler' && !/(님|선생님|어르신|어머니|아버지|할머니|할아버지|엄마|아빠)$/.test(c)) {
+      return c + ' 님';
+    }
+    return c;
+  }
+
   /* 관계별 질문 말투 어투 변환 (받침 조사 자동 보정) */
   function formatQuestionByRole(coreText, role, authorCallName, partnerName, isFirstGreeting) {
-    var call = authorCallName || getRoleMeta(role).defaultAuthor;
+    var call = formatHonorificCall(authorCallName, role);
     var pName = partnerName || getRoleMeta(role).defaultPartner;
     var copula = josa(pName, '이에요', '예요');
     var prefix = '';
@@ -927,7 +938,8 @@
       '자주': 1, '지금': 1, '지금도': 1, '옛날': 1, '옛날에': 1, '어릴': 1, '어렸을': 1,
       '있었어': 1, '있었어요': 1, '했어': 1, '했어요': 1, '같아': 1, '같아요': 1, '기억': 1,
       '기억이': 1, '생각': 1, '생각이': 1, '제일': 1, '가장': 1, '조금': 1, '참': 1, '다': 1,
-      '잘': 1, '좀': 1, '말이야': 1, '말이지': 1, '거기': 1, '여기': 1, '그것': 1, '이것': 1
+      '잘': 1, '좀': 1, '말이야': 1, '말이지': 1, '거기': 1, '여기': 1, '그것': 1, '이것': 1,
+      '할까': 1, '뭐지': 1, '어디': 1, '근데': 1, '이제': 1, '그게': 1, '저게': 1
     };
     var particles = /(에서부터|으로부터|에서는|으로는|이라도|까지도|보다는|처럼은|하고는|이랑|랑은|에서|에게|한테|으로|부터|까지|처럼|보다|하고|이나|라도|은|는|이|가|을|를|의|에|도|만|로|와|과|랑)$/;
 
@@ -970,7 +982,7 @@
   function shouldRequestClarification(correctedText, entities, signals, avgConfidence) {
     var stripped = String(correctedText || '')
       .replace(/[.,!?~"'()\[\]{}]/g, ' ')
-      .replace(/\b(?:응+|어+|음+|아+|글쎄|그니까|그러니까|저기|있잖아|있잖아요|그냥|좀|참|뭐)\b/g, '')
+      .replace(/\b(?:응+|어+|음+|아+|글쎄|그니까|그러니까|저기|있잖아|있잖아요|그냥|좀|참|뭐|할까)\b/g, '')
       .replace(/\s+/g, ' ')
       .trim();
 
@@ -1025,7 +1037,7 @@
   function analyzeAndBuildResponse(options) {
     var rawText = String(options.answerText || '').trim();
     var role = options.role || 'child';
-    var call = options.authorCallName || getRoleMeta(role).defaultAuthor;
+    var call = formatHonorificCall(options.authorCallName, role);
     var questionText = options.questionText || '';
     var weekNum = options.weekNum || 1;
     var avgConfidence = typeof options.avgConfidence === 'number' ? options.avgConfidence : -1;
@@ -1185,19 +1197,19 @@
     return res.empathyText;
   }
 
-  /* 단계 완료 후 마무리 안내 + 계속 대화 유도 */
+  /* 단계 완료 후 마무리 안내 (말풍선 내부 직통 버튼과 연결 — '위쪽' 안내 완전 제거) */
   function buildCycleClosingQuestion(role, authorCallName, weekObj) {
-    var call = authorCallName || getRoleMeta(role).defaultAuthor;
+    var call = formatHonorificCall(authorCallName, role);
     if (role === 'grandchild') {
-      return call + ', 오늘 "' + weekObj.shortTitle + '" 이야기 너무너무 좋았어요! ✨ 위에 있는 [📖 오늘 대화 한 편의 글로 엮기] 버튼을 누르면 방금 나눈 이야기가 멋진 글로 변신한대요! 혹시 더 들려주고 싶은 이야기가 있으면 여기서 계속 말씀해 주셔도 돼요 😊';
+      return call + ', 오늘 "' + weekObj.shortTitle + '" 이야기 너무너무 좋았어요! ✨ 바로 아래 버튼을 누르시면 방금 나눈 이야기가 멋진 한 편의 자서전 글로 완성돼요 😊';
     }
     if (role === 'child') {
-      return call + ', 오늘 "' + weekObj.shortTitle + '" 이야기 들려주셔서 정말 감사해요 💛 지금 바로 위쪽의 [📖 오늘 대화 한 편의 글로 엮기]를 눌러 한 편의 자서전 글로 완성해 보셔도 좋고, 떠오르는 이야기가 더 있으시면 편하게 이어서 들려주세요.';
+      return call + ', 오늘 "' + weekObj.shortTitle + '" 이야기 들려주셔서 정말 감사해요 💛 바로 아래 버튼을 눌러 한 편의 자서전 글로 완성해 보세요.';
     }
     if (role === 'future_self') {
-      return '오늘 나눈 "' + weekObj.shortTitle + '" 이야기가 벌써 한 편의 글이 될 만큼 차곡차곡 쌓였어! 위쪽 [📖 오늘 대화 한 편의 글로 엮기]로 정리해 보거나, 떠오르는 기억을 조금 더 적어 봐도 좋아.';
+      return '오늘 나눈 "' + weekObj.shortTitle + '" 이야기가 벌써 한 편의 글이 될 만큼 차곡차곡 쌓였어! 바로 아래 버튼으로 내 자서전을 완성해 보자 ✨';
     }
-    return call + ', "' + weekObj.shortTitle + '" 주제의 3단계 대화를 훌륭하게 채워 주셨습니다. 상단의 [📖 오늘 대화 한 편의 글로 엮기] 버튼을 눌러 1인칭 자서전 원고로 엮어 보시거나, 다른 쉬운 질문으로 이야기를 더 이어가실 수 있습니다.';
+    return call + ', "' + weekObj.shortTitle + '" 주제의 이야기를 훌륭하게 들려주셨습니다. 바로 아래 버튼을 눌러 한 편의 자서전 원고로 엮어 보세요.';
   }
 
   /* 강사 시연용 샘플 대화 (홍길동 & 손자 민준이) */

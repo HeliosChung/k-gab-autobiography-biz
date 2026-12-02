@@ -913,6 +913,64 @@ html.font-xlarge .tone-pill-group {
   grid-template-columns: 1fr;
 }
 
+.self-author-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: left;
+  background: #FFFBF3;
+  border: 2px solid #EBC79B;
+  border-radius: var(--radius-md);
+  padding: 14px 12px;
+  margin-bottom: 14px;
+}
+
+.self-form-input {
+  width: 100%;
+  min-height: 50px;
+  padding: 8px 12px;
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: var(--brand-warm-dark);
+  background: #FFFFFF;
+  border: 2px solid var(--brand-warm);
+  border-radius: 10px;
+}
+
+.preset-group-4 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* 완주 말풍선 내부 직통 원고 엮기 버튼 */
+.msg-bubble.is-completion {
+  background: #FFFBF0;
+  border: 2.5px solid var(--brand-warm);
+}
+
+.btn-bubble-weave-direct {
+  display: block;
+  width: 100%;
+  min-height: 60px;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: none;
+  border-radius: 12px;
+  background: var(--brand-warm);
+  color: #FFFFFF;
+  font-size: 1.04rem;
+  font-weight: 800;
+  box-shadow: 0 4px 12px rgba(184, 82, 36, 0.28);
+  text-align: center;
+}
+
+.btn-bubble-weave-direct:hover {
+  background: var(--brand-warm-dark);
+}
+
+html.font-xlarge .preset-group-4 {
+  grid-template-columns: 1fr;
+}
+
 /* ==========================================================
    2. 화면 1: 극단적으로 단순화된 첫 시작 화면
    ========================================================== */

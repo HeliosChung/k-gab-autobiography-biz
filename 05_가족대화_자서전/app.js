@@ -66,16 +66,29 @@
       inputMode: 'voice',
       ttsAutoRead: true,
       isRecipientLocked: false,
-      partnerName: '',
+      partnerName: '다정한 기록가',
       authorName: '',
       authorBookName: '',
-      role: 'child',
+      role: 'chronicler',
       partnerAvatar: '',
       currentWeek: 1,
       activeSessionKey: '',
       inviteArrivalMessage: '',
-      sessions: {} /* sessionKey -> { week, partnerName, authorName, authorBookName, role, partnerAvatar, voiceGreetingDataUrl, setIndex, stageIndex, customQuestions:[], customIndex:0, customCompleted:false, messages:[], manuscript:{} } */
+      sessions: {}
     };
+  }
+
+  function saveStateImmediately() {
+    if (saveTimer) {
+      global.clearTimeout(saveTimer);
+      saveTimer = null;
+    }
+    try {
+      global.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      updateAutosaveLabel('✓ 방금 자동 저장됨');
+    } catch (e) {
+      updateAutosaveLabel('저장 공간 확인 필요');
+    }
   }
 
   function encodeKeyPart(str) {
@@ -882,12 +895,22 @@
     }
   }
 
+  var GENERIC_INTERVIEWER_LABELS = {
+    '다정한 기록가': 1,
+    '10년 뒤의 나': 1,
+    '손자·손녀': 1,
+    '딸·아들': 1,
+    '손주': 1,
+    '자녀': 1
+  };
+
   function syncStartFormFromState() {
     var meta = DATA.getRoleMeta(state.role);
-    $('inputPartnerName').value = state.partnerName || '';
+    var partnerVal = state.partnerName || '다정한 기록가';
+    $('inputPartnerName').value = partnerVal;
     $('inputAuthorName').value = state.authorName || '';
-    $('inputPartnerName').placeholder = meta.placeholderPartner || '예: 장정업';
-    $('inputAuthorName').placeholder = meta.placeholderAuthor || '예: 어머니';
+    $('inputPartnerName').placeholder = meta.placeholderPartner || '예: 다정한 기록가';
+    $('inputAuthorName').placeholder = '예: 정승일';
     updatePartnerParticle();
 
     var btns = doc.querySelectorAll('.btn-preset');
@@ -902,17 +925,21 @@
   }
 
   function startConversationFromForm() {
-    var typedPartner = ($('inputPartnerName').value || '').trim();
+    /* DOM input.value를 최우선으로 읽어와 state와 localStorage를 즉시 덮어쓰기 */
     var typedAuthor = ($('inputAuthorName').value || '').trim();
+    var typedPartner = ($('inputPartnerName').value || '').trim();
 
-    /* 사용자가 입력한 이름과 말투를 정확히 존중 (기존 다른 사람 대화와 완전히 독립된 세션 생성) */
-    if (typedPartner) {
-      state.role = DATA.detectRoleFromName(typedPartner, state.role);
+    if (!typedAuthor) {
+      showToast('저자님 성함(예: 정승일)을 먼저 적어 주세요.');
+      $('inputAuthorName').focus();
+      return;
     }
-    var meta = DATA.getRoleMeta(state.role);
-    state.partnerName = typedPartner || meta.defaultPartner;
-    state.authorName = typedAuthor || meta.defaultAuthor;
-    state.authorBookName = state.authorName;
+
+    var resolvedPartner = typedPartner || '다정한 기록가';
+    state.role = DATA.detectRoleFromName(resolvedPartner, state.role || 'chronicler');
+    state.partnerName = resolvedPartner;
+    state.authorName = typedAuthor;
+    state.authorBookName = typedAuthor;
     state.inviteArrivalMessage = '';
     state.isRecipientLocked = false;
     isCreatorPreviewMode = false;
@@ -927,16 +954,24 @@
       partnerAvatar: state.partnerAvatar
     });
 
+    /* 기존 세션이 있더라도 현재 입력한 저자명·인터뷰어명을 최신값으로 확정 */
+    sess.partnerName = state.partnerName;
+    sess.authorName = state.authorName;
+    sess.authorBookName = state.authorBookName;
+    sess.role = state.role;
+
     if (!sess.messages || sess.messages.length === 0) {
       postOpeningQuestionForSession(sess, true);
     }
+
+    saveStateImmediately();
 
     var firstQ = getLatestQuestionText(sess);
     if (firstQ) {
       unlockAndSpeakKorean(firstQ, false);
     }
 
-    switchView('chat', true);
+    switchView('chat', false);
   }
 
   /* ==========================================================
@@ -1280,7 +1315,9 @@
       }
 
       var bubble = doc.createElement('div');
-      bubble.className = 'msg-bubble' + (m.kind === 'empathy' ? ' is-empathy' : '');
+      bubble.className = 'msg-bubble' +
+        (m.kind === 'empathy' ? ' is-empathy' : '') +
+        (m.kind === 'completion' || m.isCompletion ? ' is-completion' : '');
 
       if (m.stageTag) {
         var tagEl = doc.createElement('span');
@@ -1291,6 +1328,19 @@
       }
 
       bubble.appendChild(doc.createTextNode(m.text));
+
+      /* '오늘 이야기 완주' 말풍선 바로 내부에 [📖 지금 바로 한 편의 자서전 글로 엮기] 직통 버튼 배치 */
+      if (m.kind === 'completion' || m.isCompletion) {
+        var directWeaveBtn = doc.createElement('button');
+        directWeaveBtn.type = 'button';
+        directWeaveBtn.className = 'btn-bubble-weave-direct';
+        directWeaveBtn.textContent = '📖 지금 바로 한 편의 자서전 글로 엮기';
+        directWeaveBtn.addEventListener('click', function () {
+          switchView('manuscript', true);
+        });
+        bubble.appendChild(directWeaveBtn);
+      }
+
       col.appendChild(bubble);
 
       var timeEl = doc.createElement('span');
@@ -1298,7 +1348,9 @@
       timeEl.textContent = m.time || '';
       col.appendChild(timeEl);
 
-      if (m.sender === 'partner' && m.kind === 'question') {
+      /* 완주 말풍선에는 불필요한 '다른 쉬운 질문' 버튼을 절대 표시하지 않음 */
+      var isSessionFinished = !!(sess.cycleCompleted || sess.customCompleted);
+      if (m.sender === 'partner' && m.kind === 'question' && !m.isCompletion) {
         (function (questionText, msgIndex) {
           var actions = doc.createElement('div');
           actions.className = 'question-thumb-actions';
@@ -1312,14 +1364,16 @@
           });
           actions.appendChild(replayBtn);
 
-          var swapBtn = doc.createElement('button');
-          swapBtn.type = 'button';
-          swapBtn.className = 'btn-thumb-swap';
-          swapBtn.textContent = '🔄 다른 쉬운 질문으로 바꿀래요';
-          swapBtn.addEventListener('click', function () {
-            handleSwapEasierQuestion(msgIndex);
-          });
-          actions.appendChild(swapBtn);
+          if (!isSessionFinished) {
+            var swapBtn = doc.createElement('button');
+            swapBtn.type = 'button';
+            swapBtn.className = 'btn-thumb-swap';
+            swapBtn.textContent = '🔄 다른 쉬운 질문으로 바꿀래요';
+            swapBtn.addEventListener('click', function () {
+              handleSwapEasierQuestion(msgIndex);
+            });
+            actions.appendChild(swapBtn);
+          }
 
           col.appendChild(actions);
         })(m.text, i);
@@ -1488,22 +1542,32 @@
       var stObj = currentSet.stages[sess.stageIndex];
       nextQuestionText = DATA.formatQuestionByRole(stObj.core, sess.role, sess.authorName, sess.partnerName, false);
       nextTag = stObj.tag;
+      sess.messages.push({
+        id: 'q_' + Date.now() + '_next',
+        sender: 'partner',
+        kind: 'question',
+        stageTag: nextTag,
+        isCustom: false,
+        text: nextQuestionText,
+        time: nowTimeLabel()
+      });
     } else {
       nextQuestionText = DATA.buildCycleClosingQuestion(sess.role, sess.authorName, weekObj);
       nextTag = '오늘 이야기 완주 ✨';
+      sess.cycleCompleted = true;
       sess.setIndex = (sess.setIndex + 1) % weekObj.sets.length;
       sess.stageIndex = 0;
+      sess.messages.push({
+        id: 'q_' + Date.now() + '_done',
+        sender: 'partner',
+        kind: 'completion',
+        isCompletion: true,
+        stageTag: nextTag,
+        isCustom: false,
+        text: nextQuestionText,
+        time: nowTimeLabel()
+      });
     }
-
-    sess.messages.push({
-      id: 'q_' + Date.now() + '_next',
-      sender: 'partner',
-      kind: 'question',
-      stageTag: nextTag,
-      isCustom: false,
-      text: nextQuestionText,
-      time: nowTimeLabel()
-    });
 
     unlockAndSpeakKorean(empathyText + ' ' + nextQuestionText, false);
     renderChatView();
@@ -2260,6 +2324,10 @@
     $('btnChooseRoleParent').addEventListener('click', function () {
       state.isRecipientLocked = false;
       isCreatorPreviewMode = false;
+      if (!state.partnerName) {
+        state.partnerName = '다정한 기록가';
+        state.role = 'chronicler';
+      }
       switchView('start', false);
     });
 
@@ -2343,30 +2411,40 @@
       switchView('gate', false);
     });
 
-    $('inputPartnerName').addEventListener('input', function () {
+    function syncSelfAuthorInputsToState() {
       updatePartnerParticle();
-      state.partnerName = $('inputPartnerName').value.trim();
-      state.role = DATA.detectRoleFromName(state.partnerName, state.role);
+      state.partnerName = ($('inputPartnerName').value || '').trim();
+      state.authorName = ($('inputAuthorName').value || '').trim();
+      state.authorBookName = state.authorName;
+      if (state.partnerName) {
+        state.role = DATA.detectRoleFromName(state.partnerName, state.role);
+      }
       renderAvatarInto($('startAvatarPreview'), state.partnerAvatar, state.role);
       scheduleSave();
-    });
+    }
 
-    $('inputAuthorName').addEventListener('input', function () {
-      state.authorName = $('inputAuthorName').value.trim();
-      state.authorBookName = state.authorName;
-      scheduleSave();
-    });
+    $('inputPartnerName').addEventListener('input', syncSelfAuthorInputsToState);
+    $('inputPartnerName').addEventListener('change', syncSelfAuthorInputsToState);
+    $('inputAuthorName').addEventListener('input', syncSelfAuthorInputsToState);
+    $('inputAuthorName').addEventListener('change', syncSelfAuthorInputsToState);
 
     var presetBtns = doc.querySelectorAll('.btn-preset');
     var i;
     for (i = 0; i < presetBtns.length; i++) {
       (function (btn) {
         btn.addEventListener('click', function () {
-          /* 핵심 버그 수정: 프리셋은 오직 말투(role)만 변경하고 사용자가 입력한 이름은 절대 덮어쓰지 않음 */
-          state.role = btn.getAttribute('data-role') || 'child';
+          var nextRole = btn.getAttribute('data-role') || 'chronicler';
+          var nextLabel = btn.getAttribute('data-label') || DATA.getRoleMeta(nextRole).defaultPartner;
+          var curPartner = ($('inputPartnerName').value || '').trim();
+          state.role = nextRole;
+          /* 빈칸이거나 기본 역할 라벨일 때만 새 인터뷰어 라벨 반영 — 직접 입력한 가족 이름은 절대 보존 */
+          if (!curPartner || GENERIC_INTERVIEWER_LABELS[curPartner]) {
+            state.partnerName = nextLabel;
+            $('inputPartnerName').value = nextLabel;
+          }
           syncStartFormFromState();
-          scheduleSave();
-          showToast(DATA.getRoleMeta(state.role).badge + '를 선택했어요.');
+          saveStateImmediately();
+          showToast(nextLabel + ' 말투를 선택했어요.');
         });
       })(presetBtns[i]);
     }
