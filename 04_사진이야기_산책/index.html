@@ -22,122 +22,116 @@
     </div>
   </div>
 
-  <!-- 상단 고정 접근성 & 네비게이션 바 -->
-  <header class="site-header" role="banner">
-    <div class="container header-inner">
-      <div class="brand-area">
-        <div class="brand-mark" aria-hidden="true">산책</div>
-        <div class="brand-copy">
-          <strong class="brand-title">K-GAB 사진·이야기 산책</strong>
-          <span class="brand-sub">내 목소리로 남기는 영상 자서전</span>
-        </div>
-      </div>
+  <!-- 모바일 슬림 1줄 헤더 (높이 56px · 딱 3개 요소: [☰ 메뉴] · 제목 · [가+ 글씨]) -->
+  <header class="site-header slim-header" role="banner">
+    <div class="container slim-header-inner">
+      <button type="button" class="header-pill-btn" id="menu-drawer-open-btn" aria-label="통합 메뉴 열기" aria-expanded="false" aria-controls="app-drawer">
+        ☰ 메뉴
+      </button>
 
-      <div class="accessibility-bar" role="region" aria-label="접근성 및 공용 기기 도구">
-        <span class="privacy-pill" title="저자님의 사진과 목소리는 외부로 유출되거나 인공지능 학습에 쓰이지 않습니다">
-          <span class="privacy-dot" aria-hidden="true"></span>
-          내 사진·목소리 외부 유출 차단
-        </span>
+      <h1 class="slim-header-title">K-GAB 사진·이야기 산책</h1>
 
-        <div class="font-zoom-bar" role="group" aria-label="글씨 크기 5단계 연속 확대 (100%에서 230%)">
-          <button type="button" class="btn btn-ghost btn-zoom" id="font-zoom-down" aria-label="글씨 한 단계 작게" title="글씨 한 단계 작게">가-</button>
-          <span class="font-zoom-badge" id="font-zoom-level" aria-live="polite" title="현재 글씨 크기 배율">100%</span>
-          <button type="button" class="btn btn-navy btn-zoom" id="font-zoom-up" aria-label="글씨 한 단계 크게 (최대 230%)" title="글씨 한 단계 크게 (100% → 130% → 165% → 200% → 230%)">가+</button>
-          <button type="button" class="btn btn-ghost btn-zoom-reset" id="font-zoom-reset" title="기본 글씨 크기(100%)로 복원">원래대로</button>
-        </div>
-
-        <button type="button" class="btn btn-reset-tablet" id="new-author-reset-btn" title="공용 태블릿에서 다음 저자님이 새로 시작할 때 모든 내용을 깨끗이 비웁니다">
-          🔄 새 저자님 시작(비우기)
-        </button>
-
-        <a href="../03_플랫폼_MVP/index.html" class="btn btn-mvp-return" id="return-mvp-link" title="기존 K-GAB 10주 자서전 플랫폼으로 돌아가기">
-          ← K-GAB 본 플랫폼
-        </a>
-      </div>
+      <button type="button" class="header-pill-btn header-zoom-btn" id="font-zoom-cycle-btn" aria-label="글씨 크기 순환 조절 (보통, 크게, 아주 크게)" title="누를 때마다 보통 → 크게 → 아주 크게 순환합니다">
+        가+ <span id="font-zoom-label">보통</span>
+      </button>
     </div>
   </header>
 
-  <!-- 메인 앱 영역 -->
+  <!-- 왼쪽 [☰ 메뉴] 큰 글씨 통합 서랍 패널 -->
+  <div class="drawer-backdrop" id="drawer-backdrop" aria-hidden="true"></div>
+  <aside class="app-drawer" id="app-drawer" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+    <div class="drawer-header">
+      <div>
+        <strong class="drawer-title" id="drawer-title">K-GAB 통합 메뉴</strong>
+        <span class="drawer-sub">내 사진·목소리 외부 유출 차단</span>
+      </div>
+      <button type="button" class="modal-close-btn" id="menu-drawer-close-btn" aria-label="메뉴 닫기">✕</button>
+    </div>
+
+    <div class="drawer-body">
+      <!-- 3대 K-GAB 앱 상호 이동 -->
+      <div class="drawer-section">
+        <strong class="drawer-section-title">🏛️ 다른 K-GAB 앱으로 이동</strong>
+        <a href="https://k-gab-autobiography-biz.netlify.app" target="_blank" rel="noopener" class="btn btn-navy btn-action drawer-btn" id="drawer-mvp-link">
+          📘 정규 10주 교과서 열기
+        </a>
+        <a href="https://k-gab-family-talk.netlify.app" target="_blank" rel="noopener" class="btn btn-emerald btn-action drawer-btn" id="drawer-family-link">
+          💬 가족 대화 자서전 열기
+        </a>
+      </div>
+
+      <!-- 공용 기기용 2단계 확인 초기화 -->
+      <div class="drawer-section">
+        <strong class="drawer-section-title">🔄 공용 기기 관리</strong>
+        <button type="button" class="btn btn-danger-ghost btn-action drawer-btn" id="new-author-reset-btn">
+          🔄 새 저자님 시작(비우기)
+        </button>
+      </div>
+
+      <!-- 접혀 있는 강사 시연 도구 패널 -->
+      <div class="drawer-section">
+        <details class="instructor-demo-details" id="instructor-demo-details">
+          <summary class="instructor-demo-summary">🔧 강사 시연 도구 열기</summary>
+          <div class="instructor-demo-body">
+            <p class="instructor-demo-note">
+              수업 현장 시연이나 마이크가 없는 기기 점검을 위한 강사 전용 도구입니다.
+            </p>
+            <div class="instructor-demo-btns">
+              <button type="button" class="btn btn-gold-outline btn-action drawer-btn" id="demo-photo-btn">
+                🖼️ 시연용 옛 사진 넣어보기
+              </button>
+              <button type="button" class="btn btn-emerald-outline btn-action drawer-btn" id="demo-story-voice-btn">
+                ✨ 시연용 예시 이야기·목소리 채우기
+              </button>
+            </div>
+          </div>
+        </details>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 메인 앱 영역 (360px 첫 화면에서 상단 장면 바와 하단 사진 올리기 버튼 동시 노출) -->
   <main class="app-main" id="main-content">
     <div class="container">
-      <!-- 따뜻한 산책 안내 헤더 -->
-      <section class="walk-hero" aria-label="앱 소개">
-        <div class="walk-hero-badge">🌿 지시적 자서전(K-GAB) 감성 확장 · 사진과 목소리로 여는 생애 기록</div>
-        <h1 class="walk-hero-title serif">
-          사진이나 짧은 영상 <em>1장</em>부터,<br>
-          저자님의 목소리로 천천히 산책하듯 남겨 보세요
-        </h1>
-        <p class="walk-hero-desc">
-          빈 화면에 글을 쓰지 않아도 괜찮습니다. 앨범 속 옛 사진이나 30초 이내 짧은 영상을 올리고
-          편하신 방식(말로 답하기 또는 글자로 직접 쓰기)으로 들려주시면, <strong>지능형 필사 비서</strong>가 저자님의 이야기를 고스란히 담아 드립니다.
-        </p>
-      </section>
-
-      <!-- 탄력형 산책 스탬프 바 (기본 1~3장 최소 완주 + 4~5장 표준 추천 + 무제한 추가) -->
-      <section class="stamp-bar-section" aria-label="탄력형 산책 스탬프 진행 바">
-        <div class="stamp-header">
-          <div class="stamp-header-left">
-            <h2 class="stamp-section-title">🥾 저자님의 산책 스탬프 코스</h2>
-            <p class="stamp-status-text" id="walk-progress-summary" aria-live="polite">
-              아직 완성된 장면이 없습니다. 1번 장면부터 가볍게 시작해 볼까요?
-            </p>
-          </div>
-          <div class="stamp-legend" aria-label="구간 안내">
-            <span class="legend-chip legend-min">1~3장 · 최소 완주</span>
-            <span class="legend-chip legend-std">4~5장 · 표준 추천</span>
-            <span class="legend-chip legend-ext">6장+ · 자유 확장</span>
-          </div>
+      <!-- 초슬림 1줄 산책 장면 바 ([1번] [2번] [3번] [4번] [5번] [6번] [+]) -->
+      <section class="slim-walk-bar" aria-label="산책 장면 선택 바">
+        <div class="slim-walk-top">
+          <p class="slim-walk-status" id="walk-progress-summary" aria-live="polite">
+            1번 장면 · 👇 아래에서 사진 올리기
+          </p>
+          <span class="save-status-badge" id="save-status-badge" aria-live="polite">✓ 방금 자동 저장됨</span>
         </div>
 
-        <div class="stamp-track-wrap">
-          <div class="stamp-tabs" id="stamp-tabs" role="tablist" aria-label="장면 선택 탭"></div>
-        </div>
-
-        <!-- 진행 게이지 -->
-        <div class="walk-milestone-bar" aria-label="산책 완주 진행도">
-          <div class="milestone-progress-track">
-            <div class="milestone-progress-fill" id="milestone-progress-fill" style="width: 0%;"></div>
-          </div>
-          <div class="milestone-labels">
-            <span id="milestone-start-label">시작 (0장)</span>
-            <span id="milestone-min-label">🥉 최소 완주 (3장)</span>
-            <span id="milestone-std-label">🏅 표준 추천 (5장)</span>
-          </div>
+        <div class="slim-tabs-scroll">
+          <div class="slim-stamp-tabs" id="stamp-tabs" role="tablist" aria-label="장면 번호 선택"></div>
         </div>
 
         <!-- 3장 완주 달성 축하 배지 -->
         <div class="walk-complete-banner hidden" id="walk-complete-banner" role="status" aria-live="polite">
           <span class="walk-complete-text">🎉 산책 완주 달성! 내 이야기 원고 엮기 가능</span>
-          <button type="button" class="btn btn-emerald btn-sm" id="banner-jump-weave-btn">📖 원고 엮기 버튼으로 이동 ↓</button>
+          <button type="button" class="btn btn-emerald btn-sm" id="banner-jump-weave-btn">📖 원고 엮기 ↓</button>
         </div>
       </section>
 
-      <!-- 현재 선택된 장면 작업 카드 -->
+      <!-- 현재 선택된 장면 작업 공간 -->
       <article class="scene-workspace" id="scene-workspace" aria-live="polite">
-        <div class="scene-workspace-header">
-          <div class="scene-heading-group">
-            <span class="scene-tier-badge" id="active-scene-tier">최소 완주 구간</span>
-            <h2 class="scene-heading serif" id="active-scene-title">1번째 장면 산책</h2>
-            <span class="scene-stamp-pill" id="active-scene-stamp-pill">스탬프 대기 중</span>
-          </div>
-          <div class="scene-header-actions">
-            <span class="save-status-badge" id="save-status-badge" aria-live="polite">✓ 방금 자동 저장됨</span>
-            <button type="button" class="btn btn-danger-ghost btn-sm hidden" id="remove-extra-scene-btn">
-              이 추가 장면 삭제
-            </button>
-          </div>
-        </div>
-
-        <!-- ① 사진 또는 짧은 영상 올리기 카드 -->
-        <section class="step-card" id="card-media" aria-labelledby="step1-title">
-          <div class="step-card-header">
-            <span class="step-num" aria-hidden="true">①</span>
-            <div>
-              <h3 class="step-title" id="step1-title">사진 또는 짧은 영상 올리기</h3>
-              <p class="step-subtitle">
-                사진(최대 20메가 이하 · 선명한 화면 크기로 자동 정리) 또는 30초 이내 짧은 영상(최대 50메가 이하 · 자동 음소거)을 골라 주세요.
-              </p>
+        <!-- ① 사진 또는 짧은 영상 올리기 카드 (첫 화면에 즉시 노출) -->
+        <section class="step-card step-card-media" id="card-media" aria-labelledby="step1-title">
+          <div class="media-card-head-row">
+            <div class="media-card-title-wrap">
+              <span class="step-num" aria-hidden="true">①</span>
+              <div>
+                <h2 class="step-title" id="step1-title">
+                  <span id="active-scene-title">1번 장면</span> · 사진 또는 짧은 영상 올리기
+                </h2>
+                <p class="step-subtitle" id="active-scene-action-hint">
+                  👇 아래에서 사진 올리기 (사진 20메가 이하 · 영상 30초 이내)
+                </p>
+              </div>
             </div>
+            <button type="button" class="btn btn-danger-ghost btn-sm hidden" id="remove-extra-scene-btn">
+              삭제
+            </button>
           </div>
 
           <input
@@ -148,19 +142,14 @@
             aria-label="사진 또는 30초 이내 짧은 영상 선택"
           >
 
-          <!-- 업로드 전 빈 상태 드롭존 (강사 시연 버튼은 하단 별도 패널로 완전 분리) -->
-          <div class="media-upload-zone" id="media-upload-zone">
-            <div class="upload-icon" aria-hidden="true">🖼️ 🎬</div>
-            <p class="upload-headline">스마트폰 앨범이나 컴퓨터에서<br>옛 사진 또는 짧은 영상을 골라 주세요</p>
-            <div class="upload-rules">
-              <span>📷 사진: 20메가 이하 (자동 가볍게 정리)</span>
-              <span>🎬 영상: 50메가 이하 · 30초 이내 (기본 음소거)</span>
-            </div>
-            <div class="upload-btn-row">
-              <button type="button" class="btn btn-navy btn-action" id="pick-media-btn">
-                📁 앨범에서 사진·영상 고르기
-              </button>
-            </div>
+          <!-- 업로드 전 빈 상태 (360px 첫 화면 즉시 터치 가능) -->
+          <div class="media-upload-zone compact-upload-zone" id="media-upload-zone">
+            <button type="button" class="btn btn-navy btn-action btn-pick-hero" id="pick-media-btn">
+              📁 앨범에서 사진·영상 고르기
+            </button>
+            <p class="upload-sub-hint">
+              옛 사진 1장부터 가볍게 시작해요 · 짧은 영상은 기본 음소거로 안전하게 담깁니다
+            </p>
           </div>
 
           <!-- 압축·검증 중 로딩 표시 -->
@@ -178,7 +167,7 @@
             <div class="media-meta-bar">
               <div class="media-meta-info" id="media-meta-info"></div>
               <div class="media-meta-actions">
-                <button type="button" class="btn btn-ghost btn-sm" id="change-media-btn">🔄 다른 사진·영상으로 바꾸기</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="change-media-btn">🔄 다른 사진·영상</button>
                 <button type="button" class="btn btn-danger-ghost btn-sm" id="clear-media-btn">🗑️ 비우기</button>
               </div>
             </div>
@@ -197,7 +186,7 @@
             </div>
           </div>
 
-          <!-- 기억 면책 고정 안내문 (시작 두려움 해소) -->
+          <!-- 기억 면책 고정 안내문 -->
           <div class="memory-relief-notice" role="note">
             <span class="memory-relief-icon" aria-hidden="true">🌿</span>
             <p class="memory-relief-text">
@@ -228,6 +217,13 @@
             </p>
             <p class="prompt-guide-example hidden" id="prompt-guide-example"></p>
           </div>
+
+          <!-- 엄지손가락용 대형 질문 크게 다시 듣기 버튼 -->
+          <div class="prompt-listen-row">
+            <button type="button" class="btn btn-gold-outline btn-action btn-full" id="speak-prompt-btn">
+              🔊 질문 크게 다시 듣기
+            </button>
+          </div>
         </section>
 
         <!-- ③ 말하기·글쓰기 사전 선택 및 조건부 이야기 담기 카드 -->
@@ -237,7 +233,7 @@
             <div>
               <h3 class="step-title" id="step3-title">저자님이 편하신 방법으로 이야기 담기</h3>
               <p class="step-subtitle">
-                아래에서 <strong>말로 답하기</strong> 또는 <strong>글자로 직접 쓰기</strong>를 골라 주세요. 고르신 방식은 다음 장면으로 옮겨도 그대로 유지됩니다.
+                고르신 입력 방식은 다음 장면으로 옮겨도 그대로 유지됩니다.
               </p>
             </div>
           </div>
@@ -248,14 +244,14 @@
               <span class="mode-tab-icon" aria-hidden="true">🎙️</span>
               <span class="mode-tab-copy">
                 <strong>🎙️ 말로 편하게 답하기</strong>
-                <small>말씀하시면 음성 받아쓰기와 목소리 보관이 한 번에 진행됩니다</small>
+                <small>말씀하시면 글 받아쓰기와 목소리 보관이 함께 진행됩니다</small>
               </span>
             </button>
             <button type="button" class="input-mode-tab" id="mode-text-tab" role="tab" data-input-mode="text" aria-selected="false">
               <span class="mode-tab-icon" aria-hidden="true">✍️</span>
               <span class="mode-tab-copy">
                 <strong>✍️ 글자로 직접 쓰기</strong>
-                <small>짧게 목소리만 먼저 담고, 글상자에 천천히 타자로 적습니다</small>
+                <small>짧게 목소리만 담고, 글상자에 천천히 타자로 적습니다</small>
               </span>
             </button>
           </div>
@@ -272,27 +268,22 @@
             </span>
           </label>
 
-          <!-- =========================================================
-               [모드 A] 말로 편하게 답하기 전용 영역
-               - 별도 15초 녹음 상자를 완전히 숨겨 시선 분산 차단
-               - 대형 [🎙️ 질문 말로 답하기] 버튼 하나만 크게 배치
-               - 음성 받아쓰기 + 백그라운드 기준 음성 조용히 동시 채집
-               ========================================================= -->
+          <!-- [모드 A] 말로 편하게 답하기 (1회 터치 전환 녹음 + Screen Wake Lock + Append-Only) -->
           <div class="voice-mode-panel" id="voice-mode-panel">
             <div class="mic-stage">
               <button type="button" class="big-red-mic-btn" id="big-mic-btn" aria-pressed="false">
                 <span class="mic-icon" id="mic-btn-icon" aria-hidden="true">🎙️</span>
                 <span class="mic-btn-text-wrap">
                   <strong class="mic-btn-main" id="mic-btn-main">🎙️ 질문 말로 답하기</strong>
-                  <span class="mic-btn-sub" id="mic-btn-sub">누르고 편하게 말씀하세요 · 음성 받아쓰기와 영상용 내 목소리가 함께 담깁니다</span>
+                  <span class="mic-btn-sub" id="mic-btn-sub">한 번 눌러 말씀 시작 · 다 말씀하시면 [✅ 다 말했어요]를 눌러 주세요</span>
                 </span>
               </button>
 
-              <!-- 카운트다운 압박 없는 초록 안심 게이지 (말하기 모드) -->
+              <!-- 카운트다운 압박 없는 초록 안심 게이지 -->
               <div class="calm-recording-meter hidden" id="recording-meter" role="status" aria-live="polite">
                 <div class="calm-meter-top">
                   <span class="calm-live-dot" aria-hidden="true"></span>
-                  <strong id="rec-calm-status">저자님의 이야기를 편안히 듣고 있습니다</strong>
+                  <strong id="rec-calm-status">저자님의 이야기를 편안히 듣고 있습니다 (화면 꺼짐 방지 켜짐)</strong>
                 </div>
                 <div class="calm-bar-track" aria-hidden="true">
                   <div class="calm-bar-fill" id="rec-bar-fill" style="width: 0%;"></div>
@@ -300,15 +291,15 @@
                 <p class="calm-reassurance-msg hidden" id="rec-reassurance-msg">
                   🌿 목소리가 충분히 담겼어요! 하실 말씀이 더 있으면 편하게 이어가세요
                 </p>
-                <p class="rec-interim-text" id="rec-interim-text">🎤 천천히 생각나는 대로 말씀해 주세요...</p>
+                <p class="rec-interim-text" id="rec-interim-text">🎤 잠시 쉬며 생각하셔도 글이 지워지지 않아요. 천천히 말씀해 주세요...</p>
+                <button type="button" class="btn btn-emerald btn-action btn-full rec-done-btn" id="voice-done-btn">
+                  ✅ 다 말했어요 (저장하기)
+                </button>
               </div>
             </div>
           </div>
 
-          <!-- =========================================================
-               [모드 B] 글자로 직접 쓰기 전용 영역
-               - [1단계] 내 목소리 15초만 담기 (영상 낭독용) + 기본 낭독 선택
-               ========================================================= -->
+          <!-- [모드 B] 글자로 직접 쓰기 -->
           <div class="text-mode-voice-panel hidden" id="text-mode-voice-panel">
             <div class="text-mode-step-box">
               <div class="text-mode-step-head">
@@ -330,7 +321,7 @@
                 </button>
               </div>
 
-              <!-- 카운트다운 압박 없는 초록 안심 게이지 (글쓰기 모드용) -->
+              <!-- 글쓰기 모드 초록 안심 게이지 -->
               <div class="calm-recording-meter hidden" id="text-recording-meter" role="status" aria-live="polite">
                 <div class="calm-meter-top">
                   <span class="calm-live-dot" aria-hidden="true"></span>
@@ -343,22 +334,25 @@
                   🌿 목소리가 충분히 담겼어요! 하실 말씀이 더 있으면 편하게 이어가세요
                 </p>
                 <p class="rec-interim-text">💡 예시 문장: "안녕하세요, 오늘 옛 사진을 꺼내어 소중한 기억을 남기고 있습니다."</p>
+                <button type="button" class="btn btn-emerald btn-action btn-full rec-done-btn" id="text-voice-done-btn">
+                  ✅ 다 말했어요 (목소리 저장)
+                </button>
               </div>
 
               <div class="skip-voice-banner hidden" id="skip-voice-banner" role="status">
-                ✓ <strong>기본 낭독으로 진행</strong>을 선택하셨습니다. 목소리 녹음 없이도 아래에 이야기만 적으시면 영상 자서전이 멋지게 완성됩니다.
+                ✅ <strong>기본 낭독으로 진행</strong>을 선택하셨습니다. 아래에 이야기만 적으시면 영상 자서전이 멋지게 완성됩니다.
               </div>
             </div>
           </div>
 
-          <!-- 채집된 내 목소리 미리듣기 카드 (음성이 담긴 경우 표시) -->
+          <!-- 보관된 내 목소리 미리듣기 카드 -->
           <div class="audio-result-card hidden" id="audio-result-card">
             <div class="audio-result-header">
               <div>
-                <span class="audio-badge" id="audio-status-badge">✓ 내 목소리 보관 완료</span>
-                <strong class="audio-title" id="audio-title-text">1번째 장면 내 목소리 파일</strong>
+                <span class="audio-badge" id="audio-status-badge">✅ 내 목소리 보관 완료</span>
+                <strong class="audio-title" id="audio-title-text">1번 장면 저자님 내 목소리</strong>
               </div>
-              <button type="button" class="btn btn-danger-ghost btn-sm" id="clear-audio-btn">🗑️ 목소리 다시 담기</button>
+              <button type="button" class="btn btn-danger-ghost btn-sm" id="clear-audio-btn">🗑️ 다시 담기</button>
             </div>
             <audio id="recorded-audio-player" class="audio-player" controls preload="metadata"></audio>
             <p class="audio-helper-note" id="audio-helper-note">
@@ -378,7 +372,7 @@
               id="story-textarea"
               class="story-textarea"
               rows="6"
-              placeholder="마이크 버튼을 눌러 말씀하시면 이곳에 자동으로 받아 적힙니다. 글자 영역을 터치하면 키보드로 바로 고치거나 보태어 적으실 수 있어요."
+              placeholder="마이크 버튼을 눌러 말씀하시면 기존 글 뒤에 차곡차곡 이어 적힙니다. 글자 영역을 터치해 키보드로 바로 고칠 수도 있어요."
             ></textarea>
 
             <div class="story-editor-footer">
@@ -447,7 +441,7 @@
           </div>
         </div>
 
-        <!-- 2-2. 장면별 에피소드 카드 (소제목 + 400~600자) -->
+        <!-- 2-2. 장면별 에피소드 카드 -->
         <div class="studio-panel" aria-labelledby="episodes-panel-heading">
           <div class="panel-header-flex">
             <div>
@@ -474,7 +468,6 @@
             </button>
           </div>
 
-          <!-- 빨간 펜 3단어 수술 결과 비교 패널 -->
           <div class="surgery-result-panel hidden" id="surgery-result-panel" aria-live="polite">
             <div class="surgery-summary-bar">
               <p class="surgery-summary-text" id="surgery-summary-text"></p>
@@ -503,9 +496,9 @@
 
             <div class="surgery-apply-row">
               <button type="button" class="btn btn-emerald btn-action" id="apply-surgery-btn">
-                ✓ 빨간 펜 수술 결과 원클릭 적용하기
+                ✅ 빨간 펜 수술 결과 원클릭 적용하기
               </button>
-              <span class="surgery-applied-pill hidden" id="surgery-applied-pill">✓ 본문 편집창에 적용 완료</span>
+              <span class="surgery-applied-pill hidden" id="surgery-applied-pill">✅ 본문 편집창에 적용 완료</span>
             </div>
           </div>
         </div>
@@ -525,7 +518,7 @@
             <div class="preserved-facts-chips" id="preserved-facts-chips"></div>
           </div>
 
-          <!-- 민감정보(개인정보) 실시간 주의 알림 배너 -->
+          <!-- 개인정보 주의 알림 배너 -->
           <div class="pii-warning-banner hidden" id="pii-warning-banner" role="alert" aria-live="polite">
             <strong class="pii-warning-title">⚠️ 잠깐! 원고에 개인정보(전화번호·상세 주소·주민등록번호)가 들어 있을 수 있어요</strong>
             <p class="pii-warning-detail" id="pii-warning-detail"></p>
@@ -534,7 +527,7 @@
           <textarea
             id="final-manuscript-textarea"
             class="final-manuscript-textarea"
-            rows="14"
+            rows="12"
             aria-label="전체 통합 자서전 원고 큰 글씨 편집창"
             placeholder="지능형 필사 비서가 엮은 통합 원고가 이곳에 나타납니다."
           ></textarea>
@@ -547,7 +540,7 @@
           </div>
         </div>
 
-        <!-- 2-5. 3단계(내 목소리 영상 자서전 극장) 연결 준비 상태 카드 -->
+        <!-- 2-5. 3단계 연결 준비 상태 카드 -->
         <div class="stage3-ready-card" id="stage3-ready-card" aria-labelledby="stage3-ready-title">
           <div class="stage3-ready-head">
             <span class="stage3-pill" id="stage3-status-pill">⏳ 최종 확정 저장 대기</span>
@@ -577,7 +570,7 @@
         </div>
       </section>
 
-      <!-- 3단계: 내 목소리 영상 자서전 극장 -->
+      <!-- 3단계: 내 목소리 영상 자서전 극장 & 모바일 우선 가족 공유 -->
       <section class="theater-studio hidden" id="theater-studio" aria-labelledby="theater-studio-title">
         <div class="studio-top-bar">
           <div>
@@ -590,7 +583,41 @@
           </div>
         </div>
 
-        <!-- 3-1. 내 목소리 낭독 파일 연결 (쉬운 일상어 표기) -->
+        <!-- 모바일 우선 가족 공유 최우선 카드 (예쁜 편지 그림 저장 · 카톡 바로 보내기) -->
+        <div class="studio-panel mobile-share-priority-panel" aria-labelledby="mobile-share-heading">
+          <h3 class="studio-panel-title" id="mobile-share-heading">💌 가족에게 바로 전하기 (스마트폰 추천)</h3>
+          <p class="studio-panel-sub">
+            프린터가 없어도 괜찮습니다. 저자님의 사진과 이야기가 담긴 <strong>예쁜 편지 그림</strong>을 사진첩에 저장하거나, <strong>카카오톡으로 바로 보내 보세요.</strong>
+          </p>
+
+          <div class="mobile-share-priority-btns">
+            <button type="button" class="btn btn-emerald btn-action" id="save-letter-card-btn">
+              🖼️ 가족에게 보낼 예쁜 편지 그림 저장
+            </button>
+            <button type="button" class="btn btn-kakao btn-action" id="share-kakao-direct-btn">
+              💌 카카오톡으로 바로 보내기
+            </button>
+          </div>
+
+          <!-- 편지 그림 미리보기 (저장 클릭 시 즉시 표시) -->
+          <div class="letter-preview-wrap hidden" id="letter-preview-wrap">
+            <p class="letter-preview-caption" id="letter-preview-caption">✅ 예쁜 편지 그림이 저장되었습니다! 아래 미리보기를 확인해 보세요.</p>
+            <img id="letter-preview-img" class="letter-preview-img" alt="가족에게 보낼 예쁜 편지 그림 미리보기">
+          </div>
+
+          <div class="kakao-edit-wrap">
+            <label for="kakao-share-textarea" class="title-input-label">가족에게 함께 보낼 따뜻한 인사말 (자유롭게 고쳐 쓰세요)</label>
+            <textarea id="kakao-share-textarea" class="kakao-textarea" rows="5" aria-label="가족 카톡 공유 인사말 편집창"></textarea>
+            <div class="kakao-action-row">
+              <button type="button" class="btn btn-ghost btn-action" id="copy-kakao-btn">
+                📋 인사말 글자만 복사하기
+              </button>
+              <span class="kakao-copied-badge hidden" id="kakao-copied-badge" role="status" aria-live="polite">✅ 복사 완료! 카톡에 붙여넣기 하세요</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3-1. 내 목소리 파일 저장 & 낭독 음성 입히기 -->
         <div class="studio-panel theater-bridge-panel" aria-labelledby="voice-bridge-heading">
           <div class="panel-header-flex">
             <div>
@@ -603,7 +630,6 @@
           </div>
 
           <div class="bridge-grid">
-            <!-- 좌측: 15초 기준 음성 미리듣기 & 내려받기 -->
             <div class="bridge-card">
               <strong class="bridge-card-title">① 보관된 저자님 15초 기준 목소리</strong>
               <p class="bridge-card-desc" id="theater-ref-voice-status">기준 목소리를 불러오는 중입니다.</p>
@@ -618,7 +644,6 @@
               </div>
             </div>
 
-            <!-- 우측: 내 목소리 낭독 파일 입히기 -->
             <div class="bridge-card bridge-card-accent">
               <strong class="bridge-card-title">② 내 목소리 전체 낭독 파일 입히기 (선택)</strong>
               <p class="bridge-card-desc">
@@ -640,25 +665,23 @@
             </div>
           </div>
 
-          <!-- 내 목소리 복제 연동 3단계 안내 -->
           <details class="f5tts-guide-details" id="f5tts-guide-box">
             <summary class="f5tts-guide-summary">📖 내 목소리 전체 낭독 만들기 3단계 안내 펼쳐 보기</summary>
             <ol class="f5tts-guide-steps">
               <li><strong>기준 목소리 준비</strong>: 위의 <code>[🎙️ 내 목소리 파일 저장 (15초 기준)]</code> 버튼을 눌러 소리 파일을 내려받고, <code>[📋 낭독용 확정 원고 글자 복사]</code>를 누릅니다.</li>
-              <li><strong>내 목소리 낭독 생성</strong>: 강사님 안내에 따라 전용 목소리 복제 화면에 기준 목소리 파일과 복사한 원고를 넣어 저자님 목소리 낭독 파일을 만듭니다. *(내 사진·목소리 외부 유출 차단 원칙에 따라 공개 게시판 등에 올리지 마세요.)*</li>
+              <li><strong>내 목소리 낭독 생성</strong>: 강사님 안내에 따라 전용 목소리 복제 화면에 기준 목소리 파일과 복사한 원고를 넣어 저자님 목소리 낭독 파일을 만듭니다.</li>
               <li><strong>극장에 입히기</strong>: 만들어진 소리 파일을 위의 <code>[🔊 내 목소리 낭독 파일 입히기]</code> 버튼으로 불러오면, 전체 영상 자막이 목소리 길이에 맞춰 자동 연결됩니다.</li>
             </ol>
           </details>
         </div>
 
-        <!-- 3-2. 내 목소리 영상 자서전 극장 (상영 + 피아노 배경음악 + 동영상 파일 저장) -->
+        <!-- 3-2. 내 목소리 영상 자서전 극장 -->
         <div class="studio-panel theater-cinema-panel" aria-labelledby="cinema-player-heading">
           <h3 class="studio-panel-title" id="cinema-player-heading">🎞️ 2. 내 목소리 영상 자서전 극장 &amp; 동영상 저장</h3>
           <p class="studio-panel-sub">
             확정된 모든 사진(부드러운 확대 움직임)과 짧은 영상(기본 음소거), 큰 글씨 자막, 잔잔한 피아노 배경음악을 한 편의 영상 자서전으로 상영하고 파일로 저장합니다.
           </p>
 
-          <!-- 화면 비율 & 감성 피아노 배경음악 컨트롤 바 -->
           <div class="theater-settings-bar">
             <div class="aspect-toggle-group" role="group" aria-label="영상 화면 비율 선택">
               <button type="button" class="btn aspect-btn active" id="aspect-16-9-btn" data-aspect="16:9" aria-pressed="true">
@@ -680,13 +703,11 @@
             </div>
           </div>
 
-          <!-- 대형 극장 화면 영역 -->
           <div class="theater-stage-wrap">
             <div class="theater-canvas-frame ratio-16-9" id="theater-canvas-frame">
               <canvas id="theater-canvas" width="1280" height="720" aria-label="내 목소리 영상 자서전 상영 화면"></canvas>
             </div>
 
-            <!-- 상영 진행 표시줄 -->
             <div class="theater-progress-bar">
               <div class="theater-progress-meta">
                 <strong id="theater-chapter-label">상영 대기 중 · 아래 재생 버튼을 눌러 보세요</strong>
@@ -697,7 +718,6 @@
               </div>
             </div>
 
-            <!-- 극장 대형 컨트롤 버튼 -->
             <div class="theater-actions-row">
               <button type="button" class="btn btn-navy btn-action" id="theater-play-btn">
                 ▶️ 영상 자서전 상영하기
@@ -710,56 +730,20 @@
               </button>
             </div>
 
-            <!-- 영상 파일 저장 완료 안내 배너 -->
             <div class="export-complete-banner hidden" id="export-complete-banner" role="status" aria-live="polite">
               <div>
                 <strong id="export-complete-title">🎉 영상 자서전 파일이 내 기기에 저장되었습니다!</strong>
-                <p id="export-complete-desc">내 기기의 내려받기 폴더에서 영상 파일을 확인하신 뒤, 아래 가족 카톡 인사말과 함께 전해 보세요.</p>
+                <p id="export-complete-desc">내 기기의 내려받기 폴더에서 영상 파일을 확인하신 뒤, 위의 가족 공유 버튼으로 전해 보세요.</p>
               </div>
               <a href="#" class="btn btn-emerald btn-sm" id="export-redownload-link" download>💾 파일 다시 내려받기</a>
             </div>
           </div>
         </div>
-
-        <!-- 3-3. 가족 공유 카톡 메시지 카드 -->
-        <div class="studio-panel kakao-share-panel" aria-labelledby="kakao-share-heading">
-          <h3 class="studio-panel-title" id="kakao-share-heading">💌 3. 자녀·손주에게 보낼 가족 카톡 공유 인사말</h3>
-          <p class="studio-panel-sub">
-            저장한 영상 자서전 파일을 카카오톡 가족방에 올리실 때 함께 붙일 따뜻한 인사말입니다. 문구를 고치신 뒤 한 번 눌러 복사해 보세요.
-          </p>
-          <textarea id="kakao-share-textarea" class="kakao-textarea" rows="5" aria-label="가족 카톡 공유 인사말 편집창"></textarea>
-          <div class="kakao-action-row">
-            <button type="button" class="btn btn-kakao btn-action" id="copy-kakao-btn">
-              💌 가족 카톡 공유 문구 복사
-            </button>
-            <span class="kakao-copied-badge hidden" id="kakao-copied-badge" role="status" aria-live="polite">✓ 복사 완료! 카톡에 붙여넣기 하세요</span>
-          </div>
-        </div>
-      </section>
-
-      <!-- 강사 시연 전용 접이식 도구 (기본 숨김 — 저자님 오작동 방지) -->
-      <section class="instructor-demo-dock" aria-label="강사 시연 도구">
-        <details class="instructor-demo-details" id="instructor-demo-details">
-          <summary class="instructor-demo-summary">🔧 강사 시연 도구 열기</summary>
-          <div class="instructor-demo-body">
-            <p class="instructor-demo-note">
-              수업 현장 시연이나 마이크가 없는 기기 점검을 위한 강사 전용 도구입니다. 현재 선택된 장면에 예시 사진·이야기·목소리를 채울 수 있습니다.
-            </p>
-            <div class="instructor-demo-btns">
-              <button type="button" class="btn btn-gold-outline btn-sm" id="demo-photo-btn">
-                🖼️ 시연용 옛 사진 넣어보기
-              </button>
-              <button type="button" class="btn btn-emerald-outline btn-sm" id="demo-story-voice-btn">
-                ✨ 시연용 예시 이야기·목소리 채우기
-              </button>
-            </div>
-          </div>
-        </details>
       </section>
     </div>
   </main>
 
-  <!-- 푸터 -->
+  <!-- 푸터 (하단 홈 제스처 바 안전 여백 포함) -->
   <footer class="site-footer" role="contentinfo">
     <div class="container footer-inner">
       <div>
@@ -769,13 +753,14 @@
         </p>
       </div>
       <div class="footer-links">
-        <a href="../03_플랫폼_MVP/index.html" class="footer-link" id="footer-mvp-link">🏛️ 기존 K-GAB 10주 자서전 플랫폼 바로가기</a>
+        <a href="https://k-gab-autobiography-biz.netlify.app" target="_blank" rel="noopener" class="footer-link" id="footer-mvp-link">📘 정규 10주 교과서 열기</a>
+        <a href="https://k-gab-family-talk.netlify.app" target="_blank" rel="noopener" class="footer-link" id="footer-family-link">💬 가족 대화 자서전 열기</a>
         <span class="footer-copy">© 2026 시니어리부트팩토리 · K-GAB Project</span>
       </div>
     </div>
   </footer>
 
-  <!-- 저자님 친화 큰 글씨 안내·확인 모달 (용량·30초 초과, 2단계 초기화, 개인정보 알림 등) -->
+  <!-- 큰 글씨 안내·확인 모달 -->
   <div class="modal-backdrop" id="app-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="modal-title">
     <div class="modal-card" id="modal-card">
       <div class="modal-header">

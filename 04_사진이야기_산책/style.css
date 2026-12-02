@@ -3221,3 +3221,421 @@ html.ultra-zoom .kakao-action-row {
     width: 100%;
   }
 }
+
+
+/* ==========================================================================
+   모바일 HCD 고도화: 56px 1줄 슬림 헤더 · 통합 서랍 메뉴 · 1줄 장면 바 · 안전 여백
+   ========================================================================== */
+
+/* 3단계 순환 글씨 확대 (보통 100% -> 크게 140% -> 아주 크게 185%) */
+html[data-font-zoom="100"] { font-size: 16px; }
+html[data-font-zoom="140"] { font-size: 22.4px; }
+html[data-font-zoom="185"] { font-size: 29.6px; }
+
+body {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.site-footer {
+  padding-bottom: calc(36px + env(safe-area-inset-bottom, 0px));
+}
+
+.app-main {
+  padding: 12px 0 calc(48px + env(safe-area-inset-bottom, 0px));
+}
+
+.btn-full {
+  width: 100%;
+}
+
+/* 1. 56px 슬림 1줄 헤더 (왼쪽 [☰ 메뉴] · 가운데 제목 · 오른쪽 [가+ 글씨]) */
+.slim-header {
+  min-height: 56px;
+  height: auto;
+  background: rgba(250, 247, 242, 0.97);
+  border-bottom: 1.5px solid var(--border-subtle);
+}
+
+.slim-header-inner {
+  min-height: 56px;
+  padding: 6px 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.slim-header-title {
+  margin: 0;
+  text-align: center;
+  font-size: 1rem;
+  font-weight: 900;
+  color: var(--navy-900);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.header-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 42px;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-paper-warm);
+  border: 1.5px solid var(--border-strong);
+  color: var(--navy-900);
+  font-size: 0.88rem;
+  font-weight: 900;
+  white-space: nowrap;
+  transition: var(--transition);
+}
+
+.header-pill-btn:hover {
+  background: var(--navy-100);
+  border-color: var(--navy-800);
+}
+
+.header-zoom-btn {
+  background: var(--navy-800);
+  color: #FFFFFF;
+  border-color: var(--navy-900);
+}
+
+.header-zoom-btn:hover {
+  background: var(--navy-900);
+  color: #FFFFFF;
+}
+
+/* 2. 왼쪽 통합 서랍 메뉴 패널 */
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  background: rgba(19, 32, 58, 0.54);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease;
+}
+
+.drawer-backdrop.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.app-drawer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  z-index: 420;
+  width: min(88vw, 380px);
+  background: var(--bg-paper);
+  border-right: 2.5px solid var(--navy-800);
+  box-shadow: var(--shadow-lg);
+  transform: translateX(-105%);
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+  display: flex;
+  flex-direction: column;
+  padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+}
+
+.app-drawer.open {
+  transform: translateX(0);
+}
+
+.drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 18px 14px;
+  background: var(--bg-surface);
+  border-bottom: 1.5px solid var(--border-subtle);
+}
+
+.drawer-title {
+  display: block;
+  font-size: 1.16rem;
+  font-weight: 900;
+  color: var(--navy-900);
+}
+
+.drawer-sub {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--emerald-100);
+  color: var(--emerald-700);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.drawer-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.drawer-section-title {
+  font-size: 0.94rem;
+  font-weight: 900;
+  color: var(--ink-700);
+}
+
+.drawer-btn {
+  width: 100%;
+  justify-content: center;
+}
+
+/* 3. 가로 1줄 슬림 산책 장면 바 (세로 높이 1/3 축소 — 360px 첫 화면 동시 노출) */
+.slim-walk-bar {
+  background: var(--bg-surface);
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  box-shadow: var(--shadow-sm);
+}
+
+.slim-walk-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.slim-walk-status {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 900;
+  color: var(--emerald-700);
+  line-height: 1.35;
+}
+
+.slim-tabs-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  padding-bottom: 2px;
+}
+
+.slim-stamp-tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+.slim-scene-pill {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 64px;
+  min-height: 46px;
+  padding: 8px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-paper);
+  border: 2px solid var(--border-strong);
+  color: var(--navy-900);
+  font-size: 0.92rem;
+  font-weight: 900;
+  white-space: nowrap;
+  transition: var(--transition);
+}
+
+.slim-scene-pill:hover {
+  border-color: var(--navy-800);
+  background: var(--navy-100);
+}
+
+.slim-scene-pill.active {
+  background: var(--navy-800);
+  border-color: var(--navy-900);
+  color: #FFFFFF;
+  box-shadow: var(--shadow-sm);
+}
+
+.slim-scene-pill.completed:not(.active) {
+  background: var(--emerald-100);
+  border-color: var(--emerald-600);
+  color: var(--emerald-700);
+}
+
+.slim-scene-add {
+  flex: 0 0 auto;
+  min-width: 48px;
+  min-height: 46px;
+  padding: 8px 14px;
+  border-radius: var(--radius-pill);
+  border: 2px dashed var(--gold-600);
+  background: var(--gold-100);
+  color: var(--gold-700);
+  font-size: 1.04rem;
+  font-weight: 900;
+}
+
+.slim-scene-add:hover {
+  background: #F4E2B6;
+}
+
+/* 4. 컴팩트 사진·영상 올리기 첫 카드 (360px 첫 화면에 바로 보임) */
+.step-card-media {
+  padding: 16px;
+}
+
+.media-card-head-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.media-card-title-wrap {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.compact-upload-zone {
+  padding: 18px 14px;
+}
+
+.btn-pick-hero {
+  width: 100%;
+  min-height: 64px;
+  font-size: 1.12rem;
+  font-weight: 900;
+  margin-bottom: 10px;
+}
+
+.upload-sub-hint {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--ink-500);
+}
+
+/* 5. 질문 크게 다시 듣기 & 다 말했어요 버튼 */
+.prompt-listen-row {
+  margin-top: 14px;
+}
+
+.rec-done-btn {
+  margin-top: 12px;
+}
+
+/* 6. 모바일 우선 가족 공유 카드 (예쁜 편지 그림 + 카톡 바로 보내기) */
+.mobile-share-priority-panel {
+  background: linear-gradient(135deg, #FFFDF2 0%, #F7F1DA 100%);
+  border: 2.5px solid var(--gold-600);
+}
+
+.mobile-share-priority-btns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.letter-preview-wrap {
+  margin-bottom: 18px;
+  padding: 14px;
+  border-radius: var(--radius-lg);
+  background: #FFFFFF;
+  border: 2px solid var(--emerald-600);
+  text-align: center;
+}
+
+.letter-preview-caption {
+  font-size: 0.94rem;
+  font-weight: 800;
+  color: var(--emerald-700);
+  margin-bottom: 10px;
+}
+
+.letter-preview-img {
+  width: 100%;
+  max-width: 380px;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  border: 1px solid var(--border-subtle);
+}
+
+.kakao-edit-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* 7. 최대 글씨(아주 크게 185% ultra-zoom) 및 360px 모바일 겹침 방지 */
+html.ultra-zoom .slim-header-inner {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 6px;
+}
+
+html.ultra-zoom .slim-header-title {
+  font-size: 0.82rem;
+}
+
+html.ultra-zoom .header-pill-btn {
+  padding: 6px 10px;
+  font-size: 0.76rem;
+  min-height: 44px;
+}
+
+html.ultra-zoom .mobile-share-priority-btns {
+  grid-template-columns: 1fr;
+}
+
+@media (max-width: 768px) {
+  .mobile-share-priority-btns {
+    grid-template-columns: 1fr;
+  }
+
+  .slim-header-title {
+    font-size: 0.94rem;
+  }
+
+  .step-num {
+    width: 36px;
+    height: 36px;
+    font-size: 1.05rem;
+  }
+
+  .step-title {
+    font-size: 1.12rem;
+  }
+}
+
+@media (max-width: 390px) {
+  .container {
+    padding: 0 12px;
+  }
+
+  .header-pill-btn {
+    padding: 6px 10px;
+    font-size: 0.82rem;
+  }
+
+  .slim-header-title {
+    font-size: 0.88rem;
+  }
+}
