@@ -35,7 +35,7 @@ window.KGAB.landingView = (function () {
     var blocks = data.curriculumBlocks || [];
     var curriculum = window.KGAB.curriculumData || [];
 
-    var primaryCta = hero.primaryCta || { label: "🎙️ 수강생 체험관 시작하기", sub: "시리즈 01 연동 · #studio", route: "studio" };
+    var primaryCta = hero.primaryCta || { label: "✍️ 저자 집필실 (나의 한 권 쓰기) 시작하기", sub: "시리즈 01 연동 · #studio", route: "studio" };
     var secondaryCta = hero.secondaryCta || { label: "⏱️ 강사 대시보드 열기", sub: "시리즈 02·03 연동 · #dashboard", route: "dashboard" };
 
     container.innerHTML =
@@ -219,7 +219,7 @@ window.KGAB.landingView = (function () {
       '      <div>' +
       '        <div class="section-eyebrow">10-WEEK CURRICULUM ROADMAP · CLICK TO LAUNCH #STUDIO</div>' +
       '        <h2 class="section-title">10주 생애 회고 커리큘럼 한눈에 보기</h2>' +
-      '        <p class="section-desc">원하는 주차를 누르면 <strong>수강생 체험관(#studio)</strong>의 해당 주차 오감 질문과 지능형 필사 비서 실습 화면으로 바로 연결됩니다.</p>' +
+      '        <p class="section-desc">원하는 주차를 누르면 <strong>저자 집필실(#studio)</strong>의 해당 주차 오감 질문과 지능형 필사 비서 집필 화면으로 바로 연결됩니다.</p>' +
       '      </div>' +
       '      <div class="block-legend" aria-label="4개 커리큘럼 블록 구성">' +
                blocks.map(function (blk) {
@@ -246,7 +246,7 @@ window.KGAB.landingView = (function () {
                     (parts.detail ? '<p class="roadmap-card-detail">' + escapeHtml(parts.detail) + '</p>' : '') +
                  '  <div class="roadmap-card-sub">' + escapeHtml(w.subtitle) + '</div>' +
                  '  <div class="roadmap-card-cta">' +
-                 '    <span>체험관 바로가기</span>' +
+                 '    <span>집필실 바로가기</span>' +
                  '    <span aria-hidden="true">→</span>' +
                  '  </div>' +
                  '</button>'
@@ -268,7 +268,7 @@ window.KGAB.landingView = (function () {
       '        </div>' +
       '      </div>' +
       '      <div class="landing-banner-actions">' +
-      '        <button type="button" class="btn btn-gold" data-nav="studio">🎙️ 수강생 체험관 시작하기</button>' +
+      '        <button type="button" class="btn btn-gold" data-nav="studio">✍️ 저자 집필실 (나의 한 권 쓰기)</button>' +
       '        <button type="button" class="btn btn-banner-ghost" data-nav="dashboard">⏱️ 강사 대시보드 열기</button>' +
       '        <button type="button" class="btn btn-banner-subtle" id="banner-apply-btn">📩 오픈강좌 · 기관 도입 문의</button>' +
       '      </div>' +
@@ -291,7 +291,7 @@ window.KGAB.landingView = (function () {
         var matched = curriculum.find(function (item) { return item.week === weekNum; });
         window.KGAB.app.navigate("studio", { week: weekNum });
         if (window.KGAB.app && window.KGAB.app.toast && matched) {
-          window.KGAB.app.toast(weekNum + "주차 「" + splitTitleParts(matched.title).head + "」 체험관으로 이동했습니다.", "emerald");
+          window.KGAB.app.toast(weekNum + "주차 「" + splitTitleParts(matched.title).head + "」 저자 집필실로 이동했습니다.", "emerald");
         }
       });
     });

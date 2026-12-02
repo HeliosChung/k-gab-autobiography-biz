@@ -36,6 +36,97 @@ window.KGAB.app = (function () {
     }
   }
 
+  function detectKakaoInApp() {
+    var ua = (typeof navigator !== "undefined" && navigator.userAgent) ? String(navigator.userAgent) : "";
+    var banner = document.getElementById("kakao-inapp-banner");
+    if (!banner) return false;
+    var isKakao = /KAKAOTALK/i.test(ua);
+    if (isKakao) {
+      banner.hidden = false;
+      banner.classList.add("visible");
+    } else {
+      banner.hidden = true;
+      banner.classList.remove("visible");
+    }
+    var closeKakao = document.getElementById("kakao-banner-close");
+    if (closeKakao) {
+      closeKakao.addEventListener("click", function () {
+        banner.hidden = true;
+        banner.classList.remove("visible");
+      });
+    }
+    return isKakao;
+  }
+
+  function openNewAuthorTwoStepResetModal() {
+    var step1Html =
+      '<div style="background:#FFFBEB; border:1.5px solid #F59E0B; border-radius:12px; padding:16px; margin-bottom:16px;">' +
+      '  <strong style="color:#92400E; font-size:1rem; display:block; margin-bottom:6px;">[1단계 확인] 공용 태블릿 · 새 저자님 시작 안내</strong>' +
+      '  <p style="margin:0; font-size:0.9rem; color:var(--ink-900); line-height:1.6;">복지관·도서관 공용 태블릿에서 다음 저자님이 새로 시작하실 수 있도록, 이 브라우저에 저장된 <strong>이전 저자님의 초고·원고·에너지 진단·저자명</strong>을 깨끗이 비웁니다.</p>' +
+      '</div>' +
+      '<p style="font-size:0.86rem; color:var(--ink-500); margin-bottom:16px;">※ 이미 작성하신 원고를 보관하시려면 먼저 [📥 내보내기 (.txt)] 또는 [🖨️ 큰 글씨 인쇄]로 저장해 두세요.</p>' +
+      '<div style="display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap;">' +
+      '  <button type="button" class="btn btn-outline" id="reset-s1-cancel">취소 (계속 이어 쓰기)</button>' +
+      '  <button type="button" class="btn btn-redpen" id="reset-s1-next">다음 (2단계 최종 확인) →</button>' +
+      '</div>';
+
+    openModal("🔄 새 저자님 시작 (1/2단계 확인)", step1Html, false);
+
+    var c1 = document.getElementById("reset-s1-cancel");
+    var n1 = document.getElementById("reset-s1-next");
+    if (c1) c1.addEventListener("click", closeModal);
+    if (n1) {
+      n1.addEventListener("click", function () {
+        var step2Html =
+          '<div style="background:var(--redpen-100); border:1.5px solid var(--redpen-200); border-radius:12px; padding:16px; margin-bottom:16px;">' +
+          '  <strong style="color:var(--redpen-700); font-size:1rem; display:block; margin-bottom:6px;">[2단계 최종 확인] 정말 모든 기록을 비우시겠습니까?</strong>' +
+          '  <p style="margin:0; font-size:0.9rem; color:var(--ink-900); line-height:1.6;">비우기를 실행하면 이 기기에 저장된 1~10주차 초고와 저자명 정보가 즉시 삭제되며 되돌릴 수 없습니다.</p>' +
+          '</div>' +
+          '<label style="display:flex; align-items:flex-start; gap:10px; padding:12px; border-radius:10px; background:var(--bg-paper); border:1px solid var(--border-strong); margin-bottom:16px; cursor:pointer; font-size:0.9rem;">' +
+          '  <input type="checkbox" id="reset-s2-confirm-chk" style="width:20px; height:20px; margin-top:2px; accent-color:var(--redpen-600); flex-shrink:0;">' +
+          '  <span><strong>네, 이전 저자님 기록을 모두 비우고 새 저자님으로 시작하는 것에 동의합니다.</strong></span>' +
+          '</label>' +
+          '<div style="display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap;">' +
+          '  <button type="button" class="btn btn-outline" id="reset-s2-cancel">취소</button>' +
+          '  <button type="button" class="btn btn-redpen" id="reset-s2-execute" disabled>🗑️ 네, 깨끗이 비우고 새로 시작하기</button>' +
+          '</div>';
+
+        openModal("⚠️ 새 저자님 시작 (2/2단계 최종 확인)", step2Html, false);
+
+        var chk = document.getElementById("reset-s2-confirm-chk");
+        var c2 = document.getElementById("reset-s2-cancel");
+        var exec = document.getElementById("reset-s2-execute");
+        if (c2) c2.addEventListener("click", closeModal);
+        if (chk && exec) {
+          chk.addEventListener("change", function () {
+            exec.disabled = !chk.checked;
+          });
+        }
+        if (exec) {
+          exec.addEventListener("click", function () {
+            var keysToClear = [
+              "KGAB_STUDIO_AUTOSAVE_V2",
+              "kgab_applications",
+              "kgab_dashboard_state_v2",
+              "kgab_rubric_records_v1",
+              "kgab_last_rubric_eval"
+            ];
+            keysToClear.forEach(function (k) {
+              try { window.localStorage.removeItem(k); } catch (e) {}
+            });
+            closeModal();
+            if (window.KGAB.studioView && window.KGAB.studioView.resetAllForNewAuthor) {
+              window.KGAB.studioView.resetAllForNewAuthor();
+            }
+            renderedViews = {};
+            navigate("studio", { week: 1 });
+            toast("🔄 이전 기록을 깨끗이 비웠습니다. 새 저자님의 소중한 첫 페이지를 시작해 보세요!", "emerald");
+          });
+        }
+      });
+    }
+  }
+
   function parseHash(rawHash) {
     var cleaned = String(rawHash || "#landing").replace(/^#/, "");
     var parts = cleaned.split("?");
@@ -165,6 +256,15 @@ window.KGAB.app = (function () {
       });
     }
 
+    /* Shared-Tablet 2-Step New Author Reset Button */
+    var newAuthorBtn = document.getElementById("new-author-reset-btn");
+    if (newAuthorBtn) {
+      newAuthorBtn.addEventListener("click", openNewAuthorTwoStepResetModal);
+    }
+
+    /* KakaoTalk In-App Browser Auto Detection */
+    detectKakaoInApp();
+
     /* Senior 5-Step Continuous Font Zoom Controller (100% -> 130% -> 165% -> 200% -> 230%) */
     var savedZoom = 0;
     try {
@@ -231,6 +331,8 @@ window.KGAB.app = (function () {
     closeModal: closeModal,
     toast: toast,
     applyFontZoom: applyFontZoom,
+    detectKakaoInApp: detectKakaoInApp,
+    openNewAuthorTwoStepResetModal: openNewAuthorTwoStepResetModal,
     FONT_ZOOM_STEPS: FONT_ZOOM_STEPS
   };
 })();

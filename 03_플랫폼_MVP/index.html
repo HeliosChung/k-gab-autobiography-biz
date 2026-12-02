@@ -14,6 +14,17 @@
   <link rel="stylesheet" href="styles/views.css">
 </head>
 <body>
+  <!-- KakaoTalk In-App Browser Guidance Banner (auto-revealed when KAKAOTALK UA is detected) -->
+  <div id="kakao-inapp-banner" class="kakao-inapp-banner" role="alert" hidden>
+    <div class="container kakao-inapp-inner">
+      <div class="kakao-inapp-text">
+        <strong>💬 카톡에서 여셨네요!</strong>
+        <span>마이크 구술과 파일 저장이 잘 되도록 오른쪽 아래 <strong>[⋮] → [다른 브라우저로 열기]</strong>를 눌러 주세요.</span>
+      </div>
+      <button type="button" class="btn btn-sm kakao-dismiss-btn" id="kakao-banner-close" aria-label="안내 닫기">닫기 ×</button>
+    </div>
+  </div>
+
   <!-- Sticky Top Navigation -->
   <header class="site-header">
     <div class="container header-inner">
@@ -27,7 +38,7 @@
 
       <nav class="main-nav" aria-label="주요 화면 전환">
         <button type="button" class="nav-tab active" data-route="landing">🏛️ K-GAB 소개</button>
-        <button type="button" class="nav-tab" data-route="studio">🎙️ 수강생 체험관</button>
+        <button type="button" class="nav-tab" data-route="studio">✍️ 저자 집필실</button>
         <button type="button" class="nav-tab" data-route="dashboard">⏱️ 강사 대시보드</button>
       </nav>
 
@@ -44,6 +55,7 @@
         <a href="https://k-gab-photo-walk.netlify.app" target="_blank" rel="noopener" class="btn btn-photo-walk btn-sm" id="header-photo-walk-link" title="새 창에서 K-GAB 사진·이야기 산책(영상 자서전) 앱 열기">
           📸 사진·이야기 산책(영상 자서전) 열기
         </a>
+        <button type="button" class="btn btn-outline btn-sm" id="new-author-reset-btn" title="복지관 공용 태블릿에서 다음 저자님을 위해 기록 비우기">🔄 새 저자님 시작(비우기)</button>
         <button type="button" class="btn btn-gold btn-sm" id="header-apply-btn">과정 문의</button>
       </div>
     </div>
@@ -52,7 +64,7 @@
   <!-- SPA 3 Core Views -->
   <main class="app-main">
     <div id="view-landing" class="view-panel active" role="region" aria-label="메인 랜딩 페이지"></div>
-    <div id="view-studio" class="view-panel" role="region" aria-label="수강생 AI 자서전 체험관"></div>
+    <div id="view-studio" class="view-panel" role="region" aria-label="저자 집필실 (나의 한 권 쓰기)"></div>
     <div id="view-dashboard" class="view-panel" role="region" aria-label="강사 120분 대시보드"></div>
   </main>
 

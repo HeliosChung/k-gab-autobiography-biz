@@ -69,6 +69,56 @@ a {
   font-family: var(--font-serif);
 }
 
+/* KakaoTalk In-App Browser Banner */
+.kakao-inapp-banner {
+  background: #FEE500;
+  color: #191919;
+  border-bottom: 2px solid #D9B600;
+  padding: 10px 0;
+  font-size: 0.9rem;
+}
+
+.kakao-inapp-banner[hidden] {
+  display: none !important;
+}
+
+.kakao-inapp-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.kakao-inapp-text {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  line-height: 1.5;
+}
+
+.kakao-dismiss-btn {
+  background: rgba(25, 25, 25, 0.12);
+  color: #191919;
+  border: 1px solid rgba(25, 25, 25, 0.25);
+  font-weight: 800;
+}
+
+/* Photo Walk Cross-App Button */
+.btn-photo-walk {
+  background: linear-gradient(135deg, #2D6A4F, #1E6B52);
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: var(--shadow-sm);
+}
+
+.btn-photo-walk:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+  color: #FFFFFF;
+}
+
 /* Sticky Top Header */
 .site-header {
   position: sticky;
@@ -739,10 +789,39 @@ html.ultra-zoom .footer-grid {
 }
 
 @media print {
-  .site-header, .site-footer, .no-print, .toast-container {
+  .site-header, .site-footer, .no-print, .toast-container, .kakao-inapp-banner {
     display: none !important;
   }
   body {
     background: #FFFFFF;
+  }
+  body.print-large-16pt * {
+    visibility: hidden;
+  }
+  body.print-large-16pt #kgab-16pt-print-sheet,
+  body.print-large-16pt #kgab-16pt-print-sheet * {
+    visibility: visible;
+  }
+  body.print-large-16pt #kgab-16pt-print-sheet {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    padding: 18mm 16mm;
+    font-family: var(--font-serif);
+    font-size: 16pt !important;
+    line-height: 2.0 !important;
+    color: #111111 !important;
+    background: #FFFFFF !important;
+  }
+  body.print-large-16pt #kgab-16pt-print-sheet h1 {
+    font-size: 22pt !important;
+    margin-bottom: 10pt;
+  }
+  body.print-large-16pt #kgab-16pt-print-sheet p {
+    font-size: 16pt !important;
+    line-height: 2.0 !important;
+    margin-bottom: 14pt;
+    text-indent: 1em;
   }
 }

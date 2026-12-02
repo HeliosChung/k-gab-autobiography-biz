@@ -1001,7 +1001,8 @@ window.KGAB.redPenEngine = (function () {
       "1. 상투적 미화 금지: '찬란한', '숭고한', '위대한 서사', '값진 교훈' 같은 과장된 미사여구를 걷어낸다.",
       "2. 기계적 번역투 금지: '~에 있어', '~을 통해', '~되어졌다', '정체성·헌신적' 같은 번역·보고서 어투를 화자의 입말로 고친다.",
       "3. 허구의 수식 금지: 화자가 말하지 않은 사건·인물·감정·과잉 형용사를 절대 지어내지 않는다(사실 왜곡 금지).",
-      "4. 주차 주제: " + weekObj.week + "주차 " + weekObj.title + " (목표 분량: 공백 포함 1,200~1,500자 권장)",
+      "4. 사투리·입말 보존 원칙: 저자님 고유의 구수한 사투리와 정겨운 입말(예: ~했구먼, ~그래유, ~하입시더 등)은 고치지 않고 소중히 살려 둔다.",
+      "5. 주차 주제: " + weekObj.week + "주차 " + weekObj.title + " (목표 분량: 공백 포함 1,200~1,500자 권장)",
       "",
       "[화자의 실제 구술 원문]",
       String(userText || "").trim()
@@ -1326,6 +1327,26 @@ window.KGAB.redPenEngine = (function () {
     return anchors.slice(0, 8);
   }
 
+  /* Dialect & Colloquial Warmth Whitelist — NEVER overwrite authentic regional speech */
+  var DIALECT_PATTERNS = [
+    /(?:하입시더|했니더|했구먼|했구만|했당께|했어라|했제|하드만|그랬슈|그랬어유|그래유|맞아유|고마워유|있었구먼|갔구먼|봤구먼|했드랬지|그라제|아따|워메|억수로|참말로|고맙소|하모|지발|우짜노|와 이카노|아이고|글쎄|거시기)/g
+  ];
+
+  function extractPreservedDialects(text) {
+    var src = String(text || "");
+    var found = [];
+    DIALECT_PATTERNS.forEach(function (re) {
+      re.lastIndex = 0;
+      var m = src.match(re);
+      if (m) {
+        m.forEach(function (tok) {
+          if (found.indexOf(tok) === -1) found.push(tok);
+        });
+      }
+    });
+    return found.slice(0, 8);
+  }
+
   function runThreeWordSurgery(block, weekObj) {
     var beforeText = String((block && (block.currentText || block.suggestedText || block.originalText)) || "").trim();
     if (!beforeText) {
@@ -1336,6 +1357,8 @@ window.KGAB.redPenEngine = (function () {
         counts: { "상투적 미화": 0, "기계적 번역투": 0, "허구의 수식": 0 },
         totalCount: 0,
         preservedFacts: [],
+        preservedDialects: [],
+        dialectNotice: "저자님 고유의 구수한 사투리와 정겨운 입말은 고치지 않고 소중히 살려 둡니다.",
         summary: "수술할 문단 내용이 비어 있습니다."
       };
     }
@@ -1343,6 +1366,7 @@ window.KGAB.redPenEngine = (function () {
     var afterText = beforeText;
     var operations = [];
     var counts = { "상투적 미화": 0, "기계적 번역투": 0, "허구의 수식": 0 };
+    var preservedDialects = extractPreservedDialects(beforeText);
 
     /* Step A: Apply week-specific aiCandidates first if present in text */
     if (weekObj && Array.isArray(weekObj.aiCandidates)) {
@@ -1380,10 +1404,15 @@ window.KGAB.redPenEngine = (function () {
       }
     });
 
-    /* Step C: Also clean dictation spacing/typos & awkward double spaces */
+    /* Step C: Clean spacing/typos while strictly protecting regional dialect & colloquial warmth */
     var cleanPass = preprocessDictation(afterText);
     if (cleanPass.stats.totalChanges > 0) {
-      afterText = cleanPass.cleaned;
+      var candidateClean = cleanPass.cleaned;
+      /* Guard: never drop any detected regional dialect tokens */
+      var allDialectsIntact = preservedDialects.every(function (d) { return candidateClean.indexOf(d) !== -1; });
+      if (allDialectsIntact) {
+        afterText = candidateClean;
+      }
     }
     afterText = afterText
       .replace(/[ \t]{2,}/g, " ")
@@ -1404,6 +1433,8 @@ window.KGAB.redPenEngine = (function () {
       counts: counts,
       totalCount: totalCount,
       preservedFacts: preservedFacts,
+      preservedDialects: preservedDialects,
+      dialectNotice: "저자님 고유의 구수한 사투리와 정겨운 입말은 고치지 않고 소중히 살려 둡니다.",
       summary: summary,
       ranAt: Date.now()
     };
@@ -1429,6 +1460,7 @@ window.KGAB.redPenEngine = (function () {
     classifyFreeStoryToChapter: classifyFreeStoryToChapter,
     recheckParagraphRedPen: recheckParagraphRedPen,
     runThreeWordSurgery: runThreeWordSurgery,
+    extractPreservedDialects: extractPreservedDialects,
     splitSentences: splitSentences,
     splitParagraphs: splitParagraphs
   };

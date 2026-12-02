@@ -536,7 +536,7 @@ window.KGAB.dashboardView = (function () {
       '      </div>' +
       '      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">' +
       '        <span class="badge badge-gold">' + escapeHtml(weekObj.block) + ' · 시리즈 01 ' + escapeHtml(series01Meta.pages) + '</span>' +
-      '        <button type="button" class="btn btn-outline btn-sm" id="dash-open-studio-week-btn">🎙️ ' + weekObj.week + '주차 체험관 열기 →</button>' +
+      '        <button type="button" class="btn btn-outline btn-sm" id="dash-open-studio-week-btn">✍️ ' + weekObj.week + '주차 저자 집필실 열기 →</button>' +
       '        <button type="button" class="btn btn-ghost btn-sm section-fold-btn" data-dash-fold="weekScript">' + (state.collapsedSections.weekScript ? "▼ 교안 카드 펼치기" : "▲ 접어 두기") + '</button>' +
       '      </div>' +
       '    </div>' +
@@ -572,6 +572,17 @@ window.KGAB.dashboardView = (function () {
           '            <li><strong>1분 원석 낭독</strong>: 장면 소개 10초 → 육성 낭독 40초 → 고른 이유 10초</li>' +
           '            <li><strong>당일 소재 보태기</strong>: 포스트잇에는 내 삶에서 떠오른 키워드만 메모(타인 이름·사연 금지)</li>' +
           '          </ul>' +
+          '        </div>' +
+          '        <div class="dash-db-demo-box" id="dash-4d-db-preview">' +
+          '          <span class="badge badge-navy">강사·기관 시연용 · 4D DE-IDENTIFIED DB PREVIEW</span>' +
+          '          <h4 style="margin:8px 0 4px; font-size:1rem; color:var(--navy-900);">🏛️ ' + weekObj.week + '주차 인류 생애사 비식별 DB 구조화 미리보기</h4>' +
+          '          <p style="font-size:0.8rem; color:var(--ink-500); margin:0 0 8px;">부록 B-2 선택 동의 및 가명화 통과 시 공공·학술 아카이브로 적재되는 4차원 질적 데이터 구조입니다.</p>' +
+          '          <div class="db-tag-grid">' +
+          '            <div class="db-tag-row"><strong>① 활동 (Activity)</strong>' + escapeHtml(weekObj.dbTags.activity) + '</div>' +
+          '            <div class="db-tag-row"><strong>② 사고 (Cognition)</strong>' + escapeHtml(weekObj.dbTags.cognition) + '</div>' +
+          '            <div class="db-tag-row"><strong>③ 행동 (Behavior)</strong>' + escapeHtml(weekObj.dbTags.behavior) + '</div>' +
+          '            <div class="db-tag-row"><strong>④ 심리 · 정서 (Psychology)</strong>' + escapeHtml(weekObj.dbTags.psychology) + '</div>' +
+          '          </div>' +
           '        </div>' +
           '      </div>' +
           '    </div>'

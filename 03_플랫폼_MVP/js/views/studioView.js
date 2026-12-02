@@ -14,6 +14,8 @@ window.KGAB.studioView = (function () {
   var GEMINI_KEY_STORAGE = "KGAB_GEMINI_API_KEY";
   var DEFAULT_AUTHOR_FALLBACK = "홍길동";
   var mountedContainer = null;
+  var autoSaveTimer = null;
+  var unloadHooksBound = false;
 
   function getWeekObjByNum(weekNum) {
     var list = window.KGAB.curriculumData || [];
@@ -369,13 +371,83 @@ window.KGAB.studioView = (function () {
     if (state.editHistory.length > 25) state.editHistory.pop();
   }
 
+  function updateAutoSavePillDom(statusText, isSaving) {
+    if (typeof document === "undefined") return;
+    var pills = document.querySelectorAll(".studio-autosave-pill");
+    pills.forEach(function (el) {
+      el.textContent = statusText;
+      el.classList.toggle("saving", Boolean(isSaving));
+    });
+  }
+
+  function scheduleAutoSave() {
+    updateAutoSavePillDom("⏳ 자동 저장 중...", true);
+    if (autoSaveTimer) clearTimeout(autoSaveTimer);
+    autoSaveTimer = setTimeout(function () {
+      autoSaveTimer = null;
+      persistState();
+      updateAutoSavePillDom("✓ 방금 자동 저장됨", false);
+      updateLivePaperBookDom();
+    }, 500);
+  }
+
+  function flushAutoSaveNow() {
+    if (autoSaveTimer) {
+      clearTimeout(autoSaveTimer);
+      autoSaveTimer = null;
+    }
+    if (state.hydrated) {
+      persistState();
+      updateAutoSavePillDom("✓ 방금 자동 저장됨", false);
+    }
+  }
+
+  function bindUnloadSafetyHooksOnce() {
+    if (unloadHooksBound || typeof document === "undefined" || typeof window === "undefined") return;
+    unloadHooksBound = true;
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "hidden") flushAutoSaveNow();
+    });
+    window.addEventListener("pagehide", flushAutoSaveNow);
+  }
+
   function detectThreeElements(text) {
     var t = (text || "").trim();
     var hasFact = /(년|시절|때|공장|집|학교|시장|기차|회사|부엌|마당|아침|새벽|겨울|봄|월급|장사|봉사|도마|무릎|어머니|아버지|고향)/.test(t) || t.length >= 25;
     var hasSensory = /(냄새|향기|소리|목소리|손|촉감|따뜻|차갑|뜨겁|서늘|누런|하얀|흑백|시큰|반질|고소|매캐|김이|바람|눈물|모락|빛|얼음|얼굴)/.test(t);
     var hasEmotion = /(기분|마음|가슴|뿌듯|뭉클|미안|고맙|서럽|원망|기쁘|행복|벅차|울었|웃었|설레|안도|떳떳|축복|감사|한이|아프|든든|그립|좋았)/.test(t);
-    var hasPii = /(010[-\s]?\d{3,4}[-\s]?\d{4}|\d{6}-\d{7})/.test(t);
-    return { fact: hasFact, sensory: hasSensory, emotion: hasEmotion, pii: hasPii };
+    var hasPhone = /(01[016789][-\s]?\d{3,4}[-\s]?\d{4}|0[2-6]\d?[-\s]?\d{3,4}[-\s]?\d{4}|\d{6}-\d{7})/.test(t);
+    var hasAddress = /([가-힣]+(?:시|군|구)\s+[가-힣0-9]+(?:동|읍|면|로|길)\s*\d+|\d+동\s*\d+호|아파트\s*\d+동|\d+-\d+번지)/.test(t);
+    return { fact: hasFact, sensory: hasSensory, emotion: hasEmotion, pii: hasPhone || hasAddress, hasPhone: hasPhone, hasAddress: hasAddress };
+  }
+
+  function getDynamicTargetSpec() {
+    var energy = (state.energyDiagnosis && Number(state.energyDiagnosis.energy)) || 4;
+    if (energy <= 2) {
+      return {
+        min: 300,
+        max: 500,
+        badgeClass: "badge-emerald",
+        label: "오늘의 맞춤 목표: 300~500자 짧은 한 토막",
+        hint: "기력이 낮은 날입니다. 무리하지 않고 짧은 한 토막만 남겨도 멋진 기록이 됩니다."
+      };
+    }
+    if (energy === 3) {
+      return {
+        min: 700,
+        max: 1000,
+        badgeClass: "badge-navy",
+        label: "오늘의 맞춤 목표: 700~1,000자 편안한 한 편",
+        hint: "고른 숨결에 맞춰 편안한 호흡으로 한 편을 이어 가 보세요."
+      };
+    }
+    return {
+      min: 1200,
+      max: 1500,
+      badgeClass: "badge-gold",
+      label: "오늘의 맞춤 목표: 1,200자 책 한 꼭지",
+      hint: "활력이 좋은 날입니다. 신국판 종이책 한 꼭지(1,200~1,500자)를 풍성하게 엮어 보세요."
+    };
   }
 
   function compileIntegratedFromQA() {
@@ -849,7 +921,7 @@ window.KGAB.studioView = (function () {
         ? '<div class="title-suggestions-wrap">' +
           (state.titleUserEdited
             ? '<div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">' +
-              '  <span style="font-size:0.82rem; color:var(--ink-500);">어르신이 직접 입력하신 제목을 보호하고 있습니다.</span>' +
+              '  <span style="font-size:0.82rem; color:var(--ink-500);">저자님이 직접 입력하신 제목을 보호하고 있습니다.</span>' +
               '  <button type="button" class="btn btn-outline btn-sm" id="toggle-title-suggestions-btn">' +
               (state.showTitleSuggestions ? "▲ 본문 맞춤 제목 제안 접기" : "💡 본문 맞춤 제목 제안 보기 (3종)") +
               '  </button>' +
@@ -876,14 +948,189 @@ window.KGAB.studioView = (function () {
 
   function renderElementDetectorHtml(text) {
     var el = detectThreeElements(text);
+    var piiTypes = [];
+    if (el.hasPhone) piiTypes.push("전화번호");
+    if (el.hasAddress) piiTypes.push("상세 주소");
     return (
-      '<span class="el-pill ' + (el.fact ? "met" : "") + '">' + (el.fact ? "✓" : "○") + ' 사건(Fact)</span>' +
-      '<span class="el-pill ' + (el.sensory ? "met" : "") + '">' + (el.sensory ? "✓" : "○") + ' 감각(Sensory)</span>' +
-      '<span class="el-pill ' + (el.emotion ? "met" : "") + '">' + (el.emotion ? "✓" : "○") + ' 감정(Emotion)</span>' +
+      '<span class="el-pill ' + (el.fact ? "met" : "") + '">' + (el.fact ? "✓" : "○") + ' 사건 기억</span>' +
+      '<span class="el-pill ' + (el.sensory ? "met" : "") + '">' + (el.sensory ? "✓" : "○") + ' 오감 기억</span>' +
+      '<span class="el-pill ' + (el.emotion ? "met" : "") + '">' + (el.emotion ? "✓" : "○") + ' 마음 감정</span>' +
       (el.pii
-        ? '<span class="badge badge-red">⚠️ 전화번호/민감정보 감지됨 — 자동 가명화 대상</span>'
-        : '<span class="badge badge-emerald">✓ PII 민감정보 이상 없음</span>')
+        ? '<span class="badge badge-yellow-warn">⚠️ 개인정보(' + piiTypes.join("·") + ') 감지됨</span>'
+        : '<span class="badge badge-emerald">✓ 개인정보(전화·주소) 안전 확인됨</span>') +
+      (el.pii
+        ? '<div class="privacy-yellow-alert" role="alert">' +
+          '  <strong>🛡️ 개인정보 보호 알림 (' + piiTypes.join(" · ") + ' 감지됨)</strong>' +
+          '  <span>책으로 출간되거나 공유될 때 저자님의 안전을 위해 전화번호나 상세 주소(동·호수·번지)는 지우시거나 동네 이름까지만 적어 주시는 것이 안전합니다.</span>' +
+          '</div>'
+        : "")
     );
+  }
+
+  function renderTenWeekBookMapHtml() {
+    var list = window.KGAB.curriculumData || [];
+    var completedCount = 0;
+    var itemsHtml = list.map(function (w) {
+      var isCurrent = w.week === state.selectedWeek;
+      var rec = isCurrent
+        ? {
+            paragraphs: state.paragraphs,
+            integratedDraftText: getActiveUserDraftText(),
+            finalSavedAt: state.finalSavedAt
+          }
+        : readWeekRecord(w.week);
+
+      var pChars = Array.isArray(rec.paragraphs) && rec.paragraphs.length > 0
+        ? rec.paragraphs.map(function (p) { return (p.currentText || "").trim(); }).join("").length
+        : String(rec.integratedDraftText || "").trim().length;
+      var isDone = Boolean(rec.finalSavedAt || pChars >= 1000);
+      var isInProgress = !isDone && pChars > 0;
+      if (isDone) completedCount += 1;
+
+      var statusClass = isDone ? "stamp-done" : (isInProgress ? "stamp-progress" : "stamp-empty");
+      var stampText = isDone ? "🏆 완료" : (isInProgress ? "✍️ " + pChars + "자" : "○ 대기");
+      var shortTitle = String(w.title || "").split(":")[0].trim();
+
+      return (
+        '<button type="button" class="book-map-stamp ' + statusClass + (isCurrent ? " is-current" : "") + '" data-bookmap-week="' + w.week + '" title="' + w.week + '주차 ' + escapeHtml(w.title) + '">' +
+        '  <span class="book-map-wk">' + w.week + '주</span>' +
+        '  <strong class="book-map-ttl">' + escapeHtml(shortTitle) + '</strong>' +
+        '  <span class="book-map-status">' + stampText + '</span>' +
+        '</button>'
+      );
+    }).join("");
+
+    return (
+      '<section class="card book-map-card" id="ten-week-book-map" aria-label="1~10주 나의 책 집필 지도">' +
+      '  <div class="book-map-head">' +
+      '    <div>' +
+      '      <span class="badge badge-gold">🗺️ 나의 한 권 집필 지도</span>' +
+      '      <strong style="margin-left:8px; font-size:1.02rem; color:var(--navy-900);">1~10주 나의 책 집필 지도 (주차별 완료 스탬프)</strong>' +
+      '    </div>' +
+      '    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">' +
+      '      <span class="badge badge-emerald">완료 스탬프 ' + completedCount + ' / 10주</span>' +
+      '      <span class="studio-autosave-pill" id="studio-autosave-pill">✓ 방금 자동 저장됨</span>' +
+      '    </div>' +
+      '  </div>' +
+      '  <div class="book-map-grid">' + itemsHtml + '</div>' +
+      '</section>'
+    );
+  }
+
+  function renderEmotionalSafetyCardHtml(weekObj) {
+    var nextWeek = weekObj.week < 10 ? weekObj.week + 1 : 1;
+    return (
+      '<div class="emotional-safety-card" role="note" aria-label="정서 안전 안내">' +
+      '  <div class="emotional-safety-body">' +
+      '    <span class="emotional-safety-icon" aria-hidden="true">🤍</span>' +
+      '    <div>' +
+      '      <strong>저자님의 마음을 먼저 살피는 정서 안전 안내</strong>' +
+      '      <p style="margin:3px 0 0;">마음이 무거운 기억은 억지로 꺼내지 않으셔도 됩니다. 오늘 다룰 수 있는 만큼만 적거나 다른 주제로 건너뛰셔도 좋습니다.</p>' +
+      '    </div>' +
+      '  </div>' +
+      '  <button type="button" class="btn btn-outline btn-sm" id="skip-to-other-week-btn" data-skip-week="' + nextWeek + '">🌿 다른 주제로 건너뛰기 (' + nextWeek + '주차)</button>' +
+      '</div>'
+    );
+  }
+
+  function buildPaperBookPreviewData(weekObj) {
+    var w = weekObj || getWeekObj();
+    var title = getEffectiveTitle(w);
+    var author = getEffectiveAuthorName();
+    var bodyParas = state.paragraphs.length > 0
+      ? state.paragraphs.map(function (p) { return (p.currentText || "").trim(); }).filter(Boolean)
+      : String(getActiveUserDraftText() || "").split(/\n+/).map(function (s) { return s.trim(); }).filter(Boolean);
+    var totalChars = bodyParas.join("").length;
+    var estPages = totalChars > 0 ? Math.max(1, Math.ceil(totalChars / 650)) : 0;
+    return {
+      week: w.week,
+      weekTitle: w.title,
+      title: title,
+      author: author,
+      paragraphs: bodyParas,
+      totalChars: totalChars,
+      estPages: estPages
+    };
+  }
+
+  function renderLivePaperBookPreviewHtml(weekObj) {
+    var info = buildPaperBookPreviewData(weekObj);
+    var previewParas = info.paragraphs.slice(0, 3);
+    return (
+      '<div class="card live-book-preview-card" id="live-paper-book-card">' +
+      '  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">' +
+      '    <span class="badge badge-gold">시리즈 01·02·03 단행본 판형</span>' +
+      '    <span style="font-size:0.76rem; font-weight:700; color:var(--emerald-700);" id="live-book-pages-badge">' + (info.estPages > 0 ? ("약 " + info.estPages + "쪽 분량 쌓이는 중") : "첫 문장을 기다리는 중") + '</span>' +
+      '  </div>' +
+      '  <h3 style="margin-top:8px; font-size:1.08rem; color:var(--navy-900);">📖 내 종이책 한 페이지 미리보기</h3>' +
+      '  <p style="font-size:0.8rem; color:var(--ink-500); margin:3px 0 10px;">저자님이 적으신 글이 실제 신국판(152×225mm) 종이책 한 페이지로 차곡차곡 쌓이는 모습입니다.</p>' +
+      '  <div class="paper-book-sheet" id="live-paper-book-sheet">' +
+      '    <div class="paper-book-running-head"><span>제' + info.week + '장 · ' + escapeHtml(info.weekTitle.split(":")[0].trim()) + '</span><span>' + escapeHtml(info.author) + ' 지음</span></div>' +
+      '    <h4 class="paper-book-chapter-title" id="live-book-title">' + escapeHtml(info.title) + '</h4>' +
+      '    <div class="paper-book-body" id="live-book-body">' +
+      (previewParas.length > 0
+        ? previewParas.map(function (p) { return '<p>' + escapeHtml(p) + '</p>'; }).join("") +
+          (info.paragraphs.length > 3 ? '<div class="paper-book-more">… 외 ' + (info.paragraphs.length - 3) + '문단 이어짐 (총 ' + info.totalChars.toLocaleString() + '자)</div>' : '')
+        : '<p class="paper-book-empty">왼쪽에서 질문에 답하시거나 마이크로 한 문장만 말씀해 보시면, 이곳 종이책 페이지에 저자님의 이야기가 인쇄되듯 바로 나타납니다.</p>') +
+      '    </div>' +
+      '    <div class="paper-book-folio">— ' + (info.week * 12) + ' —</div>' +
+      '  </div>' +
+      '  <div style="display:flex; flex-direction:column; gap:8px; margin-top:12px;">' +
+      '    <button type="button" class="btn btn-primary btn-sm" id="print-large-16pt-btn" style="width:100%;">🖨️ 수업 지참용 큰 글씨(16pt) 인쇄하기</button>' +
+      '    <button type="button" class="btn btn-outline btn-sm" id="sidebar-pod-preview-btn" style="width:100%;">📖 책 표지·펼침면 전체 미리보기</button>' +
+      '  </div>' +
+      '</div>'
+    );
+  }
+
+  function updateLivePaperBookDom() {
+    if (typeof document === "undefined") return;
+    var bodyEl = document.getElementById("live-book-body");
+    var titleEl = document.getElementById("live-book-title");
+    var pagesEl = document.getElementById("live-book-pages-badge");
+    if (!bodyEl) return;
+    var info = buildPaperBookPreviewData(getWeekObj());
+    var previewParas = info.paragraphs.slice(0, 3);
+    if (titleEl) titleEl.textContent = info.title;
+    if (pagesEl) pagesEl.textContent = info.estPages > 0 ? ("약 " + info.estPages + "쪽 분량 쌓이는 중") : "첫 문장을 기다리는 중";
+    bodyEl.innerHTML = previewParas.length > 0
+      ? previewParas.map(function (p) { return "<p>" + escapeHtml(p) + "</p>"; }).join("") +
+        (info.paragraphs.length > 3 ? '<div class="paper-book-more">… 외 ' + (info.paragraphs.length - 3) + '문단 이어짐 (총 ' + info.totalChars.toLocaleString() + '자)</div>' : "")
+      : '<p class="paper-book-empty">왼쪽에서 질문에 답하시거나 마이크로 한 문장만 말씀해 보시면, 이곳 종이책 페이지에 저자님의 이야기가 인쇄되듯 바로 나타납니다.</p>';
+  }
+
+  function printLarge16ptSheet() {
+    var info = buildPaperBookPreviewData(getWeekObj());
+    if (info.paragraphs.length === 0) {
+      window.KGAB.app.toast("인쇄할 원고가 아직 없습니다. 먼저 질문에 답하시거나 이야기를 적어 주세요.", "red");
+      return;
+    }
+    var sheet = document.getElementById("kgab-16pt-print-sheet");
+    if (!sheet && typeof document !== "undefined" && document.body) {
+      sheet = document.createElement("div");
+      sheet.id = "kgab-16pt-print-sheet";
+      sheet.className = "print-only-sheet";
+      document.body.appendChild(sheet);
+    }
+    if (sheet) {
+      sheet.innerHTML =
+        '<div style="font-size:12pt; color:#555; margin-bottom:8pt;">K-GAB 내 삶의 열 가지 무늬 · ' + info.week + '주차 (' + escapeHtml(info.weekTitle) + ')</div>' +
+        '<h1>' + escapeHtml(info.title) + '</h1>' +
+        '<div style="font-size:13pt; font-weight:700; margin-bottom:18pt; padding-bottom:10pt; border-bottom:1px solid #999;">저자: ' + escapeHtml(info.author) + ' · 분량: ' + info.totalChars.toLocaleString() + '자 (수업 지참용 큰 글씨 16pt)</div>' +
+        info.paragraphs.map(function (p) { return "<p>" + escapeHtml(p) + "</p>"; }).join("");
+    }
+    if (typeof document !== "undefined" && document.body) {
+      document.body.classList.add("print-large-16pt");
+    }
+    if (typeof window !== "undefined" && typeof window.print === "function") {
+      window.print();
+    }
+    setTimeout(function () {
+      if (typeof document !== "undefined" && document.body) {
+        document.body.classList.remove("print-large-16pt");
+      }
+    }, 600);
+    window.KGAB.app.toast("🖨️ 수업 지참용 큰 글씨(16pt) 인쇄 화면을 준비했습니다.", "emerald");
   }
 
   function renderReferencePanelHtml(weekObj) {
@@ -900,7 +1147,7 @@ window.KGAB.studioView = (function () {
       '  </div>' +
       (state.showReferencePanel
         ? '<div class="ref-sample-body" aria-readonly="true">' +
-          '  <p class="ref-sample-notice">※ 이 예시는 어떻게 말하면 좋을지 감을 잡는 <strong>읽기 전용 참고자료</strong>입니다. 마이크 구술이나 본문 저장·첨삭에는 오직 어르신이 직접 말하고 입력한 내용만 기록됩니다.</p>' +
+          '  <p class="ref-sample-notice">※ 이 예시는 어떻게 말하면 좋을지 감을 잡는 <strong>읽기 전용 참고자료</strong>입니다. 마이크 구술이나 본문 저장·첨삭에는 오직 저자님이 직접 말하고 입력한 내용만 기록됩니다.</p>' +
           '  <blockquote class="ref-sample-quote">“' + escapeHtml(weekObj.sampleVoice) + '”</blockquote>' +
           '  <div class="ref-sample-tips">' +
           '    <span>✓ 사건: 언제·어디서 있었던 일인가요?</span>' +
@@ -1317,7 +1564,7 @@ window.KGAB.studioView = (function () {
                   '    </button>' +
                   '    <button type="button" class="btn btn-ghost btn-sm" data-q-clear="' + idx + '">답변 지우기</button>' +
                   '  </div>' +
-                  '  <textarea class="qa-textarea" data-q-input="' + idx + '" rows="3" placeholder="이 질문에 대한 어르신의 기억을 마이크 버튼으로 편하게 말씀하시거나 직접 입력해 주세요.">' + escapeHtml(ans) + '</textarea>' +
+                  '  <textarea class="qa-textarea" data-q-input="' + idx + '" rows="3" placeholder="이 질문에 대한 저자님의 기억을 마이크 버튼으로 편하게 말씀하시거나 직접 입력해 주세요.">' + escapeHtml(ans) + '</textarea>' +
                   '</div>'
                 : "") +
               '</div>'
@@ -1405,10 +1652,16 @@ window.KGAB.studioView = (function () {
         : '<div style="font-size:0.82rem; color:var(--emerald-700); background:var(--emerald-100); padding:8px 12px; border-radius:8px; margin-top:8px;">✓ 상투적 미화·기계적 번역투·허구의 수식이 없는 담백한 화자 본인의 문장입니다.</div>') +
       (facts.length > 0
         ? '<div class="surgery-facts-bar">' +
-          '  <strong>🌿 지켜 낸 화자의 구체적 사실 · 감각 어휘:</strong>' +
+          '  <strong>🌿 지켜 낸 저자님의 구체적 사실 · 감각 어휘:</strong>' +
           facts.map(function (f) { return '<span class="surgery-fact-chip">' + escapeHtml(f) + '</span>'; }).join("") +
           '</div>'
         : "") +
+      '<div class="dialect-preserve-note">' +
+      '  <strong>🗣️ 사투리·입말 보존 원칙:</strong> 저자님 고유의 구수한 사투리와 정겨운 입말은 고치지 않고 소중히 살려 둡니다.' +
+      (Array.isArray(rep.preservedDialects) && rep.preservedDialects.length > 0
+        ? ' <span class="badge badge-emerald" style="margin-left:6px;">보존됨: ' + escapeHtml(rep.preservedDialects.join(" · ")) + '</span>'
+        : '') +
+      '</div>' +
       '  <div class="surgery-compare-grid">' +
       '    <div class="surgery-compare-col before">' +
       '      <div class="rp-col-label">교정 전 (AI 초고 · 현 본문)</div>' +
@@ -1610,12 +1863,14 @@ window.KGAB.studioView = (function () {
   function render(container) {
     mountedContainer = container;
     hydrateOnce();
+    bindUnloadSafetyHooksOnce();
     var weekObj = getWeekObj();
     var step = getCurrentStep();
     var userDraft = getActiveUserDraftText();
     var chars = getTotalManuscriptChars();
+    var dynamicTarget = getDynamicTargetSpec();
     var rangeSpec = window.KGAB.ESSAY_RANGE || { min: 1200, max: 1500 };
-    var isOptimalRange = chars >= rangeSpec.min && chars <= rangeSpec.max;
+    var isOptimalRange = chars >= dynamicTarget.min && chars <= Math.max(dynamicTarget.max, rangeSpec.max);
     var totalParas = state.paragraphs.length;
     var resolvedParas = getResolvedParaCount();
     var masteryPct = totalParas > 0 ? Math.round((resolvedParas / totalParas) * 100) : 0;
@@ -1627,19 +1882,21 @@ window.KGAB.studioView = (function () {
       '<div class="studio-hero">' +
       '  <div class="container">' +
       '    <span class="badge badge-gold" style="margin-bottom:8px;">시리즈 01 연동 · K-GAB LIVING TEXTBOOK STUDIO</span>' +
-      '    <h1>🎙️ 수강생 AI 자서전 체험관</h1>' +
-      '    <p>3분 에너지 좌표 진단 ➔ 질문 5종+ 선택·새 질문 제안 & 떠오른 이야기 자동 분류 ➔ 지능형 필사 비서 1,200~1,500자 확장·소제목 3종 ➔ 질문별 빨간 펜 3단어 수술(상투적 미화·기계적 번역투·허구의 수식 제거)까지 한 번에 완성합니다.</p>' +
+      '    <h1>✍️ 저자 집필실 (나의 한 권 쓰기)</h1>' +
+      '    <p>저자님의 3분 에너지 좌표 진단 ➔ 주차별 엄선 10문항·새 질문 제안 & 떠오른 이야기 자동 분류 ➔ 지능형 필사 비서 원고 엮기·소제목 3종 ➔ 질문별 빨간 펜 3단어 수술(사투리·입말 보존)까지 한 번에 완성합니다.</p>' +
       '  </div>' +
       '</div>' +
 
       '<div class="container">' +
       '  <div class="workspace-fold-toolbar" role="toolbar" aria-label="화면 섹션 일괄 접기 및 펼치기">' +
-      '    <span style="font-size:0.82rem; font-weight:700; color:var(--navy-800);">🪟 화면 정리 도우미: 원하는 작업창만 넓게 펼쳐 보실 수 있습니다.</span>' +
-      '    <div style="display:flex; gap:6px; flex-wrap:wrap;">' +
+      '    <span style="font-size:0.82rem; font-weight:700; color:var(--navy-800);">🪟 화면 정리 도우미: 저자님이 원하는 작업창만 넓게 펼쳐 보실 수 있습니다.</span>' +
+      '    <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">' +
+      '      <span class="studio-autosave-pill">✓ 방금 자동 저장됨</span>' +
       '      <button type="button" class="btn btn-outline btn-sm" id="studio-expand-all-btn">📂 모든 창 펼치기</button>' +
       '      <button type="button" class="btn btn-primary btn-sm" id="studio-focus-mode-btn">🎯 글쓰기 창만 집중 보기</button>' +
       '    </div>' +
       '  </div>' +
+      renderTenWeekBookMapHtml() +
       renderCoEvolutionBannerHtml(weekObj) +
       renderEnergyDiagnosisCardHtml() +
       '  <div class="wizard-steps">' +
@@ -1689,6 +1946,7 @@ window.KGAB.studioView = (function () {
       '          <span class="badge badge-emerald">내 구술 원문만 기록 · 예시문 완전 분리</span>' +
       '        </div>' +
 
+      renderEmotionalSafetyCardHtml(weekObj) +
       renderReferencePanelHtml(weekObj) +
       renderQuestionChecklistHtml(weekObj) +
 
@@ -1728,15 +1986,20 @@ window.KGAB.studioView = (function () {
       renderElementDetectorHtml(userDraft) +
       '          </div>' +
 
+      '          <div class="dynamic-goal-banner" id="studio-dynamic-goal-banner">' +
+      '            <span class="badge ' + escapeHtml(dynamicTarget.badgeClass) + '">' + escapeHtml(dynamicTarget.label) + '</span>' +
+      '            <span>' + escapeHtml(dynamicTarget.hint) + '</span>' +
+      '          </div>' +
+
       '          <div class="studio-action-bar">' +
       '            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">' +
-      '              <label for="studio-author-name" style="font-size:0.86rem; font-weight:700; color:var(--navy-800);">저자명(가명 가능):</label>' +
+      '              <label for="studio-author-name" style="font-size:0.86rem; font-weight:700; color:var(--navy-800);">저자님 성함(가명 가능):</label>' +
       '              <input id="studio-author-name" class="form-control" style="padding:8px 12px; width:150px;" value="' + escapeHtml(state.authorName) + '" placeholder="예: 홍길동">' +
-      '              <button type="button" class="btn btn-ghost btn-sm" id="view-prompt-btn">📄 프롬프트 기준</button>' +
+      '              <button type="button" class="btn btn-ghost btn-sm" id="view-prompt-btn">📄 원고 다듬기 원칙</button>' +
       '            </div>' +
       '            <div style="display:flex; gap:8px; flex-wrap:wrap;">' +
       '              <button type="button" class="btn btn-outline" id="polish-voice-btn" ' + (!state.privacyChecked || state.isNormalizing ? "disabled" : "") + '>✨ 지능형 필사 비서 말투 다듬기</button>' +
-      '              <button type="button" class="btn btn-primary" id="expand-essay-btn" ' + (!state.privacyChecked || state.isNormalizing ? "disabled" : "") + '>📖 지능형 필사 비서 1,200~1,500자 확장</button>' +
+      '              <button type="button" class="btn btn-primary" id="expand-essay-btn" ' + (!state.privacyChecked || state.isNormalizing ? "disabled" : "") + '>📖 한 편의 책 원고로 풍성하게 엮기</button>' +
       '            </div>' +
       '          </div>' +
       '        </div>' +
@@ -1769,12 +2032,16 @@ window.KGAB.studioView = (function () {
             ? '<button type="button" class="btn btn-outline btn-sm" id="undo-para-btn">↩ 실행 취소 (' + state.undoStack.length + ')</button>'
             : "") +
           '        <button type="button" class="btn btn-emerald" id="final-save-all-btn">💾 최종 저장</button>' +
+          '        <button type="button" class="btn btn-outline btn-sm" id="step4-print-16pt-btn">🖨️ 수업 지참용 큰 글씨(16pt) 인쇄하기</button>' +
           '        <button type="button" class="btn btn-outline btn-sm" id="export-txt-btn">📥 내보내기 (.txt)</button>' +
-          '        <button type="button" class="btn ' + (masteryComplete ? "btn-primary" : "btn-outline") + ' btn-sm" id="open-pod-preview-btn">📖 POD 미리보기</button>' +
+          '        <button type="button" class="btn ' + (masteryComplete ? "btn-primary" : "btn-outline") + ' btn-sm" id="open-pod-preview-btn">📖 책 펼침면 미리보기</button>' +
           '        <button type="button" class="btn btn-ghost btn-sm section-fold-btn" data-studio-fold="redPenStudio">' + (state.collapsedSections.redPenStudio ? "▼ 수술·교정 창 펼치기" : "▲ 접어 두기") + '</button>' +
           '      </div>' +
           '    </div>' +
           '    <div class="mastery-progress-track"><div class="mastery-progress-fill" style="width:' + masteryPct + '%;"></div></div>' +
+          '    <div class="dialect-preserve-note" style="margin-top:10px;">' +
+          '      <strong>🗣️ 사투리·입말 보존 원칙:</strong> 저자님 고유의 구수한 사투리와 정겨운 입말은 고치지 않고 소중히 살려 둡니다.' +
+          '    </div>' +
           '  </div>' +
 
           (!state.collapsedSections.redPenStudio
@@ -1823,12 +2090,13 @@ window.KGAB.studioView = (function () {
         : "") +
       '    </div>' +
 
-      /* RIGHT SIDEBAR */
+      /* RIGHT SIDEBAR: Live Paper Book Preview (4D DB Preview moved to #dashboard for instructor/institution demo) */
       '    <aside class="sidebar-stack">' +
+      renderLivePaperBookPreviewHtml(weekObj) +
       renderSparkStoryWidgetHtml() +
       '      <div class="card">' +
-      '        <span class="badge badge-navy">LIVE METRICS · 10주 규격</span>' +
-      '        <h3 style="margin-top:8px; font-size:1.05rem;">내 원고 현황 & 소유권 상태</h3>' +
+      '        <span class="badge badge-navy">집필 현황 · 저자 소유권</span>' +
+      '        <h3 style="margin-top:8px; font-size:1.05rem;">내 원고 현황 & 자동 저장 상태</h3>' +
       '        <div style="background:var(--bg-paper); padding:10px 12px; border-radius:8px; margin-top:10px; font-size:0.84rem;">' +
       '          <span style="display:block; font-size:0.74rem; color:var(--ink-500);">현재 원고 제목</span>' +
       '          <strong id="sidebar-title-preview" style="font-family:var(--font-serif); color:var(--navy-900);">' + escapeHtml(getEffectiveTitle(weekObj)) + '</strong>' +
@@ -1836,26 +2104,26 @@ window.KGAB.studioView = (function () {
       '        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px;">' +
       '          <div style="background:var(--bg-paper); padding:12px; border-radius:10px; text-align:center;">' +
       '            <strong id="metric-char-count" style="font-size:1.3rem; color:' + (chars > 0 ? (isOptimalRange ? "var(--emerald-600)" : "var(--gold-700)") : "var(--navy-900)") + '; display:block;">' + chars.toLocaleString() + '자</strong>' +
-      '            <span id="metric-char-sub" style="font-size:0.75rem; color:var(--ink-500);">' + (chars > 0 ? (isOptimalRange ? "✓ 1,200~1,500자 적정" : (chars < rangeSpec.min ? "목표까지 " + (rangeSpec.min - chars) + "자 부족" : "권장 1,200~1,500자")) : "표준 1,200~1,500자") + '</span>' +
+      '            <span id="metric-char-sub" style="font-size:0.75rem; color:var(--ink-500);">' + escapeHtml(dynamicTarget.label.replace("오늘의 맞춤 목표: ", "")) + '</span>' +
       '          </div>' +
       '          <div style="background:var(--bg-paper); padding:12px; border-radius:10px; text-align:center;">' +
       '            <strong id="metric-para-count" style="font-size:1.3rem; color:' + (masteryComplete ? "var(--emerald-600)" : "var(--redpen-600)") + '; display:block;">' + resolvedParas + ' / ' + totalParas + '</strong>' +
-      '            <span style="font-size:0.75rem; color:var(--ink-500);">문단 Red Pen 확정</span>' +
+      '            <span style="font-size:0.75rem; color:var(--ink-500);">문단 3단어 수술 확정</span>' +
       '          </div>' +
       '        </div>' +
       (state.finalSavedAt
         ? '<div style="margin-top:10px; padding:8px 12px; border-radius:8px; background:var(--emerald-100); color:var(--emerald-700); font-size:0.82rem; font-weight:700;">✓ 최종 저장 완료 (' + escapeHtml(formatSaveBadgeText(state.finalSavedAt).replace("✓ 저장됨 ", "")) + ')</div>'
         : "") +
       '        <div style="margin-top:10px; font-size:0.8rem; color:var(--ink-500); background:var(--bg-paper); padding:10px 12px; border-radius:8px;">' +
-      '          ✓ 1,200자 미만이면 언제든 재확장·보충 질문으로 채울 수 있으며, 최종 저장 직전 추가 입력 문장의 오탈자·문맥을 자동 검토합니다.' +
+      '          ✓ 입력 중인 글은 0.5초마다 자동 저장되어 전화가 오거나 화면을 나가셔도 안전하게 보관됩니다.' +
       '        </div>' +
       '      </div>' +
 
       '      <div class="card">' +
-      '        <span class="badge badge-red">DIFF TRACKER · 편집권 증명</span>' +
-      '        <h3 style="margin-top:8px; font-size:1.05rem;">Red Pen & 인라인 편집 이력</h3>' +
+      '        <span class="badge badge-red">저자님 직접 편집 이력</span>' +
+      '        <h3 style="margin-top:8px; font-size:1.05rem;">빨간 펜 & 직접 수정 이력</h3>' +
       (state.editHistory.length === 0
-        ? '<p style="font-size:0.84rem; color:var(--ink-500); margin:6px 0 0;">1차 정제, 다단계 확장, 추가 문장 교정, 최종 저장 이력이 이곳에 기록됩니다.</p>'
+        ? '<p style="font-size:0.84rem; color:var(--ink-500); margin:6px 0 0;">1차 정제, 원고 엮기, 빨간 펜 3단어 수술, 최종 저장 이력이 이곳에 기록됩니다.</p>'
         : '<div style="margin-top:10px; max-height:260px; overflow-y:auto;">' +
           state.editHistory.map(function (item) {
             return (
@@ -1865,18 +2133,6 @@ window.KGAB.studioView = (function () {
             );
           }).join("") +
           '</div>') +
-      '      </div>' +
-
-      '      <div class="card">' +
-      '        <span class="badge badge-emerald">4D DE-IDENTIFIED DB PREVIEW</span>' +
-      '        <h3 style="margin-top:8px; font-size:1.05rem;">인류 생애사 비식별 DB 구조화 미리보기</h3>' +
-      '        <p style="font-size:0.8rem; color:var(--ink-500); margin:4px 0 8px;">부록 B-2 선택 동의 및 가명화 통과 시 아래와 같이 4차원 질적 데이터로 적재됩니다.</p>' +
-      '        <div class="db-tag-grid">' +
-      '          <div class="db-tag-row"><strong>① 활동 (Activity)</strong>' + escapeHtml(weekObj.dbTags.activity) + '</div>' +
-      '          <div class="db-tag-row"><strong>② 사고 (Cognition)</strong>' + escapeHtml(weekObj.dbTags.cognition) + '</div>' +
-      '          <div class="db-tag-row"><strong>③ 행동 (Behavior)</strong>' + escapeHtml(weekObj.dbTags.behavior) + '</div>' +
-      '          <div class="db-tag-row"><strong>④ 심리 · 정서 (Psychology)</strong>' + escapeHtml(weekObj.dbTags.psychology) + '</div>' +
-      '        </div>' +
       '      </div>' +
       '    </aside>' +
       '  </div>' +
@@ -2163,7 +2419,7 @@ window.KGAB.studioView = (function () {
           addEditLog("final-save", "원문 그대로 최종 저장 완료 (" + getTotalManuscriptChars() + "자)");
           persistState();
           render(container);
-          window.KGAB.app.toast("💾 어르신이 입력하신 원문 그대로 최종 저장했습니다.", "emerald");
+          window.KGAB.app.toast("💾 저자님이 입력하신 원문 그대로 최종 저장했습니다.", "emerald");
         });
       }
       return;
@@ -2440,6 +2696,42 @@ window.KGAB.studioView = (function () {
   }
 
   function bindEvents(container) {
+    /* 0-0. 1~10 Week Book Map Stamps, Emotional Safety Skip & Large 16pt Print */
+    container.querySelectorAll("[data-bookmap-week]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var w = parseInt(btn.getAttribute("data-bookmap-week"), 10);
+        if (w && w !== state.selectedWeek) selectWeek(w);
+      });
+    });
+
+    var skipWeekBtn = document.getElementById("skip-to-other-week-btn");
+    if (skipWeekBtn) {
+      skipWeekBtn.addEventListener("click", function () {
+        var w = parseInt(skipWeekBtn.getAttribute("data-skip-week"), 10);
+        if (w) {
+          selectWeek(w);
+          window.KGAB.app.toast("🌿 마음이 편안한 " + w + "주차 주제로 가볍게 옮겨 왔습니다.", "emerald");
+        }
+      });
+    }
+
+    var print16Btn = document.getElementById("print-large-16pt-btn");
+    var step4Print16Btn = document.getElementById("step4-print-16pt-btn");
+    [print16Btn, step4Print16Btn].forEach(function (b) {
+      if (b) b.addEventListener("click", printLarge16ptSheet);
+    });
+
+    var sidebarPodBtn = document.getElementById("sidebar-pod-preview-btn");
+    if (sidebarPodBtn) {
+      sidebarPodBtn.addEventListener("click", function () {
+        if (state.paragraphs.length === 0 && !getActiveUserDraftText().trim()) {
+          window.KGAB.app.toast("먼저 질문에 답하시거나 이야기를 적어 주시면 종이책 펼침면을 보여 드립니다.", "red");
+          return;
+        }
+        openPodPreviewModal();
+      });
+    }
+
     /* 0. Living Textbook Banner Back to Landing Roadmap */
     var backLandingBtn = document.getElementById("back-to-landing-roadmap-btn");
     if (backLandingBtn) {
@@ -3057,6 +3349,8 @@ window.KGAB.studioView = (function () {
           }
         }
         updateLiveMetricsDom(container);
+        scheduleAutoSave();
+        updateLivePaperBookDom();
       });
     });
 
@@ -3083,18 +3377,19 @@ window.KGAB.studioView = (function () {
       });
     });
 
-    /* 6. Integrated Draft Textarea, Resync, Clear & Mic */
+    /* 6. Integrated Draft Textarea, 0.5s Debounced Auto-Save, Resync, Clear & Mic */
     var voiceArea = document.getElementById("voice-input-area");
     if (voiceArea) {
       voiceArea.addEventListener("input", function () {
         state.integratedDraftText = voiceArea.value;
         state.integratedManualOverride = true;
-        persistState();
+        scheduleAutoSave();
         var det = document.getElementById("studio-element-detector");
         if (det) det.innerHTML = renderElementDetectorHtml(state.integratedDraftText);
         var preBtn = document.getElementById("run-preclean-btn");
         if (preBtn) preBtn.disabled = !state.integratedDraftText.trim();
         updateLiveMetricsDom(container);
+        updateLivePaperBookDom();
       });
     }
 
@@ -3186,11 +3481,11 @@ window.KGAB.studioView = (function () {
     if (viewPromptBtn) {
       viewPromptBtn.addEventListener("click", function () {
         var weekObj = getWeekObj();
-        var promptText = getEngine().buildRedPenPrompt(weekObj, getActiveUserDraftText() || "(여기에 어르신이 직접 구술·입력한 본문이 들어갑니다)");
+        var promptText = getEngine().buildRedPenPrompt(weekObj, getActiveUserDraftText() || "(여기에 저자님이 직접 구술·입력한 본문이 들어갑니다)");
         var html =
-          '<p style="font-size:0.88rem; color:var(--ink-700); margin-bottom:12px;">K-GAB Red Pen 엔진은 <strong>1차 구술 자동 정제(간투사·반복어·오탈자)</strong>와 <strong>문단 단위 교정 원칙</strong>을 프롬프트와 규칙 필터에 동시 반영합니다.</p>' +
+          '<p style="font-size:0.88rem; color:var(--ink-700); margin-bottom:12px;">K-GAB 지능형 필사 비서는 <strong>1차 구술 자동 정제</strong>와 <strong>빨간 펜 3단어 수술(상투적 미화·기계적 번역투·허구의 수식 제거)</strong>, 그리고 <strong>사투리·입말 보존 원칙</strong>을 함께 지킵니다.</p>' +
           '<pre style="background:var(--bg-paper); border:1px solid var(--border-strong); border-radius:10px; padding:16px; white-space:pre-wrap; font-family:var(--font-sans); font-size:0.86rem; line-height:1.7; max-height:420px; overflow-y:auto;">' + escapeHtml(promptText) + '</pre>';
-        window.KGAB.app.openModal("📄 K-GAB 1차 정제 & 문단 Red Pen 프롬프트 기준", html, false);
+        window.KGAB.app.openModal("📄 K-GAB 원고 다듬기 원칙 (사투리 보존 · 사실 왜곡 금지)", html, false);
       });
     }
 
@@ -4271,10 +4566,47 @@ window.KGAB.studioView = (function () {
     }
   }
 
+  function resetAllForNewAuthor() {
+    stopRecording();
+    if (autoSaveTimer) {
+      clearTimeout(autoSaveTimer);
+      autoSaveTimer = null;
+    }
+    state.hydrated = false;
+    state.selectedWeek = 1;
+    state.authorName = "";
+    state.qa = createDefaultQuestionState(getWeekObjByNum(1));
+    state.extraStories = [];
+    state.extraFreeText = "";
+    state.checklistManualDone = {};
+    state.customQuestionDraft = "";
+    state.customQuestionReview = null;
+    state.sparkStoryDraft = "";
+    state.sparkStoryResult = null;
+    state.integratedDraftText = "";
+    state.integratedManualOverride = false;
+    state.lastCleanReport = null;
+    state.essayTitle = "";
+    state.titleUserEdited = false;
+    state.titleCandidates = [];
+    state.showTitleSuggestions = false;
+    state.paragraphs = [];
+    state.selectedParaId = null;
+    state.activeSentenceEdit = null;
+    state.undoStack = [];
+    state.editHistory = [];
+    state.lastSavedAt = null;
+    state.finalSavedAt = null;
+    state.energyDiagnosis = { emotion: 4, energy: 4, diagnosed: false, collapsed: false };
+    Object.keys(state.collapsedSections).forEach(function (k) { state.collapsedSections[k] = false; });
+  }
+
   return {
     render: render,
     selectWeek: selectWeek,
     stopRecording: stopRecording,
-    exportFinalManuscriptTxt: exportFinalManuscriptTxt
+    exportFinalManuscriptTxt: exportFinalManuscriptTxt,
+    printLarge16ptSheet: printLarge16ptSheet,
+    resetAllForNewAuthor: resetAllForNewAuthor
   };
 })();
