@@ -780,6 +780,7 @@ window.KGAB_WALK.createAppendOnlySpeechBuffer = function (initialText) {
     var keepZoom = state.fontZoomIdx;
     state = createInitialState();
     state.fontZoomIdx = keepZoom;
+    lastTappedSceneIdx = -1;
     speechBuffer.reset("");
     latestLetterBlob = null;
 
@@ -834,11 +835,52 @@ window.KGAB_WALK.createAppendOnlySpeechBuffer = function (initialText) {
     return list;
   }
 
-  function scrollToMediaCard() {
+  var lastTappedSceneIdx = -1;
+  var hcaiNextActionFn = null;
+
+  function spotlightElement(el) {
+    if (!el) return;
+    el.classList.remove("attention-pulse");
+    // 강제 리플로우로 연속 터치 시 애니메이션 재실행 보장
+    void el.offsetWidth;
+    el.classList.add("attention-pulse");
+    setTimeout(function () {
+      el.classList.remove("attention-pulse");
+    }, 1900);
+  }
+
+  function scrollToMediaCard(withSpotlight) {
     var card = $("card-media");
     if (card && card.scrollIntoView) {
       card.scrollIntoView({ behavior: "smooth", block: "start" });
     }
+    if (withSpotlight) {
+      var uploadZone = $("media-upload-zone");
+      var pickBtn = $("pick-media-btn");
+      if (uploadZone && !uploadZone.classList.contains("hidden")) {
+        spotlightElement(uploadZone);
+      }
+      if (pickBtn) {
+        spotlightElement(pickBtn);
+      }
+    }
+  }
+
+  function scrollToVoiceCard(withSpotlight) {
+    var card = $("card-voice");
+    if (card && card.scrollIntoView) {
+      card.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    if (withSpotlight && card) {
+      spotlightElement(card);
+    }
+  }
+
+  function openMediaAlbumPicker(sceneNum) {
+    var fileInput = $("media-file-input");
+    if (!fileInput) return;
+    toast("📁 " + sceneNum + "번 장면에 넣을 사진이나 짧은 영상을 골라 주세요.", "emerald");
+    fileInput.click();
   }
 
   function handleSceneTabTap(targetIdx) {
@@ -846,22 +888,126 @@ window.KGAB_WALK.createAppendOnlySpeechBuffer = function (initialText) {
     var targetScene = state.scenes[targetIdx];
     if (!targetScene) return;
 
-    // 핵심 HCD 해결: 현재 선택된 장면이 아직 사진·영상이 비어 있으면 다시 터치 시 앨범 즉시 열기!
-    if (targetIdx === state.activeIndex) {
+    var sceneNum = targetIdx + 1;
+    var isSameAsLastTap = (targetIdx === state.activeIndex && targetIdx === lastTappedSceneIdx);
+
+    // [HCD 2단계 터치 규칙]
+    // 1번째 터치: 해당 장면 선택 + 사진 올리기 카드로 이동 & 버튼 강조
+    // 2번째 터치: (사진이 비어 있으면) 즉시 스마트폰 앨범 열기 / (사진만 있으면) 이야기 카드로 이동
+    if (isSameAsLastTap) {
       if (!hasMedia(targetScene)) {
-        var fileInput = $("media-file-input");
-        if (fileInput) {
-          toast("📁 " + (targetIdx + 1) + "번 장면에 넣을 사진이나 짧은 영상을 골라 주세요.", "emerald");
-          fileInput.click();
-        }
+        openMediaAlbumPicker(sceneNum);
+      } else if (!hasStory(targetScene)) {
+        scrollToVoiceCard(true);
+        toast("🎙️ " + sceneNum + "번 장면 이야기 담기 위치로 이동했습니다!", "emerald");
       } else {
-        scrollToMediaCard();
+        scrollToMediaCard(false);
       }
       return;
     }
 
-    // 다른 장면 전환 + ① 사진·영상 올리기 카드로 자동 스크롤
-    switchScene(targetIdx, true);
+    lastTappedSceneIdx = targetIdx;
+    if (targetIdx !== state.activeIndex) {
+      switchScene(targetIdx, false);
+    }
+
+    if (!hasMedia(targetScene)) {
+      scrollToMediaCard(true);
+      toast("👇 " + sceneNum + "번 사진 올리기 위치로 이동했어요! 아래 버튼·점선 상자를 누르거나 " + sceneNum + "번을 한 번 더 누르면 앨범이 열립니다.", "emerald");
+    } else if (!hasStory(targetScene)) {
+      scrollToVoiceCard(true);
+      toast("👇 " + sceneNum + "번 장면의 사진은 담겼어요! 이제 이야기를 들려주세요.", "emerald");
+    } else {
+      scrollToMediaCard(false);
+    }
+  }
+
+  function findNextIncompleteSceneIndex(excludeIdx) {
+    // 이야기는 이미 있는데 사진만 빈 장면을 최우선 안내 (스크린샷 #2 상황 즉각 해소!)
+    for (var i = 0; i < state.scenes.length; i++) {
+      if (i !== excludeIdx && hasStory(state.scenes[i]) && !hasMedia(state.scenes[i])) {
+        return i;
+      }
+    }
+    for (var j = 0; j < state.scenes.length; j++) {
+      if (j !== excludeIdx && !isSceneCompleted(state.scenes[j])) {
+        return j;
+      }
+    }
+    return -1;
+  }
+
+  function renderHcaiNextActionBar(completedCount) {
+    var bar = $("hcai-next-action-bar");
+    var textEl = $("hcai-next-action-text");
+    if (!bar || !textEl) return;
+
+    var activeIdx = state.activeIndex;
+    var activeSc = state.scenes[activeIdx];
+    var num = activeIdx + 1;
+    var isStageReady = false;
+
+    if (activeSc && hasStory(activeSc) && !hasMedia(activeSc)) {
+      // 이야기만 담겼고 사진이 비어 있는 경우
+      textEl.textContent = "📷 " + num + "번 장면 사진만 올리면 완료! 여기를 누르세요 →";
+      hcaiNextActionFn = function () {
+        lastTappedSceneIdx = activeIdx;
+        openMediaAlbumPicker(num);
+      };
+    } else if (activeSc && !hasMedia(activeSc)) {
+      // 아직 사진·이야기 모두 비어 있는 경우
+      textEl.textContent = "📷 " + num + "번 장면 사진·영상부터 올려 볼까요? 여기를 누르세요 →";
+      hcaiNextActionFn = function () {
+        lastTappedSceneIdx = activeIdx;
+        openMediaAlbumPicker(num);
+      };
+    } else if (activeSc && hasMedia(activeSc) && !hasStory(activeSc)) {
+      // 사진은 올라갔고 이야기만 남았을 때
+      textEl.textContent = "🎙️ " + num + "번 장면 이야기만 들려주시면 완료! 여기를 누르세요 →";
+      hcaiNextActionFn = function () {
+        scrollToVoiceCard(true);
+      };
+    } else if (completedCount < MIN_SCENES_FOR_WEAVE) {
+      // 현재 장면은 완료되었지만 3장 완주 전
+      var nextIdx = findNextIncompleteSceneIndex(activeIdx);
+      if (nextIdx !== -1) {
+        var nextNum = nextIdx + 1;
+        var nextSc = state.scenes[nextIdx];
+        textEl.textContent = hasStory(nextSc) && !hasMedia(nextSc)
+          ? "✅ " + num + "번 완료! 이제 " + nextNum + "번 장면 사진만 올리면 돼요 →"
+          : "✅ " + num + "번 완료! 이제 " + nextNum + "번 장면으로 이동할까요? →";
+        hcaiNextActionFn = function () {
+          handleSceneTabTap(nextIdx);
+        };
+      } else {
+        textEl.textContent = "➕ 새 장면을 추가해 계속 산책해 보세요 →";
+        hcaiNextActionFn = addNewScene;
+      }
+    } else if (!state.manuscript.isOpen) {
+      // 3장 완주 달성 & 원고 엮기 전
+      isStageReady = true;
+      textEl.textContent = "🎉 총 " + completedCount + "장 완성! 여기를 눌러 한 편의 원고로 엮어 보세요 →";
+      hcaiNextActionFn = function () {
+        weaveManuscript(true);
+      };
+    } else if (!state.manuscript.finalized) {
+      // 원고실 열림 & 최종 확정 전
+      isStageReady = true;
+      textEl.textContent = "🖊️ 원고실로 이동해 빨간 펜 수술·최종 확정하기 →";
+      hcaiNextActionFn = function () {
+        var msEl = $("manuscript-studio");
+        if (msEl) msEl.scrollIntoView({ behavior: "smooth", block: "start" });
+      };
+    } else {
+      // 3단계 영상 자서전 극장 & 가족 편지 그림 준비 완료
+      isStageReady = true;
+      textEl.textContent = "🎬 영상 자서전 극장 & 가족 편지 그림 보러 가기 →";
+      hcaiNextActionFn = function () {
+        openTheaterStudio(true, false);
+      };
+    }
+
+    bar.classList.toggle("is-ready-stage", isStageReady);
   }
 
   function renderStampBar() {
@@ -931,6 +1077,7 @@ window.KGAB_WALK.createAppendOnlySpeechBuffer = function (initialText) {
     if (completeBanner) {
       completeBanner.classList.toggle("hidden", completedCount < MIN_SCENES_FOR_WEAVE);
     }
+    renderHcaiNextActionBar(completedCount);
     renderStage2Gate(completedCount);
   }
 
@@ -2396,6 +2543,7 @@ window.KGAB_WALK.createAppendOnlySpeechBuffer = function (initialText) {
     }
 
     renderStage3ReadyCard();
+    renderHcaiNextActionBar(getCompletedSceneEntries().length);
   }
 
   function renderSurgeryPanel() {
@@ -3326,10 +3474,21 @@ window.KGAB_WALK.createAppendOnlySpeechBuffer = function (initialText) {
     // 추가 장면 삭제
     $("remove-extra-scene-btn").addEventListener("click", removeCurrentExtraScene);
 
-    // ① 사진·영상 업로드
+    // ① 사진·영상 업로드 (점선 상자 전체 어디를 눌러도 앨범 즉시 열기!)
     var fileInput = $("media-file-input");
-    $("pick-media-btn").addEventListener("click", function () {
+    var dropZone = $("media-upload-zone");
+    $("pick-media-btn").addEventListener("click", function (ev) {
+      ev.stopPropagation();
       fileInput.click();
+    });
+    dropZone.addEventListener("click", function () {
+      fileInput.click();
+    });
+    dropZone.addEventListener("keydown", function (ev) {
+      if (ev.key === "Enter" || ev.key === " ") {
+        ev.preventDefault();
+        fileInput.click();
+      }
     });
     $("change-media-btn").addEventListener("click", function () {
       fileInput.click();
@@ -3338,6 +3497,17 @@ window.KGAB_WALK.createAppendOnlySpeechBuffer = function (initialText) {
       var file = ev.target.files && ev.target.files[0];
       handleMediaFileSelected(file);
     });
+
+    // HCAI '지금 할 일 1개' 원터치 스마트 안내 바 클릭
+    var hcaiBar = $("hcai-next-action-bar");
+    if (hcaiBar) {
+      hcaiBar.addEventListener("click", function () {
+        unlockMobileSpeech();
+        if (typeof hcaiNextActionFn === "function") {
+          hcaiNextActionFn();
+        }
+      });
+    }
 
     $("demo-photo-btn").addEventListener("click", fillDemoPhoto);
 
@@ -3362,7 +3532,6 @@ window.KGAB_WALK.createAppendOnlySpeechBuffer = function (initialText) {
     });
 
     // 드래그 앤 드롭 지원
-    var dropZone = $("media-upload-zone");
     ["dragenter", "dragover"].forEach(function (evName) {
       dropZone.addEventListener(evName, function (e) {
         e.preventDefault();

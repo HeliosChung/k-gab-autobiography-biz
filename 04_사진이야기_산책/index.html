@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800;900&family=Noto+Serif+KR:wght@600;700;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=20261203">
 </head>
 <body>
   <!-- 카카오톡 인앱 브라우저 자동 감지 안내 배너 -->
@@ -109,6 +109,12 @@
           <div class="slim-stamp-tabs" id="stamp-tabs" role="tablist" aria-label="장면 번호 선택"></div>
         </div>
 
+        <!-- HCAI '지금 할 일 1개' 원터치 스마트 안내 바 (상단 고정 노출) -->
+        <button type="button" class="hcai-next-action-bar" id="hcai-next-action-bar" aria-live="polite">
+          <span class="hcai-next-pill">지금 할 일</span>
+          <span class="hcai-next-text" id="hcai-next-action-text">📷 1번 장면 사진만 올리면 시작해요! 여기를 누르세요 →</span>
+        </button>
+
         <!-- 3장 완주 달성 축하 배지 -->
         <div class="walk-complete-banner hidden" id="walk-complete-banner" role="status" aria-live="polite">
           <span class="walk-complete-text">🎉 산책 완주 달성! 내 이야기 원고 엮기 가능</span>
@@ -145,13 +151,19 @@
             aria-label="사진 또는 30초 이내 짧은 영상 선택"
           >
 
-          <!-- 업로드 전 빈 상태 (360px 첫 화면 즉시 터치 가능) -->
-          <div class="media-upload-zone compact-upload-zone" id="media-upload-zone">
+          <!-- 업로드 전 빈 상태 (점선 박스 전체 어디를 눌러도 앨범 바로 열기) -->
+          <div
+            class="media-upload-zone compact-upload-zone is-clickable-zone"
+            id="media-upload-zone"
+            role="button"
+            tabindex="0"
+            aria-label="사진 또는 짧은 영상 올리기 영역 — 어디를 눌러도 앨범이 열립니다"
+          >
             <button type="button" class="btn btn-navy btn-action btn-pick-hero" id="pick-media-btn">
               📁 앨범에서 사진·영상 고르기
             </button>
             <p class="upload-sub-hint">
-              옛 사진 1장부터 가볍게 시작해요 · 짧은 영상은 기본 음소거로 안전하게 담깁니다
+              이 점선 상자 어디를 눌러도 앨범이 바로 열립니다 · 짧은 영상은 기본 음소거로 안전하게 담깁니다
             </p>
           </div>
 
@@ -780,8 +792,8 @@
   <!-- 실시간 피드백 토스트 -->
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
 
-  <script defer src="scribeEngine.js"></script>
-  <script defer src="theaterEngine.js"></script>
-  <script defer src="app.js"></script>
+  <script defer src="scribeEngine.js?v=20261203"></script>
+  <script defer src="theaterEngine.js?v=20261203"></script>
+  <script defer src="app.js?v=20261203"></script>
 </body>
 </html>

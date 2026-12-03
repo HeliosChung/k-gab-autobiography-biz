@@ -3645,3 +3645,109 @@ html.ultra-zoom .mobile-share-priority-btns {
     font-size: 0.88rem;
   }
 }
+
+
+/* ==========================================================================
+   HCC · HCD · HCAI Grill Me 합의 반영 스타일
+   - HCAI '지금 할 일 1개' 원터치 스마트 안내 바
+   - 점선 업로드 상자 전체 터치 피드백 + 1번째 터치 이동·강조 펄스
+   - 하단 카톡 툴바·Netlify 배지 간섭 방지 여유 여백
+   ========================================================================== */
+.hcai-next-action-bar {
+  margin-top: 8px;
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, #E8F6EF 0%, #FBF3DE 100%);
+  border: 2px solid var(--emerald-600);
+  color: var(--navy-900);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--transition), box-shadow var(--transition), background var(--transition);
+}
+
+.hcai-next-action-bar:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
+  background: linear-gradient(135deg, #DAF1E5 0%, #F8EBC7 100%);
+}
+
+.hcai-next-action-bar:active {
+  transform: scale(0.99);
+}
+
+.hcai-next-action-bar.is-ready-stage {
+  background: linear-gradient(135deg, #1E6B52 0%, #1B2A4A 100%);
+  border-color: var(--gold-600);
+  color: #FFFFFF;
+}
+
+.hcai-next-pill {
+  flex: 0 0 auto;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--emerald-600);
+  color: #FFFFFF;
+  font-size: 0.78rem;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.hcai-next-action-bar.is-ready-stage .hcai-next-pill {
+  background: #F4C95D;
+  color: #13203A;
+}
+
+.hcai-next-text {
+  font-size: 0.96rem;
+  font-weight: 900;
+  line-height: 1.38;
+  color: inherit;
+}
+
+/* 점선 업로드 박스 전체 클릭 가능 시각 피드백 */
+.is-clickable-zone {
+  cursor: pointer;
+}
+
+.is-clickable-zone:hover {
+  border-color: var(--navy-800);
+  background: #F3EFE6;
+}
+
+.is-clickable-zone:active {
+  transform: scale(0.995);
+}
+
+/* 1번째 터치 시 사진 올리기 카드·버튼 시선 집중 강조 애니메이션 */
+.attention-pulse {
+  animation: hcaiSpotlightPulse 0.9s ease-in-out 2;
+  border-color: var(--gold-600) !important;
+  box-shadow: 0 0 0 6px rgba(184, 134, 45, 0.28) !important;
+}
+
+@keyframes hcaiSpotlightPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 4px rgba(184, 134, 45, 0.25);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 0 12px rgba(30, 107, 82, 0.34);
+    transform: scale(1.012);
+  }
+}
+
+/* 모바일 하단 카톡 툴바·Netlify 배지 가림 방지를 위한 넉넉한 하단 여유 */
+.site-footer {
+  padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+}
+
+html.ultra-zoom .hcai-next-action-bar {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
