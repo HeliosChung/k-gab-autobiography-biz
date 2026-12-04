@@ -69,6 +69,8 @@ yarn-error.log*
 
 # 5. 민감 정보 및 로컬 환경 설정
 .env
+*.env
+.env.*
 .env.local
 .env.*.local
 *.pem
