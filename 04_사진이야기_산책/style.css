@@ -2776,11 +2776,11 @@ html.ultra-zoom .theater-actions-row {
    HCD 8대 정밀 개선 · 입력 모드 분리 · 떨리는 손/230% 초확대 터치 보호
    ========================================================================== */
 
-/* 1. 카카오톡 인앱 브라우저 자동 감지 상단 배너 */
+/* 1. 카카오톡 인앱 브라우저 자동 감지 상단 배너 (3대 앱 통일 디자인) */
 .kakao-inapp-banner {
-  background: #FEE500;
-  color: #191919;
-  border-bottom: 2.5px solid #C9B100;
+  background: #3A1D1D;
+  color: #FFFFFF;
+  border-bottom: 3px solid #FEE500;
   padding: 12px 0;
   position: relative;
   z-index: 120;
@@ -2788,24 +2788,55 @@ html.ultra-zoom .theater-actions-row {
 
 .kakao-inapp-inner {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .kakao-inapp-text {
   margin: 0;
-  font-size: 0.98rem;
-  font-weight: 700;
+  font-size: 0.94rem;
+  font-weight: 500;
   line-height: 1.5;
-  flex: 1 1 280px;
+  word-break: keep-all;
 }
 
-.kakao-inapp-close {
-  background: #191919;
+.kakao-inapp-text strong {
+  color: #FEE500;
+}
+
+.kakao-inapp-text > strong {
+  display: block;
+  margin-bottom: 2px;
+}
+
+.kakao-inapp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.btn-kakao-external {
+  background: #FEE500;
+  color: #1B1815;
+  border: 2px solid #D9B400;
+  border-radius: 10px;
+  padding: 10px 16px;
+  font-size: 0.96rem;
+  font-weight: 900;
+  min-height: 46px;
+  cursor: pointer;
+}
+
+.btn-kakao-close {
+  background: transparent;
   color: #FFFFFF;
-  border-color: #191919;
+  border: 1.5px solid rgba(255, 255, 255, 0.65);
+  border-radius: 10px;
+  padding: 10px 16px;
+  font-size: 0.94rem;
+  font-weight: 700;
+  min-height: 46px;
+  cursor: pointer;
 }
 
 /* 2. 상단 공용 태블릿 초기화 버튼 */

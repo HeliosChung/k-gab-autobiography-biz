@@ -60,6 +60,12 @@
   var greetingAudioPlayer = null;
   var questionAudioPlayer = null;
 
+  /* 대형 TV 스피커 하울링(메아리 받아쓰기) 자동 차단(Echo Guard) 상태 */
+  var isSystemAudioPlaying = false;
+  var micPausedForEchoGuard = false;
+  var echoGuardResumeTimer = null;
+  var ttsSafetyTimer = null;
+
   /* Screen Wake Lock 핸들 */
   var wakeLockSentinel = null;
 
@@ -68,6 +74,7 @@
       version: 3,
       view: 'gate', /* 'gate' | 'creator' | 'start' | 'chat' | 'manuscript' */
       fontLevel: 'normal',
+      tvMode: false,
       inputMode: 'voice',
       ttsAutoRead: true,
       isRecipientLocked: false,
@@ -75,6 +82,7 @@
       authorName: '',
       authorBookName: '',
       role: 'chronicler',
+      avatarDataUrl: '',
       partnerAvatar: '',
       currentWeek: 1,
       activeSessionKey: '',
@@ -115,7 +123,8 @@
         authorName: m.authorName || state.authorName || DATA.getRoleMeta(m.role || state.role).defaultAuthor,
         authorBookName: m.authorBookName || m.authorName || state.authorBookName || state.authorName || DATA.getRoleMeta(m.role || state.role).defaultAuthor,
         role: m.role || state.role || 'child',
-        partnerAvatar: typeof m.partnerAvatar === 'string' ? m.partnerAvatar : (state.partnerAvatar || ''),
+        avatarDataUrl: typeof m.avatarDataUrl === 'string' ? m.avatarDataUrl : (typeof m.partnerAvatar === 'string' ? m.partnerAvatar : (state.avatarDataUrl || state.partnerAvatar || '')),
+        partnerAvatar: typeof m.avatarDataUrl === 'string' ? m.avatarDataUrl : (typeof m.partnerAvatar === 'string' ? m.partnerAvatar : (state.avatarDataUrl || state.partnerAvatar || '')),
         voiceGreetingDataUrl: m.voiceGreetingDataUrl || '',
         localVoicePackId: m.localVoicePackId || '',
         cloudAudioId: m.cloudAudioId || '',
@@ -232,6 +241,7 @@
         return;
       }
       state.fontLevel = (parsed.fontLevel && FONT_LABELS[parsed.fontLevel]) ? parsed.fontLevel : 'normal';
+      state.tvMode = !!parsed.tvMode;
       state.inputMode = parsed.inputMode === 'keyboard' ? 'keyboard' : 'voice';
       state.ttsAutoRead = typeof parsed.ttsAutoRead === 'boolean' ? parsed.ttsAutoRead : true;
       state.isRecipientLocked = !!parsed.isRecipientLocked;
@@ -239,7 +249,9 @@
       state.authorName = parsed.authorName || '';
       state.authorBookName = parsed.authorBookName || parsed.authorName || '';
       state.role = parsed.role || 'child';
-      state.partnerAvatar = parsed.partnerAvatar || '';
+      state.avatarDataUrl = parsed.avatarDataUrl || parsed.partnerAvatar || '';
+      state.partnerAvatar = state.avatarDataUrl;
+      creatorAvatarDataUrl = state.avatarDataUrl;
       state.currentWeek = parseInt(parsed.currentWeek, 10) || 1;
       state.activeSessionKey = parsed.activeSessionKey || '';
       state.inviteArrivalMessage = parsed.inviteArrivalMessage || '';
@@ -363,7 +375,7 @@
   }
 
   /* ==========================================================
-     카카오톡 인앱 브라우저 감지 배너
+     카카오톡 인앱 브라우저 감지 배너 & 3중 안전 외부 브라우저 열기
      ========================================================== */
   function initKakaoDetector() {
     var ua = (global.navigator && global.navigator.userAgent) ? global.navigator.userAgent : '';
@@ -374,12 +386,33 @@
 
     $('btnOpenExternalBrowser').addEventListener('click', function () {
       var currentUrl = global.location.href;
-      if (/Android/i.test(ua)) {
-        var noProto = currentUrl.replace(/^https?:\/\//i, '');
-        global.location.href = 'intent://' + noProto + '#Intent;scheme=https;package=com.android.chrome;end';
-      } else {
-        showToast('화면 오른쪽 아래 점 세 개(⋮) → 사파리로 열기를 눌러 주세요.');
+      /* 1단계: 카카오톡 공식 외부 브라우저 스킴 즉시 실행 */
+      try {
+        global.location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(currentUrl);
+      } catch (e1) {
+        /* ignore */
       }
+
+      /* 2단계: 0.6초 후 안드로이드 크롬 인텐트 폴백 */
+      global.setTimeout(function () {
+        if (doc.visibilityState !== 'hidden' && /Android/i.test(ua)) {
+          var noProto = currentUrl.replace(/^https?:\/\//i, '');
+          try {
+            global.location.href = 'intent://' + noProto + '#Intent;scheme=https;package=com.android.chrome;end';
+          } catch (e2) {
+            /* ignore */
+          }
+        }
+      }, 600);
+
+      /* 3단계: 1.2초 후 iOS·기타 기기 클립보드 자동 복사 + 큰 글씨 안내 토스트 */
+      global.setTimeout(function () {
+        if (doc.visibilityState !== 'hidden') {
+          copyTextToClipboard(currentUrl, function () {
+            showToast('주소가 자동으로 복사되었습니다! 오른쪽 아래 점 세 개(⋮) → \'다른 브라우저로 열기\'를 누르시거나 사파리·크롬 주소창에 붙여넣기 해 주세요.');
+          });
+        }
+      }, 1200);
     });
 
     $('btnDismissKakao').addEventListener('click', function () {
@@ -404,7 +437,111 @@
     }
   }
 
+  /* ==========================================================
+     대형 TV(16:9 와이드) 시네마 모드 전환 & Echo Guard 하울링 차단
+     ========================================================== */
+  function applyTvMode(isTv, shouldSave) {
+    state.tvMode = !!isTv;
+    doc.documentElement.classList.toggle('tv-cinema-mode', state.tvMode);
+    if (doc.body) {
+      doc.body.classList.toggle('tv-cinema-mode', state.tvMode);
+    }
+
+    var hdrBtn = $('btnToggleTvHeader');
+    if (hdrBtn) {
+      hdrBtn.classList.toggle('is-tv-on', state.tvMode);
+      hdrBtn.setAttribute('aria-pressed', state.tvMode ? 'true' : 'false');
+      hdrBtn.innerHTML = state.tvMode
+        ? '📱 <span class="tv-btn-text">휴대폰 화면</span>'
+        : '📺 <span class="tv-btn-text">TV</span>';
+    }
+
+    var drwBtn = $('btnToggleTvDrawer');
+    if (drwBtn) {
+      drwBtn.classList.toggle('is-tv-on', state.tvMode);
+      drwBtn.setAttribute('aria-pressed', state.tvMode ? 'true' : 'false');
+      drwBtn.textContent = state.tvMode
+        ? '📱 휴대폰 세로 화면으로 돌아가기'
+        : '📺 TV 큰 화면으로 보기 (16:9 와이드)';
+    }
+
+    if (state.view === 'chat') {
+      renderTvStage(getActiveSession());
+    }
+    if (shouldSave) {
+      saveStateImmediately();
+    }
+  }
+
+  function toggleTvMode() {
+    applyTvMode(!state.tvMode, true);
+    showToast(state.tvMode
+      ? '📺 16:9 대형 TV 큰 화면(2단 분할 시네마)으로 전환했어요!'
+      : '📱 휴대폰 세로 화면으로 돌아왔어요.');
+  }
+
+  function clearEchoGuardTimers() {
+    if (echoGuardResumeTimer) {
+      global.clearTimeout(echoGuardResumeTimer);
+      echoGuardResumeTimer = null;
+    }
+    if (ttsSafetyTimer) {
+      global.clearTimeout(ttsSafetyTimer);
+      ttsSafetyTimer = null;
+    }
+  }
+
+  /* Echo Guard 시작: TV/스피커로 질문 음성 재생 중 마이크 자동 일시 정지 (하울링 원천 차단) */
+  function beginEchoGuard() {
+    clearEchoGuardTimers();
+    isSystemAudioPlaying = true;
+
+    if (isRecordingDesired) {
+      micPausedForEchoGuard = true;
+      flushInterimToCommitted();
+      clearVoiceRestartTimer();
+      if (recognition) {
+        try {
+          recognition.onresult = null;
+          recognition.onerror = null;
+          recognition.onend = null;
+          recognition.abort ? recognition.abort() : recognition.stop();
+        } catch (e) {
+          /* ignore */
+        }
+        recognition = null;
+      }
+      var hintEl = $('listeningSubHint');
+      if (hintEl) {
+        hintEl.textContent = '🛡️ 질문 음성이 나오는 동안 하울링 방지를 위해 마이크를 잠시 쉬고 있어요...';
+      }
+    }
+  }
+
+  /* Echo Guard 종료: 음성 재생 완료 후 0.4초(400ms) 뒤 마이크 자동 재활성화 */
+  function endEchoGuardWithDelay() {
+    clearEchoGuardTimers();
+    echoGuardResumeTimer = global.setTimeout(function () {
+      echoGuardResumeTimer = null;
+      isSystemAudioPlaying = false;
+      if (micPausedForEchoGuard && isRecordingDesired) {
+        micPausedForEchoGuard = false;
+        var SpeechRec = global.SpeechRecognition || global.webkitSpeechRecognition;
+        var hintEl = $('listeningSubHint');
+        if (hintEl) {
+          hintEl.textContent = '🎤 이제 편하게 말씀해 주세요! 앞서 하신 말씀 뒤에 이어 적힙니다.';
+        }
+        if (SpeechRec) {
+          launchRecognitionInstance(SpeechRec);
+        }
+      }
+    }, 400);
+  }
+
   function stopSpeaking() {
+    clearEchoGuardTimers();
+    isSystemAudioPlaying = false;
+    micPausedForEchoGuard = false;
     stopGreetingAudio();
     if (global.speechSynthesis && global.speechSynthesis.cancel) {
       try {
@@ -424,14 +561,19 @@
     }
   }
 
-  /* 질문별 실제 녹음 육성 우선 재생 (IndexedDB / Supabase) -> 없으면 한국어 AI 목소리(0.92배속) 자동 폴백 */
+  /* 질문별 실제 녹음 육성 우선 재생 (IndexedDB / Supabase) -> 없으면 한국어 AI 목소리(0.92배속) 자동 폴백 + Echo Guard */
   function playQuestionVoiceOrTts(questionText, customIdx, forceSpeak) {
     var hasRecorded = (typeof customIdx === 'number' && customIdx >= 0 && sessionQuestionAudios && sessionQuestionAudios[customIdx]);
     if (hasRecorded && typeof global.Audio === 'function') {
       stopSpeaking();
+      beginEchoGuard();
       try {
         var audio = new global.Audio(sessionQuestionAudios[customIdx]);
         questionAudioPlayer = audio;
+        audio.onended = function () {
+          questionAudioPlayer = null;
+          endEchoGuardWithDelay();
+        };
         audio.onerror = function () {
           questionAudioPlayer = null;
           unlockAndSpeakKorean(questionText, forceSpeak);
@@ -479,11 +621,30 @@
       if (global.speechSynthesis.resume) {
         global.speechSynthesis.resume();
       }
+      beginEchoGuard();
       var utter = new global.SpeechSynthesisUtterance(clean);
       utter.lang = 'ko-KR';
       utter.rate = 0.92;
       utter.pitch = 1.02;
       utter.volume = 1.0;
+
+      utter.onstart = function () {
+        beginEchoGuard();
+      };
+      utter.onend = function () {
+        endEchoGuardWithDelay();
+      };
+      utter.onerror = function () {
+        endEchoGuardWithDelay();
+      };
+
+      /* 일부 모바일 브라우저에서 onend 미발생 시 안전 해제 타이머 */
+      var estMs = Math.max(3000, Math.min(25000, clean.length * 220));
+      ttsSafetyTimer = global.setTimeout(function () {
+        if (isSystemAudioPlaying) {
+          endEchoGuardWithDelay();
+        }
+      }, estMs);
 
       var voices = global.speechSynthesis.getVoices ? global.speechSynthesis.getVoices() : [];
       var i;
@@ -495,11 +656,11 @@
       }
       global.speechSynthesis.speak(utter);
     } catch (e) {
-      /* ignore */
+      endEchoGuardWithDelay();
     }
   }
 
-  /* 자녀의 10초 육성 안부 먼저 재생 -> 끝나면 자연스럽게 첫 질문 낭독 */
+  /* 자녀의 육성 안부 먼저 재생 -> 끝나면 자연스럽게 첫 질문 낭독 (+ Echo Guard) */
   function playVoiceGreetingThenQuestion(voiceDataUrl, followUpQuestionText) {
     stopSpeaking();
     if (!voiceDataUrl || typeof global.Audio !== 'function') {
@@ -509,12 +670,15 @@
       return;
     }
     try {
+      beginEchoGuard();
       var audio = new global.Audio(voiceDataUrl);
       greetingAudioPlayer = audio;
       audio.onended = function () {
         greetingAudioPlayer = null;
         if (followUpQuestionText && state.ttsAutoRead) {
           unlockAndSpeakKorean(followUpQuestionText, true);
+        } else {
+          endEchoGuardWithDelay();
         }
       };
       audio.onerror = function () {
@@ -622,18 +786,19 @@
   }
 
   /* ==========================================================
-     공통 사진 160x160 압축 유틸
+     고화질 사진 240x240 정사각형 중앙 크롭(Cover) + JPEG 0.82 자동 압축
+     (3~10MB 스마트폰 사진도 ~15~25KB로 가볍게 압축해 localStorage 보존)
      ========================================================== */
   function compressPhotoFile(file, onDone) {
-    if (!file || !file.type || file.type.indexOf('image/') !== 0) {
-      showToast('사진 파일을 선택해 주세요.');
+    if (!file || (file.type && file.type.indexOf('image/') !== 0)) {
+      showToast('사진 파일(이미지)을 선택해 주세요.');
       return;
     }
     var reader = new global.FileReader();
     reader.onload = function (ev) {
       var img = new global.Image();
       img.onload = function () {
-        var size = 160;
+        var size = 240;
         var canvas = doc.createElement('canvas');
         canvas.width = size;
         canvas.height = size;
@@ -641,12 +806,18 @@
         var minSide = Math.min(img.width, img.height);
         var sx = (img.width - minSide) / 2;
         var sy = (img.height - minSide) / 2;
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, size, size);
         ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
         try {
-          onDone(canvas.toDataURL('image/jpeg', 0.80));
+          var compressed = canvas.toDataURL('image/jpeg', 0.82);
+          onDone(compressed);
         } catch (e) {
-          showToast('사진을 처리하는 중 문제가 생겼어요.');
+          showToast('사진을 압축하는 중 문제가 생겼어요.');
         }
+      };
+      img.onerror = function () {
+        showToast('선택하신 사진을 읽지 못했어요. 다른 사진을 골라 주세요.');
       };
       img.src = ev.target.result;
     };
@@ -660,12 +831,39 @@
     el.innerHTML = '';
     if (avatarDataUrl) {
       var img = doc.createElement('img');
+      img.className = 'avatar-photo-img';
       img.src = avatarDataUrl;
-      img.alt = '상대방 사진';
+      img.alt = '상대방 프로필 사진';
       el.appendChild(img);
     } else {
       el.textContent = DATA.getRoleMeta(role).emoji;
     }
+  }
+
+  function applyUploadedAvatar(dataUrl) {
+    var clean = String(dataUrl || '');
+    state.avatarDataUrl = clean;
+    state.partnerAvatar = clean;
+    creatorAvatarDataUrl = clean;
+
+    renderAvatarInto($('startAvatarPreview'), clean, state.role);
+    renderAvatarInto($('creatorAvatarPreview'), clean, creatorRole);
+    if ($('btnRemovePhoto')) {
+      $('btnRemovePhoto').classList.toggle('hidden', !clean);
+    }
+    if ($('btnCreatorRemovePhoto')) {
+      $('btnCreatorRemovePhoto').classList.toggle('hidden', !clean);
+    }
+    if (state.activeSessionKey && state.sessions[state.activeSessionKey]) {
+      state.sessions[state.activeSessionKey].avatarDataUrl = clean;
+      state.sessions[state.activeSessionKey].partnerAvatar = clean;
+    }
+    saveStateImmediately();
+  }
+
+  function clearUploadedAvatar() {
+    applyUploadedAvatar('');
+    showToast('등록된 상대방 사진을 지웠어요.');
   }
 
   /* ==========================================================
@@ -877,8 +1075,9 @@
     for (i = 0; i < btns.length; i++) {
       btns[i].classList.toggle('is-selected', btns[i].getAttribute('data-role') === creatorRole);
     }
-    renderAvatarInto($('creatorAvatarPreview'), creatorAvatarDataUrl, creatorRole);
-    $('btnCreatorRemovePhoto').classList.toggle('hidden', !creatorAvatarDataUrl);
+    var activeAvatar = creatorAvatarDataUrl || state.avatarDataUrl || state.partnerAvatar || '';
+    renderAvatarInto($('creatorAvatarPreview'), activeAvatar, creatorRole);
+    $('btnCreatorRemovePhoto').classList.toggle('hidden', !activeAvatar);
     updateCreatorPartnerParticle();
 
     var sbCfg = INVITE.getSupabaseConfig();
@@ -1059,7 +1258,7 @@
       questions: qs,
       questionsAudio: audios,
       voiceDataUrl: creatorVoiceDataUrl || '',
-      avatarDataUrl: creatorAvatarDataUrl || ''
+      avatarDataUrl: creatorAvatarDataUrl || state.avatarDataUrl || state.partnerAvatar || ''
     };
   }
 
@@ -1203,8 +1402,9 @@
       btns[i].classList.toggle('is-selected', r === state.role);
     }
 
-    renderAvatarInto($('startAvatarPreview'), state.partnerAvatar, state.role);
-    $('btnRemovePhoto').classList.toggle('hidden', !state.partnerAvatar);
+    var activeAvatar = state.avatarDataUrl || state.partnerAvatar || '';
+    renderAvatarInto($('startAvatarPreview'), activeAvatar, state.role);
+    $('btnRemovePhoto').classList.toggle('hidden', !activeAvatar);
   }
 
   function startConversationFromForm() {
@@ -1223,10 +1423,13 @@
     if (typedPartner) {
       activeRole = DATA.detectRoleFromName(typedPartner, activeRole);
     }
+    var preservedAvatar = state.avatarDataUrl || state.partnerAvatar || creatorAvatarDataUrl || '';
     state.role = activeRole;
     state.partnerName = typedPartner;
     state.authorName = typedAuthor;
     state.authorBookName = typedAuthor;
+    state.avatarDataUrl = preservedAvatar;
+    state.partnerAvatar = preservedAvatar;
     state.inviteArrivalMessage = '';
     state.isRecipientLocked = false;
     isCreatorPreviewMode = false;
@@ -1239,13 +1442,16 @@
       authorName: state.authorName,
       authorBookName: state.authorBookName,
       role: state.role,
-      partnerAvatar: state.partnerAvatar
+      avatarDataUrl: preservedAvatar,
+      partnerAvatar: preservedAvatar
     });
 
     sess.partnerName = resolvedPartner;
     sess.authorName = state.authorName;
     sess.authorBookName = state.authorBookName;
     sess.role = state.role;
+    sess.avatarDataUrl = preservedAvatar;
+    sess.partnerAvatar = preservedAvatar;
 
     if (!sess.messages || sess.messages.length === 0) {
       postOpeningQuestionForSession(sess, true);
@@ -1277,8 +1483,10 @@
     state.authorBookName = state.authorName;
     state.role = DATA.detectRoleFromName(state.partnerName, payload.role || 'child');
     state.currentWeek = parseInt(payload.week, 10) || 1;
-    if (payload.avatarDataUrl) {
-      state.partnerAvatar = payload.avatarDataUrl;
+    var resolvedAvatar = payload.avatarDataUrl || state.avatarDataUrl || state.partnerAvatar || creatorAvatarDataUrl || '';
+    if (resolvedAvatar) {
+      state.avatarDataUrl = resolvedAvatar;
+      state.partnerAvatar = resolvedAvatar;
     }
 
     var sessionKey = isPreview
@@ -1292,13 +1500,18 @@
       authorName: state.authorName,
       authorBookName: state.authorBookName,
       role: state.role,
-      partnerAvatar: payload.avatarDataUrl || '',
+      avatarDataUrl: resolvedAvatar,
+      partnerAvatar: resolvedAvatar,
       voiceGreetingDataUrl: payload.voiceDataUrl || '',
       localVoicePackId: payload.localVoicePackId || '',
       cloudAudioId: payload.audioId || '',
       supabasePublicBase: payload.supabasePublicBase || '',
       customQuestions: (payload.questions && payload.questions.length > 0) ? payload.questions.slice(0, 5) : []
     });
+    if (resolvedAvatar) {
+      sess.avatarDataUrl = resolvedAvatar;
+      sess.partnerAvatar = resolvedAvatar;
+    }
 
     if (Array.isArray(payload.questionsAudio) && payload.questionsAudio.length > 0) {
       sessionQuestionAudios = payload.questionsAudio.slice(0);
@@ -1576,6 +1789,52 @@
 
     renderDockMode();
     renderChatMessages(sess);
+    renderTvStage(sess);
+  }
+
+  function getLatestQuestionEntry(sess) {
+    var msgs = (sess && sess.messages) ? sess.messages : [];
+    var i;
+    for (i = msgs.length - 1; i >= 0; i--) {
+      if (msgs[i].sender === 'partner' && (msgs[i].kind === 'question' || msgs[i].kind === 'completion')) {
+        return { msg: msgs[i], index: i };
+      }
+    }
+    return null;
+  }
+
+  function renderTvStage(sess) {
+    if (!sess) {
+      return;
+    }
+    var weekObj = DATA.getWeekByNumber(sess.week);
+    var avatarSrc = sess.avatarDataUrl || sess.partnerAvatar || state.avatarDataUrl || state.partnerAvatar || '';
+    renderAvatarInto($('tvPartnerAvatar'), avatarSrc, sess.role);
+
+    if ($('tvWeekLabel')) {
+      $('tvWeekLabel').textContent = '📚 ' + weekObj.title;
+    }
+    if ($('tvPartnerNameLabel')) {
+      $('tvPartnerNameLabel').textContent = sess.partnerName || DATA.getRoleMeta(sess.role).defaultPartner;
+    }
+
+    var latest = getLatestQuestionEntry(sess);
+    if ($('tvQuestionStageTag')) {
+      $('tvQuestionStageTag').textContent = (latest && latest.msg && latest.msg.stageTag) ? latest.msg.stageTag : '현재 진행 중인 질문';
+    }
+    if ($('tvCurrentQuestionText')) {
+      $('tvCurrentQuestionText').textContent = (latest && latest.msg && latest.msg.text) ? latest.msg.text : '오늘의 이야기를 함께 시작해 보세요.';
+    }
+
+    var isFinished = !!(sess.cycleCompleted || sess.customCompleted);
+    if ($('btnTvSwapQuestion')) {
+      $('btnTvSwapQuestion').classList.toggle('hidden', isFinished);
+    }
+
+    var replies = countAuthorReplies(sess);
+    if ($('btnTvWeaveBtn')) {
+      $('btnTvWeaveBtn').disabled = replies < 2;
+    }
   }
 
   function renderChatMessages(sess) {
@@ -1594,7 +1853,7 @@
       vRow.className = 'msg-row is-partner';
       var vAv = doc.createElement('div');
       vAv.className = 'msg-avatar';
-      renderAvatarInto(vAv, sess.partnerAvatar, sess.role);
+      renderAvatarInto(vAv, sess.avatarDataUrl || sess.partnerAvatar || state.avatarDataUrl || state.partnerAvatar || '', sess.role);
       vRow.appendChild(vAv);
 
       var vCol = doc.createElement('div');
@@ -1626,7 +1885,7 @@
       if (m.sender === 'partner') {
         var av = doc.createElement('div');
         av.className = 'msg-avatar';
-        renderAvatarInto(av, sess.partnerAvatar, sess.role);
+        renderAvatarInto(av, sess.avatarDataUrl || sess.partnerAvatar || state.avatarDataUrl || state.partnerAvatar || '', sess.role);
         row.appendChild(av);
       }
 
@@ -1992,12 +2251,12 @@
 
   function quietRestartMicrophone(SpeechRec) {
     clearVoiceRestartTimer();
-    if (!isRecordingDesired) {
+    if (!isRecordingDesired || isSystemAudioPlaying) {
       return;
     }
     voiceRestartTimer = global.setTimeout(function () {
       voiceRestartTimer = null;
-      if (!isRecordingDesired) {
+      if (!isRecordingDesired || isSystemAudioPlaying) {
         return;
       }
       lastProcessedFinalIndex = -1;
@@ -2032,6 +2291,9 @@
       recognition.interimResults = true;
 
       recognition.onresult = function (event) {
+        if (isSystemAudioPlaying) {
+          return;
+        }
         var newFinalChunk = '';
         var nextInterim = '';
         var i;
@@ -2512,6 +2774,7 @@
     isCreatorPreviewMode = false;
     state = createDefaultState();
     applyFontLevel('normal', false);
+    applyTvMode(false, false);
     $('resetModal').classList.add('hidden');
     switchView('gate', false);
     updateAutosaveLabel('✓ 새 저자님 준비됨');
@@ -2569,11 +2832,36 @@
      이벤트 바인딩 및 초기화
      ========================================================== */
   function bindEvents() {
-    /* 56px 슬림 헤더 & 서랍 메뉴 */
+    /* 56px 슬림 헤더 · 서랍 메뉴 · 대형 TV(16:9) 전환 */
     $('btnOpenDrawer').addEventListener('click', openDrawer);
     $('btnCloseDrawer').addEventListener('click', closeDrawer);
     $('drawerBackdrop').addEventListener('click', closeDrawer);
     $('btnCycleFont').addEventListener('click', cycleFontLevel);
+    $('btnToggleTvHeader').addEventListener('click', toggleTvMode);
+    $('btnToggleTvDrawer').addEventListener('click', function () {
+      closeDrawer();
+      toggleTvMode();
+    });
+
+    /* TV 좌측 스테이지 컨트롤 */
+    $('btnTvReplayQuestion').addEventListener('click', function () {
+      var sess = getActiveSession();
+      var latest = getLatestQuestionEntry(sess);
+      if (latest && latest.msg) {
+        var cIdx = typeof latest.msg.customQuestionIndex === 'number' ? latest.msg.customQuestionIndex : -1;
+        playQuestionVoiceOrTts(latest.msg.text, cIdx, true);
+      }
+    });
+
+    $('btnTvSwapQuestion').addEventListener('click', function () {
+      var sess = getActiveSession();
+      var latest = getLatestQuestionEntry(sess);
+      handleSwapEasierQuestion(latest ? latest.index : undefined);
+    });
+
+    $('btnTvWeaveBtn').addEventListener('click', function () {
+      switchView('manuscript', true);
+    });
 
     doc.addEventListener('keydown', function (ev) {
       if (ev.key === 'Escape') {
@@ -2731,22 +3019,17 @@
 
     $('inputCreatorPhoto').addEventListener('change', function (ev) {
       var files = ev.target.files;
-      if (files && files[0]) {
-        compressPhotoFile(files[0], function (dataUrl) {
-          creatorAvatarDataUrl = dataUrl;
-          renderAvatarInto($('creatorAvatarPreview'), creatorAvatarDataUrl, creatorRole);
-          $('btnCreatorRemovePhoto').classList.remove('hidden');
-          showToast('보낼 사진이 등록되었어요.');
+      var picked = (files && files[0]) ? files[0] : null;
+      ev.target.value = '';
+      if (picked) {
+        compressPhotoFile(picked, function (dataUrl) {
+          applyUploadedAvatar(dataUrl);
+          showToast('📷 상대방 사진이 가볍게 압축되어 등록되었어요!');
         });
       }
-      ev.target.value = '';
     });
 
-    $('btnCreatorRemovePhoto').addEventListener('click', function () {
-      creatorAvatarDataUrl = '';
-      renderAvatarInto($('creatorAvatarPreview'), '', creatorRole);
-      $('btnCreatorRemovePhoto').classList.add('hidden');
-    });
+    $('btnCreatorRemovePhoto').addEventListener('click', clearUploadedAvatar);
 
     $('btnSendInviteKakao').addEventListener('click', function () {
       finishCreatorShare('share');
@@ -2804,24 +3087,17 @@
 
     $('inputPartnerPhoto').addEventListener('change', function (ev) {
       var files = ev.target.files;
-      if (files && files[0]) {
-        compressPhotoFile(files[0], function (dataUrl) {
-          state.partnerAvatar = dataUrl;
-          renderAvatarInto($('startAvatarPreview'), state.partnerAvatar, state.role);
-          $('btnRemovePhoto').classList.remove('hidden');
-          scheduleSave();
-          showToast('상대방 사진이 등록되었어요.');
+      var picked = (files && files[0]) ? files[0] : null;
+      ev.target.value = '';
+      if (picked) {
+        compressPhotoFile(picked, function (dataUrl) {
+          applyUploadedAvatar(dataUrl);
+          showToast('📷 상대방 사진이 등록되었어요! 대화방 말풍선에도 함께 표시됩니다.');
         });
       }
-      ev.target.value = '';
     });
 
-    $('btnRemovePhoto').addEventListener('click', function () {
-      state.partnerAvatar = '';
-      renderAvatarInto($('startAvatarPreview'), '', state.role);
-      $('btnRemovePhoto').classList.add('hidden');
-      scheduleSave();
-    });
+    $('btnRemovePhoto').addEventListener('click', clearUploadedAvatar);
 
     $('btnStartChat').addEventListener('click', startConversationFromForm);
 
@@ -3033,6 +3309,7 @@
     initKakaoDetector();
     loadSavedState();
     applyFontLevel(state.fontLevel, false);
+    applyTvMode(state.tvMode, false);
     bindEvents();
 
     /* 1. 클라우드 보관함 초대 링크 (?id=...) 접속 시 분기 생략 -> 즉시 대화방 */

@@ -422,8 +422,69 @@ window.KGAB_WALK.createAppendOnlySpeechBuffer = function (initialText) {
   }
 
   /* ------------------------------------------------------------------------
-     카카오톡 인앱 브라우저 감지 배너
+     카카오톡 인앱 브라우저 감지 배너 & 3중 안전 외부 브라우저 열기
      ------------------------------------------------------------------------ */
+  function copyTextForExternalFallback(text, onDone) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        if (onDone) onDone();
+      }).catch(function () {
+        try {
+          var ta = document.createElement("textarea");
+          ta.value = text;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+        } catch (e) {}
+        if (onDone) onDone();
+      });
+      return;
+    }
+    try {
+      var ta2 = document.createElement("textarea");
+      ta2.value = text;
+      ta2.style.position = "fixed";
+      ta2.style.opacity = "0";
+      document.body.appendChild(ta2);
+      ta2.focus();
+      ta2.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta2);
+    } catch (e2) {}
+    if (onDone) onDone();
+  }
+
+  function openExternalBrowserSafe() {
+    var ua = navigator.userAgent || "";
+    var currentUrl = window.location.href;
+    /* 1단계: 카카오톡 외부 브라우저 스킴 즉시 실행 */
+    try {
+      window.location.href = "kakaotalk://web/openExternal?url=" + encodeURIComponent(currentUrl);
+    } catch (e1) {}
+
+    /* 2단계: 0.6초 후 안드로이드 크롬 인텐트 폴백 */
+    setTimeout(function () {
+      if (document.visibilityState !== "hidden" && /Android/i.test(ua)) {
+        try {
+          window.location.href = "intent://" + currentUrl.replace(/^https?:\/\//i, "") + "#Intent;scheme=https;package=com.android.chrome;end";
+        } catch (e2) {}
+      }
+    }, 600);
+
+    /* 3단계: 1.2초 후 iOS·기타 기기 클립보드 자동 복사 + 큰 글씨 안내 토스트 */
+    setTimeout(function () {
+      if (document.visibilityState !== "hidden") {
+        copyTextForExternalFallback(currentUrl, function () {
+          toast("주소가 자동으로 복사되었습니다! 오른쪽 아래 점 세 개(⋮) → '다른 브라우저로 열기'를 누르시거나 사파리·크롬 주소창에 붙여넣기 해 주세요.", "emerald");
+        });
+      }
+    }, 1200);
+  }
+
   function detectKakaoInAppBrowser() {
     var ua = (navigator.userAgent || "").toUpperCase();
     var isKakao = ua.indexOf("KAKAOTALK") !== -1;
@@ -3443,7 +3504,11 @@ window.KGAB_WALK.createAppendOnlySpeechBuffer = function (initialText) {
       }
     });
 
-    // 카톡 인앱 브라우저 안내 닫기
+    // 카톡 인앱 브라우저 외부 열기 & 안내 닫기
+    var kakaoOpenExt = $("kakao-open-external-btn");
+    if (kakaoOpenExt) {
+      kakaoOpenExt.addEventListener("click", openExternalBrowserSafe);
+    }
     var kakaoClose = $("kakao-inapp-close-btn");
     if (kakaoClose) {
       kakaoClose.addEventListener("click", function () {

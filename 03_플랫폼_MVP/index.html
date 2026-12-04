@@ -18,10 +18,13 @@
   <div id="kakao-inapp-banner" class="kakao-inapp-banner" role="alert" hidden>
     <div class="container kakao-inapp-inner">
       <div class="kakao-inapp-text">
-        <strong>💬 카톡에서 여셨네요!</strong>
-        <span>마이크 구술과 파일 저장이 잘 되도록 오른쪽 아래 <strong>[⋮] → [다른 브라우저로 열기]</strong>를 눌러 주세요.</span>
+        <strong>📱 카카오톡 안에서 열리셨어요!</strong>
+        <span>말로 대답하기(음성 받아쓰기)가 잘 되려면 아래 노란 버튼을 누르거나, 오른쪽 아래 <strong>점 세 개(⋮) → 다른 브라우저로 열기</strong>를 눌러 주세요.</span>
       </div>
-      <button type="button" class="btn btn-sm kakao-dismiss-btn" id="kakao-banner-close" aria-label="안내 닫기">닫기 ×</button>
+      <div class="kakao-inapp-actions">
+        <button type="button" class="btn-kakao-external" id="kakao-open-external-btn">외부 브라우저 열기</button>
+        <button type="button" class="btn-kakao-close" id="kakao-banner-close" aria-label="안내 닫기">닫기</button>
+      </div>
     </div>
   </div>
 

@@ -71,6 +71,59 @@ window.KGAB.app = (function () {
     if (openBtn) openBtn.setAttribute("aria-expanded", "false");
   }
 
+  function copyUrlWithFallback(urlText, onDone) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(urlText).then(function () {
+        if (onDone) onDone();
+      }).catch(function () {
+        fallbackCopyText(urlText, onDone);
+      });
+      return;
+    }
+    fallbackCopyText(urlText, onDone);
+  }
+
+  function fallbackCopyText(text, onDone) {
+    try {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+    } catch (e) {}
+    if (onDone) onDone();
+  }
+
+  function openExternalBrowserSafe(ua) {
+    var currentUrl = window.location.href;
+    /* 1단계: 카카오톡 공식 외부 브라우저 스킴 즉시 실행 */
+    try {
+      window.location.href = "kakaotalk://web/openExternal?url=" + encodeURIComponent(currentUrl);
+    } catch (e1) {}
+
+    /* 2단계: 0.6초 후 안드로이드 크롬 인텐트 폴백 */
+    setTimeout(function () {
+      if (document.visibilityState !== "hidden" && /Android/i.test(ua)) {
+        try {
+          window.location.href = "intent://" + currentUrl.replace(/^https?:\/\//i, "") + "#Intent;scheme=https;package=com.android.chrome;end";
+        } catch (e2) {}
+      }
+    }, 600);
+
+    /* 3단계: 1.2초 후 iOS·기타 기기 클립보드 자동 복사 + 큰 글씨 안내 토스트 */
+    setTimeout(function () {
+      if (document.visibilityState !== "hidden") {
+        copyUrlWithFallback(currentUrl, function () {
+          toast("주소가 자동으로 복사되었습니다! 오른쪽 아래 점 세 개(⋮) → '다른 브라우저로 열기'를 누르시거나 사파리·크롬 주소창에 붙여넣기 해 주세요.", "emerald");
+        });
+      }
+    }, 1200);
+  }
+
   function detectKakaoInApp() {
     var ua = (typeof navigator !== "undefined" && navigator.userAgent) ? String(navigator.userAgent) : "";
     var banner = document.getElementById("kakao-inapp-banner");
@@ -82,6 +135,12 @@ window.KGAB.app = (function () {
     } else {
       banner.hidden = true;
       banner.classList.remove("visible");
+    }
+    var openExtBtn = document.getElementById("kakao-open-external-btn");
+    if (openExtBtn) {
+      openExtBtn.addEventListener("click", function () {
+        openExternalBrowserSafe(ua);
+      });
     }
     var closeKakao = document.getElementById("kakao-banner-close");
     if (closeKakao) {
