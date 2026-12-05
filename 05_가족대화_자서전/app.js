@@ -55,6 +55,8 @@
   var creatorRecSeconds = 0;
   var creatorRecInterval = null;
   var isCreatorPreviewMode = false;
+  var adminTapCount = 0;
+  var adminTapTimer = null;
 
   /* 대화방 육성 오디오 런타임 캐시 (30초 기준 목소리 + 하위 호환 질문별 음성) */
   var sessionQuestionAudios = [];
@@ -1206,17 +1208,6 @@
     renderAvatarInto($('creatorAvatarPreview'), activeAvatar, creatorRole);
     $('btnCreatorRemovePhoto').classList.toggle('hidden', !activeAvatar);
 
-    var sbCfg = INVITE.getSupabaseConfig();
-    if ($('inputSupabaseUrl') && !$('inputSupabaseUrl').value) {
-      $('inputSupabaseUrl').value = sbCfg.url || '';
-    }
-    if ($('inputSupabaseAnonKey') && !$('inputSupabaseAnonKey').value) {
-      $('inputSupabaseAnonKey').value = sbCfg.anonKey || '';
-    }
-    if ($('inputSupabaseBucket') && !$('inputSupabaseBucket').value) {
-      $('inputSupabaseBucket').value = sbCfg.bucket || 'kgab-voice-notes';
-    }
-
     renderCreatorQuestionInputs();
     selectCreatorVoiceMode(creatorVoiceMode);
   }
@@ -1390,51 +1381,143 @@
     });
   }
 
-  /* 선택 카드 B(Supabase Storage) & 선택 카드 C(AI 기본) 링크 생성 — 실패 시 카드 C 안전 자동 폴백 */
+  /* 무설정 자동 발송 파이프라인 (Self-Contained Automation)
+     - 내부 공용 저장소가 등록돼 있고 30초 녹음이 있으면 백그라운드 자동 업로드
+     - 미등록 기본 상태에서는 에러/설정 요구 없이 관계·호칭·질문·말투를 ?invite=...로 즉시 자동 압축 생성 */
   function buildHybridInviteLink(payload, onReady) {
-    if (creatorVoiceMode !== 'cloud_supabase') {
-      var staticUrl = INVITE.createInviteUrl(payload);
-      onReady(staticUrl, false, false, '');
+    var cfg = INVITE.getSupabaseConfig();
+    var hasSharedCloud = !!(cfg && cfg.url && cfg.anonKey);
+
+    if (creatorVoiceMode === 'cloud_supabase' && payload.voiceDataUrl && hasSharedCloud) {
+      showToast('☁️ 녹음하신 30초 기준 목소리를 안전하게 링크에 담고 있어요…');
+      INVITE.uploadVoicePackToSupabase({
+        refVoiceDataUrl: payload.voiceDataUrl,
+        durationSec: payload.refVoiceDurationSec || 0
+      }, cfg, function (cloudMeta) {
+        var cloudLink = INVITE.createInviteUrl(payload, null, cloudMeta);
+        onReady(cloudLink, true);
+      }, function () {
+        /* 업로드 실패 시에도 에러 없이 자급자족 초대 링크로 자동 전환 */
+        var safeUrl = INVITE.createInviteUrl(payload);
+        onReady(safeUrl, false);
+      });
       return;
     }
 
-    if (!payload.voiceDataUrl) {
-      selectCreatorVoiceMode('ai_tts');
-      var noAudioUrl = INVITE.createInviteUrl(payload);
-      onReady(noAudioUrl, false, true, '녹음된 30초 기준 목소리가 없어 선택 카드 C(다정한 AI 목소리 자동 낭독) 방식으로 전환해 링크를 만들었어요.');
+    var selfContainedUrl = INVITE.createInviteUrl(payload);
+    onReady(selfContainedUrl, false);
+  }
+
+  /* 녹음된 30초 육성 DataURL -> File 객체 변환 및 카톡 첨부(navigator.share) / 파일 다운로드 */
+  function dataUrlToAudioFile(dataUrl, baseName) {
+    try {
+      var parts = String(dataUrl || '').split(',');
+      if (parts.length < 2) {
+        return null;
+      }
+      var mimeMatch = parts[0].match(/data:([^;]+);/i);
+      var mime = mimeMatch ? mimeMatch[1] : 'audio/webm';
+      var ext = 'webm';
+      if (mime.indexOf('mp4') !== -1 || mime.indexOf('m4a') !== -1) {
+        ext = 'm4a';
+      } else if (mime.indexOf('ogg') !== -1) {
+        ext = 'ogg';
+      } else if (mime.indexOf('wav') !== -1) {
+        ext = 'wav';
+      }
+      var binStr = global.atob(parts[1]);
+      var len = binStr.length;
+      var bytes = new Uint8Array(len);
+      var i;
+      for (i = 0; i < len; i++) {
+        bytes[i] = binStr.charCodeAt(i);
+      }
+      var filename = (baseName || '가족안부목소리_30초') + '.' + ext;
+      var blob = new Blob([bytes], { type: mime });
+      if (typeof global.File === 'function') {
+        return { file: new global.File([blob], filename, { type: mime }), blob: blob, filename: filename };
+      }
+      return { file: null, blob: blob, filename: filename };
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function handleAttachRecordedVoiceFile() {
+    if (!creatorRefVoiceDataUrl) {
+      showToast('먼저 30초 기준 목소리를 녹음해 주세요.');
+      return;
+    }
+    var sender = getCreatorSenderValue();
+    var safeSender = String(sender || '가족').replace(/[^가-힣a-zA-Z0-9]/g, '') || '가족';
+    var audioInfo = dataUrlToAudioFile(creatorRefVoiceDataUrl, safeSender + '_30초안부목소리');
+    if (!audioInfo) {
+      showToast('목소리 파일을 준비하는 중 문제가 생겼어요.');
       return;
     }
 
-    var cfg = {
-      url: ($('inputSupabaseUrl') ? $('inputSupabaseUrl').value : '').trim(),
-      anonKey: ($('inputSupabaseAnonKey') ? $('inputSupabaseAnonKey').value : '').trim(),
-      bucket: ($('inputSupabaseBucket') ? $('inputSupabaseBucket').value : '').trim() || 'kgab-voice-notes'
-    };
-    if (cfg.url && cfg.anonKey) {
-      INVITE.saveSupabaseConfig(cfg);
-    } else {
-      cfg = INVITE.getSupabaseConfig();
+    if (audioInfo.file && global.navigator && global.navigator.share && global.navigator.canShare) {
+      try {
+        if (global.navigator.canShare({ files: [audioInfo.file] })) {
+          global.navigator.share({
+            title: sender + '의 30초 안부 목소리',
+            text: sender + '의 따뜻한 안부 목소리 파일입니다.',
+            files: [audioInfo.file]
+          }).then(function () {
+            showToast('📎 녹음한 30초 목소리 파일을 공유했어요!');
+          }, function () {
+            triggerAudioBlobDownload(audioInfo.blob, audioInfo.filename);
+          });
+          return;
+        }
+      } catch (eShare) {
+        /* fallback to download */
+      }
     }
 
-    if (!cfg.url || !cfg.anonKey) {
-      selectCreatorVoiceMode('ai_tts');
-      var fallbackUrl = INVITE.createInviteUrl(payload);
-      onReady(fallbackUrl, false, true, '클라우드 음성 저장소(Supabase) 연결 설정이 비어 있어 선택 카드 C(다정한 AI 목소리)로 안전하게 전환해 링크를 만들었어요.');
-      return;
-    }
+    triggerAudioBlobDownload(audioInfo.blob, audioInfo.filename);
+  }
 
-    showToast('☁️ 녹음하신 30초 기준 목소리를 임시 클라우드에 안전하게 올리고 있어요…');
-    INVITE.uploadVoicePackToSupabase({
-      refVoiceDataUrl: payload.voiceDataUrl,
-      durationSec: payload.refVoiceDurationSec || 0
-    }, cfg, function (cloudMeta) {
-      var cloudLink = INVITE.createInviteUrl(payload, null, cloudMeta);
-      onReady(cloudLink, true, false, '');
-    }, function (errMsg) {
-      selectCreatorVoiceMode('ai_tts');
-      var safeFallback = INVITE.createInviteUrl(payload);
-      onReady(safeFallback, false, true, '클라우드 업로드에 실패(' + (errMsg || '연결 확인 필요') + ')하여 선택 카드 C(다정한 AI 목소리)로 자동 전환해 링크를 만들었어요.');
-    });
+  function triggerAudioBlobDownload(blob, filename) {
+    try {
+      var objUrl = global.URL && global.URL.createObjectURL ? global.URL.createObjectURL(blob) : creatorRefVoiceDataUrl;
+      var a = doc.createElement('a');
+      a.href = objUrl;
+      a.download = filename || '가족안부목소리_30초.webm';
+      doc.body.appendChild(a);
+      a.click();
+      doc.body.removeChild(a);
+      if (global.URL && global.URL.revokeObjectURL && objUrl !== creatorRefVoiceDataUrl) {
+        global.setTimeout(function () {
+          global.URL.revokeObjectURL(objUrl);
+        }, 1500);
+      }
+      showToast('📎 녹음한 목소리 파일을 저장했어요! 카카오톡 대화방에서 파일로 바로 첨부해 주세요.');
+    } catch (eDl) {
+      showToast('이 브라우저에서는 파일 자동 저장이 제한되어 있어요.');
+    }
+  }
+
+  /* 관리자 전용 숨김 모달 열기/닫기 (서랍 하단 버전 텍스트 5회 연속 탭) */
+  function openAdminConfigModal() {
+    var sbCfg = INVITE.getSupabaseConfig();
+    if ($('inputSupabaseUrl')) {
+      $('inputSupabaseUrl').value = sbCfg.url || '';
+    }
+    if ($('inputSupabaseAnonKey')) {
+      $('inputSupabaseAnonKey').value = sbCfg.anonKey || '';
+    }
+    if ($('inputSupabaseBucket')) {
+      $('inputSupabaseBucket').value = sbCfg.bucket || 'kgab-voice-notes';
+    }
+    closeDrawer();
+    $('adminConfigModal').classList.remove('hidden');
+  }
+
+  function closeAdminConfigModal() {
+    if ($('adminConfigModal')) {
+      $('adminConfigModal').classList.add('hidden');
+    }
   }
 
   function finishCreatorShare(mode) {
@@ -1443,22 +1526,23 @@
     if (!payload) {
       return;
     }
-    buildHybridInviteLink(payload, function (finalUrl, hasVoice, fellBackToAi, fallbackNotice) {
-      var msg = INVITE.buildKakaoShareMessage(payload, finalUrl, hasVoice);
+    buildHybridInviteLink(payload, function (finalUrl, hasCloudVoice) {
+      var msg = INVITE.buildKakaoShareMessage(payload, finalUrl, hasCloudVoice);
       $('inviteGeneratedUrl').value = finalUrl;
       $('inviteResultBox').classList.remove('hidden');
 
-      var tipEl = $('inviteShareTipText');
-      if (hasVoice) {
-        tipEl.textContent = '☁️ 30초 기준 목소리가 임시 클라우드에 담겼어요! 링크를 누르면 따뜻한 육성 인사와 함께 전체 대화가 열립니다.';
-      } else if (fellBackToAi) {
-        tipEl.textContent = '💡 ' + (fallbackNotice || '선택 카드 C(다정한 AI 목소리 자동 낭독)로 안전하게 전환되어 링크가 만들어졌어요.');
-      } else {
-        tipEl.textContent = '🔊 링크를 누르시면 설정 화면 없이 즉시 대화방이 열리고 "' + payload.authorHonorific + '" 호칭으로 다정하게 읽어 드립니다.';
+      var attachBtn = $('btnAttachVoiceFile');
+      if (attachBtn) {
+        attachBtn.classList.toggle('hidden', !creatorRefVoiceDataUrl);
       }
 
-      if (fellBackToAi && fallbackNotice) {
-        showToast(fallbackNotice);
+      var tipEl = $('inviteShareTipText');
+      if (hasCloudVoice) {
+        tipEl.textContent = '☁️ 30초 기준 목소리와 질문이 링크에 안전하게 담겼어요! 받으시는 분이 링크를 누르면 바로 들립니다.';
+      } else if (creatorRefVoiceDataUrl) {
+        tipEl.textContent = '💌 "' + payload.authorHonorific + '" 호칭과 질문·말투가 링크에 자동 압축되었어요! 아래 보조 버튼으로 녹음한 목소리 파일도 카톡에 바로 첨부할 수 있어요.';
+      } else {
+        tipEl.textContent = '🔊 링크를 누르시면 설정 화면 없이 즉시 대화방이 열리고 "' + payload.authorHonorific + '" 호칭으로 다정하게 읽어 드립니다.';
       }
 
       if (mode === 'share' && global.navigator && global.navigator.share) {
@@ -1480,7 +1564,7 @@
       }
 
       copyTextToClipboard(msg, function () {
-        showToast(hasVoice ? '30초 기준 목소리가 담긴 초대 링크를 복사했어요!' : '카카오톡 공유용 초대 링크를 복사했어요!');
+        showToast(hasCloudVoice ? '30초 기준 목소리가 담긴 초대 링크를 복사했어요!' : '카카오톡 공유용 초대 링크를 복사했어요! 대화방에 붙여넣기 하세요.');
       });
     });
   }
@@ -3205,6 +3289,29 @@
     }
 
     $('btnStartLocalVoiceChat').addEventListener('click', startLocalIndexedDbConversation);
+    $('btnAttachVoiceFile').addEventListener('click', handleAttachRecordedVoiceFile);
+
+    /* 관리자 전용 숨김 설정 (서랍 하단 버전 텍스트 5회 연속 탭) */
+    $('drawerVersionTap').addEventListener('click', function () {
+      adminTapCount += 1;
+      if (adminTapTimer) {
+        global.clearTimeout(adminTapTimer);
+      }
+      adminTapTimer = global.setTimeout(function () {
+        adminTapCount = 0;
+        adminTapTimer = null;
+      }, 3000);
+      if (adminTapCount >= 5) {
+        adminTapCount = 0;
+        if (adminTapTimer) {
+          global.clearTimeout(adminTapTimer);
+          adminTapTimer = null;
+        }
+        openAdminConfigModal();
+      }
+    });
+
+    $('btnCloseAdminModal').addEventListener('click', closeAdminConfigModal);
 
     $('btnSaveSupabaseCfg').addEventListener('click', function () {
       var saved = INVITE.saveSupabaseConfig({
@@ -3213,10 +3320,20 @@
         bucket: $('inputSupabaseBucket').value
       });
       if (saved.url && saved.anonKey) {
-        showToast('⚙️ Supabase 저장소 연결 설정을 저장했어요.');
+        closeAdminConfigModal();
+        showToast('⚙️ 관리자 공용 음성 저장소 연결 설정을 저장했어요.');
       } else {
-        showToast('URL과 Anon Key를 모두 입력하시면 클라우드 음성 전송을 사용할 수 있어요.');
+        showToast('URL과 Anon Key를 모두 입력하거나 [연결 해제]를 눌러 주세요.');
       }
+    });
+
+    $('btnClearSupabaseCfg').addEventListener('click', function () {
+      INVITE.saveSupabaseConfig({ url: '', anonKey: '', bucket: 'kgab-voice-notes' });
+      $('inputSupabaseUrl').value = '';
+      $('inputSupabaseAnonKey').value = '';
+      $('inputSupabaseBucket').value = 'kgab-voice-notes';
+      closeAdminConfigModal();
+      showToast('공용 저장소 연결을 해제하고 기본 무설정 모드로 복귀했어요.');
     });
 
     $('inputCreatorPhoto').addEventListener('change', function (ev) {
@@ -3235,10 +3352,6 @@
 
     $('btnSendInviteKakao').addEventListener('click', function () {
       finishCreatorShare('share');
-    });
-
-    $('btnCopyInviteLink').addEventListener('click', function () {
-      finishCreatorShare('copy');
     });
 
     $('btnPreviewInviteLink').addEventListener('click', function () {

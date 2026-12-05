@@ -97,6 +97,11 @@
           </div>
         </details>
       </div>
+
+      <!-- 서랍 맨 아래 버전 표기 (운영자 전용: 5회 연속 탭 시 관리자 고급 설정 열림) -->
+      <div class="drawer-version-footer">
+        <span id="drawerVersionTap" class="drawer-version-text">K-GAB 가족대화 자서전 v4.2</span>
+      </div>
     </div>
   </aside>
 
@@ -226,37 +231,18 @@
             </div>
           </div>
 
-          <!-- 선택 카드 B: 카톡 링크로 내 30초 기준 목소리 보내기 (클라우드 임시 저장 · Supabase Storage) -->
+          <!-- 선택 카드 B: 카톡 링크로 내 30초 기준 목소리 함께 보내기 (무설정 자동 처리) -->
           <div id="voiceCardB" class="voice-option-card" data-voice-mode="cloud_supabase">
             <button type="button" class="voice-card-header-btn" data-select-voice-mode="cloud_supabase" aria-pressed="false">
               <span class="voice-card-radio" aria-hidden="true"></span>
               <span class="voice-card-title-wrap">
-                <strong class="voice-card-title">☁️ 카톡 링크로 내 30초 기준 목소리 보내기 (클라우드 임시 저장)</strong>
-                <span class="voice-card-sub">표준 대본 1회(약 30초) 녹음을 임시 클라우드에 올리고 고유 번호만 카톡 링크에 담아 보냅니다.</span>
+                <strong class="voice-card-title">☁️ 카톡 링크로 내 30초 기준 목소리 함께 보내기</strong>
+                <span class="voice-card-sub">표준 대본 1회(약 30초)를 녹음해 두시면 링크와 함께 바로 전달하거나 카톡 파일로 원터치 첨부할 수 있어요.</span>
               </span>
             </button>
             <div id="voiceCardBodyB" class="voice-card-body hidden">
-              <p class="voice-card-guide">아래 표준 대본을 <strong>딱 1번(약 30초)</strong> 읽어 주세요. 저장소가 연결되지 않았거나 전송에 실패하면 멈추지 않고 자동으로 <strong>선택 카드 C(AI 목소리)</strong>로 전환되어 링크가 안전하게 만들어집니다.</p>
+              <p class="voice-card-guide">아래 표준 대본을 <strong>딱 1번(약 30초)</strong> 읽어 주세요. 별도 설정 없이 아래 <strong>[💌 카카오톡으로 질문 링크 보내기]</strong> 버튼만 누르시면 자동으로 링크가 만들어지고, 녹음된 목소리 파일도 원터치로 함께 첨부하실 수 있어요.</p>
               <div id="refVoicePanelB" class="ref-voice-panel-host"></div>
-
-              <details id="supabaseConfigDetails" class="supabase-config-details">
-                <summary class="supabase-config-summary">⚙️ Supabase 저장소 연결 설정 (URL / Anon Key)</summary>
-                <div class="supabase-config-body">
-                  <div class="form-field">
-                    <label for="inputSupabaseUrl">Supabase 프로젝트 URL</label>
-                    <input type="url" id="inputSupabaseUrl" placeholder="예: https://xxxxx.supabase.co" autocomplete="off">
-                  </div>
-                  <div class="form-field">
-                    <label for="inputSupabaseAnonKey">Supabase Anon Key</label>
-                    <input type="password" id="inputSupabaseAnonKey" placeholder="공개 Anon Key 입력" autocomplete="off">
-                  </div>
-                  <div class="form-field">
-                    <label for="inputSupabaseBucket">저장소 버킷 이름 (공개 버킷)</label>
-                    <input type="text" id="inputSupabaseBucket" placeholder="kgab-voice-notes" autocomplete="off">
-                  </div>
-                  <button type="button" id="btnSaveSupabaseCfg" class="btn-secondary-soft">💾 연결 설정 저장</button>
-                </div>
-              </details>
             </div>
           </div>
 
@@ -272,18 +258,18 @@
           </div>
         </div>
 
-        <!-- 생성된 링크 & 안내 -->
+        <!-- 생성된 링크 & 안내 (+ 30초 녹음 파일 카톡 첨부 보조 버튼) -->
         <div id="inviteResultBox" class="invite-result-box hidden">
           <label for="inviteGeneratedUrl" class="invite-result-label">생성된 카카오톡 공유용 링크</label>
           <input type="text" id="inviteGeneratedUrl" class="invite-url-input" readonly>
           <p id="inviteShareTipText" class="invite-share-tip">💡 링크를 누르시면 설정 화면 없이 곧바로 대화방이 열리고 질문을 읽어 드립니다.</p>
+          <button type="button" id="btnAttachVoiceFile" class="btn-attach-voice-file hidden">📎 녹음한 목소리 파일도 카톡에 첨부하기</button>
         </div>
 
-        <!-- 발송 버튼들 -->
+        <!-- 발송 버튼 (일반 사용자용 깔끔한 단일 주요 버튼 + 미리보기 보조) -->
         <div id="creatorShareCtaGroup" class="creator-cta-group">
           <button type="button" id="btnSendInviteKakao" class="btn-primary-large">💌 카카오톡으로 질문 링크 보내기</button>
-          <button type="button" id="btnCopyInviteLink" class="btn-invite-cta">📋 초대 링크·안내 문구 복사하기</button>
-          <button type="button" id="btnPreviewInviteLink" class="btn-secondary-soft">👀 받으실 분 화면 미리보기</button>
+          <button type="button" id="btnPreviewInviteLink" class="btn-preview-subtle">👀 받으실 분 화면 미리보기</button>
         </div>
       </div>
     </section>
@@ -623,6 +609,37 @@
             <button type="button" id="btnCancelReset2" class="btn-secondary-soft">취소 (지우지 않기)</button>
             <button type="button" id="btnConfirmResetFinal" class="btn-danger-final">네, 모두 비우고 처음부터 시작</button>
           </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       모달: 관리자 전용 고급 설정 (서랍 버전 텍스트 5회 연속 탭 시에만 열림)
+       ========================================== -->
+  <div id="adminConfigModal" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="adminConfigTitle">
+    <div class="modal-dialog modal-compact">
+      <div class="modal-header">
+        <h2 id="adminConfigTitle">⚙️ 관리자 고급 설정</h2>
+        <button type="button" id="btnCloseAdminModal" class="btn-modal-close" aria-label="관리자 설정 닫기">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="admin-modal-desc">운영자용 공용 클라우드 음성 저장소(Supabase Storage) 연결 설정입니다. 비워 두면 일반 사용자는 무설정 자급자족 링크로 자동 동작합니다.</p>
+        <div class="form-field">
+          <label for="inputSupabaseUrl">Supabase 프로젝트 URL</label>
+          <input type="url" id="inputSupabaseUrl" placeholder="예: https://xxxxx.supabase.co" autocomplete="off">
+        </div>
+        <div class="form-field">
+          <label for="inputSupabaseAnonKey">Supabase Anon Key</label>
+          <input type="password" id="inputSupabaseAnonKey" placeholder="공개 Anon Key 입력" autocomplete="off">
+        </div>
+        <div class="form-field">
+          <label for="inputSupabaseBucket">저장소 버킷 이름 (공개 버킷)</label>
+          <input type="text" id="inputSupabaseBucket" placeholder="kgab-voice-notes" autocomplete="off">
+        </div>
+        <div class="admin-modal-actions">
+          <button type="button" id="btnSaveSupabaseCfg" class="btn-primary-large">💾 공용 저장소 설정 저장</button>
+          <button type="button" id="btnClearSupabaseCfg" class="btn-secondary-soft">연결 해제 (기본 무설정으로 복귀)</button>
         </div>
       </div>
     </div>

@@ -3394,6 +3394,67 @@ body.tv-cinema-mode .btn-rec-cancel {
 }
 
 /* ==========================================================
+   무설정 자동 발송 보조 버튼 · 서랍 하단 버전(5회 탭 관리자 설정)
+   ========================================================== */
+.btn-attach-voice-file {
+  width: 100%;
+  min-height: 46px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 2px solid #1B6E47;
+  background: #ECFDF5;
+  color: #145335;
+  font-size: 0.92rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.btn-preview-subtle {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border-soft);
+  background: #FAF7F2;
+  color: var(--ink-secondary);
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.drawer-version-footer {
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px dashed #E2D7C9;
+  text-align: center;
+}
+
+.drawer-version-text {
+  display: inline-block;
+  padding: 6px 10px;
+  font-size: 0.78rem;
+  color: #8A8177;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+}
+
+.admin-modal-desc {
+  margin: 0 0 12px;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: var(--ink-secondary);
+}
+
+.admin-modal-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* ==========================================================
    수업 지참용 큰 글씨(16pt) 인쇄 전용 스타일
    ========================================================== */
 .print-only {
