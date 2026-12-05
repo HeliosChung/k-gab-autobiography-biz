@@ -75,6 +75,7 @@ yarn-error.log*
 .env.*.local
 *.pem
 *.key
+00_기준사진/강사_기준음성*
 
 # 6. 에디터 임시 설정 (단, .agents/ 는 반드시 추적 유지)
 .idea/
