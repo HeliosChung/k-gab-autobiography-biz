@@ -3,13 +3,13 @@
 ## 1. 단일 진실 공급원(SSOT) 경로 및 격리 규칙
 모든 사실, 커리큘럼, 용어, 사례는 아래 3종 파일에서만 추출한다.
 
-- **시리즈 01 (수강생용 교재)**: `D:\K-GAB_Autobiography_Biz\05_출판확정본_자동화원본\01_시리즈01_수강생용교재\시리즈01_99_전체합본_FINAL.docx`
-- **시리즈 02 (강사용 이론·부록)**: `D:\K-GAB_Autobiography_Biz\05_출판확정본_자동화원본\02_시리즈02_강사용이론부록\시리즈02_99_전체합본_FINAL.docx`
-- **시리즈 03 (강사용 10주 교안)**: `D:\K-GAB_Autobiography_Biz\05_출판확정본_자동화원본\03_시리즈03_강사용10주교안\시리즈03_99_전체합본_FINAL.docx`
+- **시리즈 01 (수강생용 교재)**: `G:\내 드라이브\00_EBC_자동화_워크스페이스\k-gab-autobiography-biz\05_출판확정본_자동화원본\01_시리즈01_수강생용교재\시리즈01_99_전체합본_FINAL.docx`
+- **시리즈 02 (강사용 이론·부록)**: `G:\내 드라이브\00_EBC_자동화_워크스페이스\k-gab-autobiography-biz\05_출판확정본_자동화원본\02_시리즈02_강사용이론부록\시리즈02_99_전체합본_FINAL.docx`
+- **시리즈 03 (강사용 10주 교안)**: `G:\내 드라이브\00_EBC_자동화_워크스페이스\k-gab-autobiography-biz\05_출판확정본_자동화원본\03_시리즈03_강사용10주교안\시리즈03_99_전체합본_FINAL.docx`
 
 > **절대 참조 금지**:
-> - `D:\K-GAB_Autobiography_Biz\Claude outputs\*` (과거 `_r1`~`_rN` 초안)
-> - `D:\K-GAB_Autobiography_Biz\05_출판확정본_자동화원본\05_자격모듈_및_지부확장_대기함\*` (미등록 민간자격·법인·지부 설계안)
+> - `G:\내 드라이브\00_EBC_자동화_워크스페이스\k-gab-autobiography-biz\Claude outputs\*` (과거 `_r1`~`_rN` 초안)
+> - `G:\내 드라이브\00_EBC_자동화_워크스페이스\k-gab-autobiography-biz\05_출판확정본_자동화원본\05_자격모듈_및_지부확장_대기함\*` (미등록 민간자격·법인·지부 설계안)
 
 ---
 
@@ -84,7 +84,7 @@ Qwen3-TTS가 한국어 숫자·영문 약어를 자연스럽게 읽도록 `[섹�
 스토리보드와 대본 초안이 완성되면 사용자에게 보여 주기 전에 반드시 아래 명령을 실행해 **BLOCKER 0건**을 확인한다.
 
 ```powershell
-python "d:\K-GAB_Autobiography_Biz\.agents\skills\kgab-video-studio\scripts\preflight_check.py" "<프로젝트폴더>"
+python "G:\내 드라이브\00_EBC_자동화_워크스페이스\k-gab-autobiography-biz\.agents\skills\kgab-video-studio\scripts\preflight_check.py" "<프로젝트폴더>"
 ```
 
 검사 통과 후 **컷별 자막(글자 수 포함)·내레이션·예상 총 길이 요약표**를 제시하고 **⏸ 승인 ①**을 받는다.

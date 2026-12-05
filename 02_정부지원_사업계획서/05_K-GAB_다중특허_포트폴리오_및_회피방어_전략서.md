@@ -1,7 +1,7 @@
 # K-GAB 다중특허 포트폴리오 및 경쟁사 회피방어(Design-Around Defense) 전략서
 
 > **분석 방식**: 4인 전문가 에이전트 가상 워룸(Adversarial IP War-Room) 상호 반박 토론 및 최종 합의 설계  
-> **검토 대상 원천 명세서**: [02_K-GAB_BM특허_명세서_초안.md](file:///d:/K-GAB_Autobiography_Biz/02_정부지원_사업계획서/02_K-GAB_BM특허_명세서_초안.md)  
+> **검토 대상 원천 명세서**: [02_K-GAB_BM특허_명세서_초안.md](file:///G:/내%20드라이브/00_EBC_자동화_워크스페이스/k-gab-autobiography-biz/02_정부지원_사업계획서/02_K-GAB_BM특허_명세서_초안.md)  
 > **적용 기준**: `.agents/rules/project_vision.md` (`K-GAB` 단일 통일, 공백 포함 1,200~1,500자 유연 범위, 영리·비영리 투트랙 트라이앵글, 부록 B-1/B-2/B-3 비학습·동의 거버넌스)
 
 ---

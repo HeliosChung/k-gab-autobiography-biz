@@ -1,8 +1,8 @@
 # 3단계 지시서: 강사 복제 음성(Qwen3-TTS) · 오디오 믹싱 · 5대 QA · 피드백 루프 · 메타데이터
 
 ## 1. 강사 복제 음성 합성 (4단계 — `generate_voice.py`)
-- **격리 가상환경**: `D:\K-GAB 영상\.venv_tts\Scripts\python.exe`
-- **기준 음성**: `D:\K-GAB 영상\00_기준사진\강사_기준음성_ref.wav` *(개인 음성 보호: `.gitignore` 영구 차단 유지)*
+- **격리 가상환경**: `G:\내 드라이브\00_EBC_자동화_워크스페이스\K-GAB 영상\.venv_tts\Scripts\python.exe`
+- **기준 음성**: `G:\내 드라이브\00_EBC_자동화_워크스페이스\K-GAB 영상\00_기준사진\강사_기준음성_ref.wav` *(개인 음성 보호: `.gitignore` 영구 차단 유지)*
 - **모델**: `Qwen/Qwen3-TTS-12Hz-0.6B-Base` (CPU/GPU 자동 판별)
 
 ### 검증된 한국어 시작·끝음 또렷함 파라미터
@@ -15,7 +15,7 @@
 ---
 
 ## 2. BGM · 효과음 선곡 및 최종 조립 (5단계 — `assemble_video.py`)
-- **오디오 자산 라이브러리**: `D:\K-GAB 영상\00_오디오보관함\오디오_목록.md` (YouTube Studio 저작자 표시 불필요 무료 음원 24종)
+- **오디오 자산 라이브러리**: `G:\내 드라이브\00_EBC_자동화_워크스페이스\K-GAB 영상\00_오디오보관함\오디오_목록.md` (YouTube Studio 저작자 표시 불필요 무료 음원 24종)
   - `01_회상_감성/` (8곡): 회상·가족·어린 시절 스토리텔링용
   - `02_따뜻한_희망/` (8곡): 홍보·강의 안내·출판 완주 축하용 (대표곡: `Simple_Gifts_-_Cooper_Cannell.mp3`)
   - `03_효과음_SFX/` (8종): 책장 넘김(`Flipping_Newspaper_Pages.mp3`), 연필 글쓰기(`drawing_on_paper_with_pencil.mp3`), 풍경 소리(`Wind_Chimes.mp3`) 등
@@ -46,7 +46,7 @@
 ---
 
 ## 4. 유튜브 · SNS 메타데이터 패키징 및 기록 (7단계)
-1. `D:\K-GAB 영상\05_완성\upload_metadata_template.md` 표준을 바탕으로 프로젝트별 `05_완성/upload_metadata.md`를 생성한다.
+1. `G:\내 드라이브\00_EBC_자동화_워크스페이스\K-GAB 영상\05_완성\upload_metadata_template.md` 표준을 바탕으로 프로젝트별 `05_완성/upload_metadata.md`를 생성한다.
    - 영상 제목 후보 3안, 고정 댓글, 타임스탬프, 공식 설명란, 공식 도서 3부작 목록, 크레딧, 해시태그 포함
 2. `preflight_check.py`를 `05_완성/upload_metadata.md`에도 실행해 **공개 금지어 0건**을 재검증한다.
-3. `D:\K-GAB 영상\작업기록.md`와 `D:\K-GAB_Autobiography_Biz\WORK_LOG.md` 최상단에 작업 이력을 한 줄 기록한다.
+3. `G:\내 드라이브\00_EBC_자동화_워크스페이스\K-GAB 영상\작업기록.md`와 `G:\내 드라이브\00_EBC_자동화_워크스페이스\k-gab-autobiography-biz\WORK_LOG.md` 최상단에 작업 이력을 한 줄 기록한다.

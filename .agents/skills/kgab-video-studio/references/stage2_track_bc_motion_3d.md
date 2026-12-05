@@ -34,8 +34,8 @@ AI 영상 API 비용 **0원**으로 K-GAB 교재(`시리즈 01~03 _FINAL.docx`) 
 - **강의장 시연 + 홍보 영상 겸용**: 브라우저에서는 수강생·기관 담당자가 직접 돌려 보는 인터랙티브 3D 체험물로 쓰고, 동일한 HTML에서 MP4 홍보 영상까지 자동 추출한다.
 
 ### 구현 절차
-1. `D:\K-GAB_Autobiography_Biz\_extracted_3d_process_skill\base_template.html`을 프로젝트 폴더(`sim_3d.html`)로 복사한다.
-2. `D:\K-GAB_Autobiography_Biz\_extracted_3d_process_skill\reference_3d_blueprint.md` 스키마에 맞춰 `PROCESS_CONFIG`를 K-GAB 공정 데이터로 교체한다.
+1. `G:\내 드라이브\00_EBC_자동화_워크스페이스\k-gab-autobiography-biz\_extracted_3d_process_skill\base_template.html`을 프로젝트 폴더(`sim_3d.html`)로 복사한다.
+2. `G:\내 드라이브\00_EBC_자동화_워크스페이스\k-gab-autobiography-biz\_extracted_3d_process_skill\reference_3d_blueprint.md` 스키마에 맞춰 `PROCESS_CONFIG`를 K-GAB 공정 데이터로 교체한다.
    - 설비 상단 3D 공간 라벨: 단계명 + 핵심 기준(예: `1,200~1,500자`, `AI 비학습 점검`, `사실 왜곡 0건`) + `'✓ 기준 충족'` 배지
    - `audioUrl` 슬롯: 4단계에서 생성한 Qwen3-TTS 강사 복제 음성(`.wav`) 경로를 연결하면 3D 웹 시뮬레이터 자체가 교수님 실제 목소리로 해설한다!
 

@@ -1,11 +1,11 @@
 ---
 name: kgab-video-studio
-description: K-GAB 자서전 쓰기 출판 확정본 3부작(_FINAL.docx SSOT)과 D:\K-GAB 영상 파이프라인을 결합하여 홍보·강의·쇼츠·3D 공정 설명 영상을 8단계로 자동 제작하는 통합 영상 스튜디오 스킬. 목적과 비용에 따라 트랙 A(캐릭터 3D 시네마틱 · Veo/Omni + Qwen3-TTS), 트랙 B(영상 API 비용 0원 · HTML 개념·도식 모션 + 복제 음성), 트랙 C(3D 공정 시뮬레이터 · renderAt 캡처) 중 최적 트랙을 선택하고, 3회 승인 게이트(기획·비주얼·최종 시사)와 자동 사전 검수(preflight_check.py)·피드백뷰어 수정 루프를 제공한다. "K-GAB 영상 만들어줘", "자서전 쇼츠 제작", "시리즈 01 영상화", "강사양성과정 홍보영상", "자서전 강의 설명 영상", "kgab-video-studio", "[피드백]" 수정 요청에 사용.
+description: K-GAB 자서전 쓰기 출판 확정본 3부작(_FINAL.docx SSOT)과 G:\내 드라이브\00_EBC_자동화_워크스페이스\K-GAB 영상 파이프라인을 결합하여 홍보·강의·쇼츠·3D 공정 설명 영상을 8단계로 자동 제작하는 통합 영상 스튜디오 스킬. 목적과 비용에 따라 트랙 A(캐릭터 3D 시네마틱 · Veo/Omni + Qwen3-TTS), 트랙 B(영상 API 비용 0원 · HTML 개념·도식 모션 + 복제 음성), 트랙 C(3D 공정 시뮬레이터 · renderAt 캡처) 중 최적 트랙을 선택하고, 3회 승인 게이트(기획·비주얼·최종 시사)와 자동 사전 검수(preflight_check.py)·피드백뷰어 수정 루프를 제공한다. "K-GAB 영상 만들어줘", "자서전 쇼츠 제작", "시리즈 01 영상화", "강사양성과정 홍보영상", "자서전 강의 설명 영상", "kgab-video-studio", "[피드백]" 수정 요청에 사용.
 metadata:
   version: "1.0.0"
-  ssot_root: "D:\\K-GAB_Autobiography_Biz\\05_출판확정본_자동화원본"
-  video_workspace: "D:\\K-GAB 영상"
-  companion_3d_skill: "D:\\K-GAB_Autobiography_Biz\\_extracted_3d_process_skill"
+  ssot_root: "G:\\내 드라이브\\00_EBC_자동화_워크스페이스\\k-gab-autobiography-biz\\05_출판확정본_자동화원본"
+  video_workspace: "G:\\내 드라이브\\00_EBC_자동화_워크스페이스\\K-GAB 영상"
+  companion_3d_skill: "G:\\내 드라이브\\00_EBC_자동화_워크스페이스\\k-gab-autobiography-biz\\_extracted_3d_process_skill"
 ---
 
 # kgab-video-studio — K-GAB 자서전 영상제작 자동화 스킬
@@ -25,7 +25,7 @@ metadata:
    - 음성·TTS 발음 통일: `K-GAB` → 반드시 **`케이 지에이비`** (`케이-지에이비`, `케이지에이비`·`케이갭` 금지)
    - 공개 금지어(0건 유지): `K-GAP`, `제임스 에이 비렌`, `자격증 발급`, `자격 발급`, `자격 심사`, `공인`, `인증원 발행`, `민간자격`, `사단법인`, `지부`, `지도사`
 3. **자막 가독성 (시니어 친화)**: 화면 자막은 **띄어쓰기 포함 12자 이내**, 하단 안전 여백(15%) 준수, 고대비 굵은 글씨 + 반투명 검정 배경 박스(`BorderStyle=3`).
-4. **기존 원본 무수정 격리**: `D:\K-GAB 영상`의 기존 완성본(`05_완성/K-GAB_1분영상.mp4`)과 기준 자산(`00_기준사진`, `01_캐릭터`, `00_오디오보관함`)은 절대 덮어쓰지 않는다. 새 프로젝트는 독립 폴더(`D:\K-GAB 영상\projects\<YYYYMMDD_주제슬러그>\`)에 생성하고, 수정본은 `_v2`, `_v3` 버전을 부여한다.
+4. **기존 원본 무수정 격리**: `G:\내 드라이브\00_EBC_자동화_워크스페이스\K-GAB 영상`의 기존 완성본(`05_완성/K-GAB_1분영상.mp4`)과 기준 자산(`00_기준사진`, `01_캐릭터`, `00_오디오보관함`)은 절대 덮어쓰지 않는다. 새 프로젝트는 독립 폴더(`G:\내 드라이브\00_EBC_자동화_워크스페이스\K-GAB 영상\projects\<YYYYMMDD_주제슬러그>\`)에 생성하고, 수정본은 `_v2`, `_v3` 버전을 부여한다.
 
 ---
 
@@ -50,7 +50,7 @@ metadata:
 | **0. 프로젝트 착수** | 주제·출처(`시리즈 01~03`)·비율(`16:9`/`9:16`)·길이·트랙(A/B/C) 확정 → `projects/<slug>/` 및 `status.md` 생성 | `templates/status_template.md` | — |
 | **1. SSOT 발췌 & 대본** | `_FINAL.docx` 발췌 → `storyboard.md` + `narration_script.md`(섹션 3 TTS 치환 포함) 작성 → `preflight_check.py` 실행(오류 0건) | `references/stage1_ssot_and_script.md`, `scripts/preflight_check.py` | **⏸ 승인 ①** *(기획·자막·대본 확정)* |
 | **2. 시각 초안 & 검수 보드** | 트랙 A: 장면 이미지(`02_장면/`) + `storyboard_board.html` / 트랙 B·C: HTML 씬 + `contact_sheet.png` 사전 캡처 | `references/stage2_track_a_cinematic.md` 또는 `stage2_track_bc_motion_3d.md` | **⏸ 승인 ②** *(구도·닮음·겹침 육안 확인)* |
-| **3. 영상/프레임 생성** | 트랙 A: `generate_videos.py --cuts ...` / 트랙 B·C: Playwright `renderAt(t)` 30fps 프레임 캡처 | `D:\K-GAB 영상\scripts\generate_videos.py` | `ffprobe` 전 컷 확인 |
+| **3. 영상/프레임 생성** | 트랙 A: `generate_videos.py --cuts ...` / 트랙 B·C: Playwright `renderAt(t)` 30fps 프레임 캡처 | `G:\내 드라이브\00_EBC_자동화_워크스페이스\K-GAB 영상\scripts\generate_videos.py` | `ffprobe` 전 컷 확인 |
 | **4. 강사 복제 음성 합성** | `.venv_tts` Qwen3-TTS(`generate_voice.py --cuts ...`)로 컷별 `.wav` 생성, 끝음·발음 확인 | `references/stage3_audio_qa_feedback.md`, `generate_voice.py` | 길이·음절 확인 |
 | **5. 오디오 믹싱 & 최종 조립** | `00_오디오보관함` BGM·SFX 선곡 → `assemble_video.py` 기반 FFmpeg 조립(`-an`, `sidechaincompress` 덕킹, `.ass` 자막, 공식 엔딩 카드) | `references/stage3_audio_qa_feedback.md`, `assemble_video.py` | `-16~-20 LUFS` |
 | **6. 5대 자동 QA & 피드백 뷰어** | `qa_report.json` + 대표 프레임 5장 점검 + 프로젝트 폴더에 `feedback_viewer.html` 복사·안내 | `templates/feedback_viewer.html` | **⏸ 승인 ③** *(최종 시사 & 원클릭 수정)* |

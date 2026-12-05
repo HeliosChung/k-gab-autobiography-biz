@@ -1,10 +1,12 @@
 # K-GAB 프로젝트 작업 이력 (`WORK_LOG.md`)
 
-- **[2026-12-06 08:40]** | 기존 D드라이브 프로젝트(`k-gab-autobiography-biz`)를 Google Drive(`00_EBC_자동화_워크스페이스`)로 이전하고, Chrome 원격 데스크톱 및 모바일 GitHub 앱을 활용한 원격 작업 환경 구축 완료 | `WORK_LOG.md`
-
 > **기록 원칙**: 파일 생성·수정·원고 편집 등 의미 있는 작업을 마칠 때마다 아래 `## 작업 이력` **최상단**에 `[날짜/시간] | [작업 내용 요약] | [생성·수정된 파일명] | [다음 이어할 작업]` 형식으로 한 줄씩 누적 기록한다.
 
 ## 작업 이력
+
+- **[2026-12-06 08:52]** | **프로젝트 전체 표준 작업 경로를 D드라이브에서 Google Drive(`G:\내 드라이브\00_EBC_자동화_워크스페이스\`)로 전수 이전 및 규칙·스킬·문서 일괄 교체 완료** — ① `.agents/rules/project_vision.md`(표준 기준 경로 및 영상 파이프라인 경로 명시), `.agents/skills/kgab-video-studio/SKILL.md` 및 `references/stage1~3_*.md`(4종), `02_정부지원_사업계획서/05_K-GAB_다중특허_포트폴리오_및_회피방어_전략서.md`, `04_인류생애사_DB설계/01_K-GAB_인류생애사_DB_아키텍처_명세서.md` 총 8개 파일 28행 일괄 교체(`D:\K-GAB_Autobiography_Biz` → `G:\내 드라이브\00_EBC_자동화_워크스페이스\k-gab-autobiography-biz`, `D:\K-GAB 영상` → `G:\내 드라이브\00_EBC_자동화_워크스페이스\K-GAB 영상`), ② 과거 이력 보존(`WORK_LOG.md` 기존 일지 제외) 및 잔여 `D:\K-GAB` 하드코딩 0건·과거 명칭 오타 0건 전수 검증 통과 후 `origin/main` Push 완료 | `.agents/rules/project_vision.md`, `.agents/skills/kgab-video-studio/SKILL.md`, `.agents/skills/kgab-video-studio/references/stage1_ssot_and_script.md`, `.agents/skills/kgab-video-studio/references/stage2_track_a_cinematic.md`, `.agents/skills/kgab-video-studio/references/stage2_track_bc_motion_3d.md`, `.agents/skills/kgab-video-studio/references/stage3_audio_qa_feedback.md`, `02_정부지원_사업계획서/05_K-GAB_다중특허_포트폴리오_및_회피방어_전략서.md`, `04_인류생애사_DB설계/01_K-GAB_인류생애사_DB_아키텍처_명세서.md`, `WORK_LOG.md` | 추후 `K-GAB 영상` 폴더를 `G:\내 드라이브\00_EBC_자동화_워크스페이스\K-GAB 영상`으로 이동 시 해당 폴더 내 `video_rules.md` 및 스크립트 경로 동기화 진행
+
+- **[2026-12-06 08:40]** | 기존 D드라이브 프로젝트(`k-gab-autobiography-biz`)를 Google Drive(`00_EBC_자동화_워크스페이스`)로 이전하고, Chrome 원격 데스크톱 및 모바일 GitHub 앱을 활용한 원격 작업 환경 구축 완료 | `WORK_LOG.md`
 
 - **[2026-12-05 23:33]** | **`kgab-video-studio` 트랙 B(영상 API 비용 0원) 첫 실전 쇼츠 완성 및 공식 발음(`케이 지에이비`)·선행 무음(`0.28초`) 전사 규칙 영구 고도화** — ① `시리즈01_99_전체합본_FINAL.docx` 제1주 「관계 열기: 잊혔던 나를 부르는 시간」 기반 9:16 6컷 HTML 모션(`scenes.html`)·`contact_sheet.png` 육안 QA·Chrome CDP 무비용 30fps 클립 캡처(`105.9초`), ② 제임스 비렌 `GAB(지에이비)` 기준 공식 TTS 발음을 **`케이 지에이비`**(`케이-지에이비`)로 전사 규칙(`project_vision.md`, `video_rules.md`, `kgab-video-studio` 스킬·`preflight_check.py` BLOCKER 추가) 통일 및 `generate_voice.py` 앞 `0.28초` 선행 무음(`adelay=280:all=1`) 영구 반영 후 6컷 복제 음성 v2 재생성·직접 청취 전수 통과, ③ 최종 MP4(`1080×1920`, `30fps`, `55.84초`, `7.71 MB`, `-16.3 LUFS`, `-3.6 dBTP`, 자막 최대 12자)·`feedback_viewer.html`·`upload_metadata.md` 패키징 완료(승인 게이트 ①~③ `ask_question` 추천 선택지 표준 적용·전수 통과) | `D:\K-GAB 영상\projects\20261205_series01_week01_shorts\05_완성\K-GAB_시리즈01_1주차_쇼츠.mp4`, `upload_metadata.md`, `feedback_viewer.html`, `qa_report.json`, `D:\K-GAB 영상\scripts\generate_voice.py`, `.agents/rules/project_vision.md`, `.agents/skills/kgab-video-studio/*`, `D:\K-GAB 영상\작업기록.md`, `WORK_LOG.md` | 완성 쇼츠 배포 및 후속 영상 제작(`시리즈 01` 2~10주차 쇼츠 확장 또는 트랙 C 3D 자서전 완성 공정 시뮬레이터 제작) *(임시 참조 저장소 `_ref_kma_repo/` 삭제 정리 완료)*
 
