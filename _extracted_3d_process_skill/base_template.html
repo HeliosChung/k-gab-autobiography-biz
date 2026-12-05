@@ -666,7 +666,7 @@
       const tex = new THREE.CanvasTexture(canvas);
       tex.colorSpace = THREE.SRGBColorSpace;
       const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
-      sprite.scale.set(5.6, 1.93, 1);
+      sprite.scale.set(4.6, 1.58, 1);
 
       let lastKey = '';
       function update(pct, status) {
@@ -808,7 +808,7 @@
     const stations = steps.map((st, i) => createStationEquipment(st, stationX[i]));
     const badges = steps.map((st, i) => {
       const b = createStationBadge(st, i);
-      b.sprite.position.set(stationX[i], 6.35, -3.1);
+      b.sprite.position.set(stationX[i], 4.55, -2.6);
       scene.add(b.sprite);
       return b;
     });
@@ -1047,13 +1047,13 @@
       }
       if (mode === 'station') {
         return {
-          pos: [sx + st.camOffset[0] * 0.72, st.camOffset[1] * 0.80, st.camOffset[2] * 0.72],
-          target: [sx + st.targetOffset[0], st.targetOffset[1], st.targetOffset[2]]
+          pos: [sx + st.camOffset[0] * 0.72, st.camOffset[1] * 0.85, st.camOffset[2] * 0.78],
+          target: [sx + st.targetOffset[0] - 1.4, st.targetOffset[1] + 0.5, st.targetOffset[2]]
         };
       }
       return {
-        pos: [prodX + st.camOffset[0], st.camOffset[1], st.camOffset[2]],
-        target: [prodX, st.targetOffset[1], 0]
+        pos: [prodX + st.camOffset[0], st.camOffset[1] + 0.8, st.camOffset[2] + 1.5],
+        target: [prodX - 1.4, st.targetOffset[1] + 0.4, 0]
       };
     }
 
