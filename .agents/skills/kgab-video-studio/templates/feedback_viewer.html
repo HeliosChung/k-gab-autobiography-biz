@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>K-GAB 영상 피드백 뷰어 · 원클릭 수정 메모</title>
+  <style>
+    :root {
+      --bg: #f4f7f9;
+      --card: #ffffff;
+      --line: #d6e1e8;
+      --text: #152b38;
+      --muted: #526c7b;
+      --accent: #0f766e;
+      --accent-2: #1d4ed8;
+      --warn: #b45309;
+      --danger: #b91c1c;
+      --font-scale: 1;
+    }
+    body.zoom-lg { --font-scale: 1.18; }
+    body.zoom-xl { --font-scale: 1.35; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Pretendard, "Malgun Gothic", "Noto Sans KR", sans-serif;
+      font-size: calc(15px * var(--font-scale));
+      line-height: 1.5;
+    }
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: #ffffff;
+      border-bottom: 1px solid var(--line);
+      padding: 12px 20px;
+      display: flex; flex-wrap: wrap; gap: 10px;
+      align-items: center; justify-content: space-between;
+    }
+    header h1 { margin: 0; font-size: calc(19px * var(--font-scale)); }
+    header p { margin: 2px 0 0; font-size: calc(12.5px * var(--font-scale)); color: var(--muted); }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .btn {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: #ffffff;
+      color: var(--text);
+      border-radius: 12px;
+      padding: 10px 14px;
+      min-height: 44px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn.primary { background: var(--accent); color: #ffffff; border-color: var(--accent); }
+    .btn.blue { background: var(--accent-2); color: #ffffff; border-color: var(--accent-2); }
+    .btn.danger { color: var(--danger); border-color: rgba(185, 28, 28, 0.3); }
+
+    main {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 18px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(340px, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 8px 24px rgba(21, 43, 56, 0.06);
+    }
+    .dropZone {
+      border: 2px dashed #9ab5c5;
+      border-radius: 14px;
+      padding: 14px;
+      text-align: center;
+      background: #f9fcfd;
+      margin-bottom: 12px;
+      cursor: pointer;
+    }
+    .dropZone.drag { border-color: var(--accent); background: #ecfdf5; }
+    video {
+      width: 100%;
+      max-height: 62vh;
+      border-radius: 12px;
+      background: #0b141c;
+      display: block;
+    }
+    .playBar {
+      margin-top: 12px;
+      display: flex; flex-wrap: wrap; gap: 8px;
+      align-items: center; justify-content: space-between;
+    }
+    .timeBadge {
+      font-variant-numeric: tabular-nums;
+      font-size: calc(18px * var(--font-scale));
+      font-weight: 800;
+      color: var(--accent-2);
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 10px;
+      padding: 6px 12px;
+    }
+
+    .formGrid { display: grid; gap: 10px; }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    label { display: block; font-size: calc(12.5px * var(--font-scale)); font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%;
+      font: inherit;
+      color: var(--text);
+      background: #f9fbfc;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    textarea { min-height: 78px; resize: vertical; }
+
+    .memoList { margin-top: 14px; display: grid; gap: 10px; }
+    .memoItem {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 11px 12px;
+      background: #fbfdfe;
+    }
+    .memoTop {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      margin-bottom: 6px;
+    }
+    .tcBtn {
+      appearance: none; border: none; background: #e0f2fe; color: #0369a1;
+      font: inherit; font-weight: 800; font-size: calc(13px * var(--font-scale));
+      padding: 4px 10px; border-radius: 999px; cursor: pointer;
+    }
+    .catTag {
+      display: inline-block; font-size: calc(12px * var(--font-scale)); font-weight: 700;
+      padding: 2px 8px; border-radius: 999px; background: #fef3c7; color: var(--warn);
+    }
+    .delBtn {
+      appearance: none; border: none; background: transparent; color: var(--danger);
+      font-weight: 700; cursor: pointer; padding: 4px 6px;
+    }
+    .copyOut {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #0f172a;
+      color: #e2e8f0;
+      font-family: Consolas, monospace;
+      font-size: 12.5px;
+      white-space: pre-wrap;
+      max-height: 220px;
+      overflow: auto;
+    }
+    .toast {
+      position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%);
+      background: #0f172a; color: #ffffff;
+      padding: 12px 20px; border-radius: 12px; font-weight: 700;
+      opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 50;
+    }
+    .toast.show { opacity: 1; }
+    @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>🎬 K-GAB 영상 피드백 뷰어</h1>
+      <p>완성 영상을 보며 고칠 시점에 메모를 남기고 <strong>[📋 피드백 목록 복사]</strong>로 채팅창에 붙여 넣으면 해당 컷만 정밀 수정합니다.</p>
+    </div>
+    <div class="toolbar">
+      <button class="btn" id="zoomBtn">글씨 가+</button>
+      <button class="btn blue" id="copyBtn">📋 [피드백] 목록 복사</button>
+      <button class="btn danger" id="clearBtn">전체 비우기</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <div class="dropZone" id="dropZone">
+        <strong>📂 완성 영상(.mp4)을 이곳에 끌어다 놓거나 클릭해 불러오세요</strong>
+        <div style="font-size:0.88em;color:var(--muted);margin-top:4px;" id="fileName">선택된 파일 없음 (같은 폴더의 K-GAB_1분영상.mp4 등)</div>
+        <input type="file" id="fileInput" accept="video/mp4,video/*" hidden />
+      </div>
+
+      <video id="player" controls playsinline></video>
+
+      <div class="playBar">
+        <span class="timeBadge" id="timeDisplay">00:00.0 / 00:00.0</span>
+        <div class="toolbar">
+          <button class="btn" id="backBtn">⏪ -2초</button>
+          <button class="btn" id="fwdBtn">+2초 ⏩</button>
+          <button class="btn primary" id="stampBtn">📌 현재 시점 캡처</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 style="margin:0 0 12px;font-size:calc(17px * var(--font-scale));">수정 메모 추가</h2>
+      <div class="formGrid">
+        <div class="row2">
+          <div>
+            <label for="tcInput">타임코드</label>
+            <input id="tcInput" value="00:00.0" />
+          </div>
+          <div>
+            <label for="cutSelect">해당 컷</label>
+            <select id="cutSelect">
+              <option value="Cut 01">Cut 01</option>
+              <option value="Cut 02">Cut 02</option>
+              <option value="Cut 03">Cut 03</option>
+              <option value="Cut 04">Cut 04</option>
+              <option value="Cut 05">Cut 05</option>
+              <option value="Cut 06">Cut 06</option>
+              <option value="Cut 07">Cut 07</option>
+              <option value="Cut 08">Cut 08</option>
+              <option value="전체">전체 / 엔딩</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label for="catSelect">수정 영역</label>
+          <select id="catSelect">
+            <option value="자막/문구">자막 · 문구</option>
+            <option value="음성/발음">음성 · 발음 (TTS)</option>
+            <option value="화면/구도">화면 · 캐릭터 · 구도</option>
+            <option value="BGM/효과음">BGM · 효과음 볼륨</option>
+            <option value="타이밍/길이">타이밍 · 컷 길이</option>
+          </select>
+        </div>
+        <div>
+          <label for="noteInput">수정 요청 내용</label>
+          <textarea id="noteInput" placeholder="예: '케이지에이비' 끝음이 살짝 짧습니다. 조금 더 또렷하게 해 주세요."></textarea>
+        </div>
+        <button class="btn primary" id="addMemoBtn">+ 수정 메모 목록에 추가</button>
+      </div>
+
+      <div class="memoList" id="memoList"></div>
+      <div class="copyOut" id="previewBox">[피드백] 아직 추가된 메모가 없습니다.</div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = 'kgab_video_feedback_v1';
+    const $ = s => document.querySelector(s);
+    const player = $('#player');
+    const fileInput = $('#fileInput');
+    const dropZone = $('#dropZone');
+    let memos = [];
+    let zoomLevel = 0;
+
+    try { memos = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch (e) { memos = []; }
+
+    function fmtTime(sec) {
+      if (!isFinite(sec) || sec < 0) sec = 0;
+      const m = Math.floor(sec / 60);
+      const s = (sec % 60).toFixed(1).padStart(4, '0');
+      return `${String(m).padStart(2, '0')}:${s}`;
+    }
+
+    function showToast(msg) {
+      const t = $('#toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2200);
+    }
+
+    function loadVideoFile(file) {
+      if (!file) return;
+      player.src = URL.createObjectURL(file);
+      $('#fileName').textContent = `불러온 영상: ${file.name}`;
+      showToast('영상을 불러왔습니다.');
+    }
+
+    dropZone.onclick = () => fileInput.click();
+    fileInput.onchange = e => loadVideoFile(e.target.files[0]);
+    dropZone.ondragover = e => { e.preventDefault(); dropZone.classList.add('drag'); };
+    dropZone.ondragleave = () => dropZone.classList.remove('drag');
+    dropZone.ondrop = e => {
+      e.preventDefault();
+      dropZone.classList.remove('drag');
+      loadVideoFile(e.dataTransfer.files[0]);
+    };
+
+    player.ontimeupdate = () => {
+      $('#timeDisplay').textContent = `${fmtTime(player.currentTime)} / ${fmtTime(player.duration)}`;
+    };
+
+    $('#backBtn').onclick = () => { player.currentTime = Math.max(0, player.currentTime - 2); };
+    $('#fwdBtn').onclick = () => { player.currentTime = Math.min(player.duration || 9999, player.currentTime + 2); };
+    $('#stampBtn').onclick = () => {
+      player.pause();
+      const tc = fmtTime(player.currentTime);
+      $('#tcInput').value = tc;
+      $('#noteInput').focus();
+      showToast(`현재 시점(${tc})이 입력되었습니다.`);
+    };
+
+    function buildFeedbackText() {
+      if (!memos.length) return '[피드백] 아직 추가된 메모가 없습니다.';
+      const fname = $('#fileName').textContent.replace('불러온 영상: ', '') || '완성영상.mp4';
+      const lines = [`[피드백] 대상 파일: ${fname}`];
+      memos.forEach((m, i) => {
+        lines.push(`${i + 1}. [${m.tc}] (${m.cut} / ${m.cat}) ${m.note}`);
+      });
+      return lines.join('\n');
+    }
+
+    function renderMemos() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(memos));
+      const list = $('#memoList');
+      list.innerHTML = '';
+      memos.forEach((m, idx) => {
+        const el = document.createElement('div');
+        el.className = 'memoItem';
+        el.innerHTML = `
+          <div class="memoTop">
+            <div>
+              <button class="tcBtn" data-sec="${m.sec}" title="이 시점으로 이동">⏱ ${m.tc}</button>
+              <strong style="margin-left:6px;">${m.cut}</strong>
+              <span class="catTag" style="margin-left:6px;">${m.cat}</span>
+            </div>
+            <button class="delBtn" data-idx="${idx}">삭제</button>
+          </div>
+          <div>${m.note.replace(/</g, '&lt;')}</div>
+        `;
+        list.appendChild(el);
+      });
+      list.querySelectorAll('.tcBtn').forEach(b => {
+        b.onclick = () => { player.currentTime = Number(b.dataset.sec || 0); player.pause(); };
+      });
+      list.querySelectorAll('.delBtn').forEach(b => {
+        b.onclick = () => { memos.splice(Number(b.dataset.idx), 1); renderMemos(); };
+      });
+      $('#previewBox').textContent = buildFeedbackText();
+    }
+
+    $('#addMemoBtn').onclick = () => {
+      const note = $('#noteInput').value.trim();
+      if (!note) { showToast('수정 요청 내용을 입력해 주세요.'); return; }
+      memos.push({
+        tc: $('#tcInput').value.trim() || fmtTime(player.currentTime),
+        sec: Number(player.currentTime.toFixed(2)),
+        cut: $('#cutSelect').value,
+        cat: $('#catSelect').value,
+        note
+      });
+      $('#noteInput').value = '';
+      renderMemos();
+      showToast('수정 메모가 추가되었습니다.');
+    };
+
+    $('#copyBtn').onclick = async () => {
+      const text = buildFeedbackText();
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('✓ [피드백] 목록이 복사되었습니다! 채팅창에 붙여 넣어 주세요.');
+      } catch (e) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('✓ [피드백] 목록이 복사되었습니다!');
+      }
+    };
+
+    $('#clearBtn').onclick = () => {
+      if (!memos.length) return;
+      if (!confirm('저장된 수정 메모를 모두 비울까요?')) return;
+      memos = [];
+      renderMemos();
+      showToast('메모 목록을 비웠습니다.');
+    };
+
+    $('#zoomBtn').onclick = () => {
+      zoomLevel = (zoomLevel + 1) % 3;
+      document.body.classList.toggle('zoom-lg', zoomLevel === 1);
+      document.body.classList.toggle('zoom-xl', zoomLevel === 2);
+      $('#zoomBtn').textContent = ['글씨 가+', '글씨 크게', '글씨 아주크게'][zoomLevel];
+    };
+
+    renderMemos();
+  </script>
+</body>
+</html>
