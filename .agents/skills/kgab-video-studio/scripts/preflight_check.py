@@ -4,14 +4,14 @@ kgab-video-studio 사전 자동 검수 스크립트 (preflight_check.py)
 
 검사 항목 (K-GAB 공개물 절대 규칙 준수):
 1. 절대 금지어 및 미확정 공개 표현 0건:
-   - 오타/오기: K-GAP, 케이갭, 제임스 에이 비렌
+   - 오타/오기: K-GAP, 케이갭, 케이지에이비, 케이지-에이비, 제임스 에이 비렌
    - 공개물 금지 표현: 자격증 발급, 자격 발급, 자격 심사, 공인, 인증원 발행, 민간자격, 사단법인, 지부, 지도사
 2. SSOT 참조 격리 위반 0건:
    - Claude outputs, 05_자격모듈_및_지부확장_대기함 경로 참조 금지
 3. 화면 자막 길이 검사:
    - storyboard.md 내 자막 항목(띄어쓰기 포함 12자 이내) 자동 검증
 4. TTS 대본 발음 검사:
-   - narration_script.md [섹션 3] 내 영문 'K-GAB' 미치환 경고 ('케이지에이비'로 치환 필요)
+   - narration_script.md [섹션 3] 내 영문 'K-GAB' 미치환 경고 ('케이 지에이비'로 치환 필요)
 
 사용법:
   python preflight_check.py <파일_또는_프로젝트폴더>
@@ -33,7 +33,8 @@ if hasattr(sys.stdout, "reconfigure"):
 # (패턴, 라벨, 설명)
 BLOCKER_RULES: List[Tuple[str, str, str]] = [
     (r"K-GAP", "금지 오타", "'K-GAP' 금지 -> 'K-GAB'으로 통일"),
-    (r"케이갭", "금지 발음", "'케이갭' 금지 -> '케이지에이비'로 통일"),
+    (r"케이갭", "금지 발음", "'케이갭' 금지 -> '케이 지에이비'로 통일"),
+    (r"케이지-?에이비", "금지 발음", "'케이지에이비/케이지-에이비' 금지 -> '케이 지에이비'(케이-지에이비)로 통일"),
     (r"제임스\s*에이\s*비렌", "학자명 오기", "'제임스 에이 비렌' 금지 -> '제임스 비렌(James E. Birren)'"),
     (r"자격증\s*발급|자격\s*발급", "공개 금지어", "민간자격 등록 완료 전 공개물 표기 금지"),
     (r"자격\s*심사|인증원\s*발행", "공개 금지어", "등록·설립 완료 전 공개물 표기 금지"),
@@ -107,7 +108,7 @@ def check_file(path: Path) -> Tuple[List[str], List[str]]:
                 sample = sec3_text[line_start : (line_end if line_end != -1 else len(sec3_text))].strip()
                 if not is_meta_rule_line(sample) and "→" not in sample and "->" not in sample:
                     warnings.append(
-                        f"[TTS 발음 치환 필요] {path.name} [섹션 3] -> 'K-GAB'을 '케이지에이비'로 치환 권장 | 원문: {sample[:65]}"
+                        f"[TTS 발음 치환 필요] {path.name} [섹션 3] -> 'K-GAB'을 '케이 지에이비'로 치환 권장 | 원문: {sample[:65]}"
                     )
 
     return blockers, warnings
@@ -161,7 +162,7 @@ def main() -> int:
         for item in all_warnings:
             print("  -", item)
     else:
-        print("[PASS] 경고 0건 (자막 12자 · TTS '케이지에이비' 치환 통과)")
+        print("[PASS] 경고 0건 (자막 12자 · TTS '케이 지에이비' 치환 통과)")
 
     return 1 if all_blockers else 0
 
