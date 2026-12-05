@@ -4,6 +4,8 @@
 
 ## 작업 이력
 
+- **[2026-12-05 09:09]** | `D:\K-GAB 영상` 6단계 나머지 7컷(`cut02~08_영상.mp4`, Cut 08 캐릭터→실사 기준사진 전환 포함) 일괄 생성·전 8컷 `ffprobe` 전수 검증(`1920×1080` · 24fps · H.264 · 총 `60.32초` · `82.88 MB`) 및 7단계 내레이션·AI 음성 합성(TTS) 대본(`narration_script.md` 3개 섹션) 작성 완료 | `D:\K-GAB 영상\03_영상\cut02~08_영상.mp4`, `D:\K-GAB 영상\narration_script.md`, `D:\K-GAB 영상\작업기록.md`, `WORK_LOG.md` | 생성된 8컷 영상 육안 검수(얼굴·안경·Cut 08 실사 전환 확인) 및 15~20초 기준 음성 녹음 후 7단계 AI 음성 합성·8단계 `ffmpeg` 최종 조립 진행
+
 - **[2026-12-05 08:23]** | `D:\K-GAB 영상` 6단계 AI 영상 생성 환경 구축 및 `cut01` 시범 생성 완료 — `google-genai 3.7.0`·`python-dotenv 1.2.4`·`ffmpeg/ffprobe 9.1` 설치, 듀얼 백엔드 재사용 스크립트 `scripts/generate_videos.py` 작성(`gemini-omni-1.2-flash` 기본 / `veo-*` `GenerateVideosConfig`+`last_frame` 지원, `storyboard.md` 자동 파싱, 15초 진행 로그, Cut 08 실사 전환 지원), `cut01_영상.mp4` 시범 생성 및 `ffprobe` 확인(`1920×1080`, `7.04초`, `24fps`, `H.264`, `10.21MB`, 소요 57.4초) | `D:\K-GAB 영상\scripts\generate_videos.py`, `D:\K-GAB 영상\03_영상\cut01_영상.mp4`, `D:\K-GAB 영상\작업기록.md`, `WORK_LOG.md` | `cut01_영상.mp4` 재생 품질 확인 후 `--cuts 2-8` 나머지 7컷 일괄 또는 분할 생성
 
 - **[2026-12-05 08:10]** | `D:\K-GAB 영상` 6단계 Veo API 사전 환경·보안 점검 완료 — `D:\K-GAB 영상\.env` 로컬 저장(API 키 값 비노출, 외곽 `{}` 제거), `D:\K-GAB 영상\.gitignore` 신규 생성 및 루트 `.gitignore`에 `.env`·`*.env`·`.env.*` 차단 규칙 보강, 필수 입력 파일 10종(기준사진·`cut01~08_장면.png`·`storyboard.md`) 전수 확인 완료 | `D:\K-GAB 영상\.env`, `D:\K-GAB 영상\.gitignore`, `.gitignore`, `D:\K-GAB 영상\작업기록.md`, `WORK_LOG.md` | 6단계 Veo API 연동 테스트 및 컷별 영상(`03_영상/cut01~08_영상.mp4`) 생성 착수
