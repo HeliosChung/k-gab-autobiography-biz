@@ -4,6 +4,8 @@
 
 ## 작업 이력
 
+- **[2026-12-05 12:38]** | `K-GAB` 공식 한국어 음성·TTS 발음 표기를 **`케이지에이비`**로 전수 통일 완료 — `D:\K-GAB 영상\narration_script.md` 4곳 수정, `D:\K-GAB 영상\.agents\rules\video_rules.md` 및 `.agents/rules/project_vision.md` 제2조에 상시 발음 통일 규칙 명문화(두 워크스페이스 전수 검색 잔재 0건 확인) | `D:\K-GAB 영상\narration_script.md`, `D:\K-GAB 영상\.agents\rules\video_rules.md`, `.agents/rules/project_vision.md`, `D:\K-GAB 영상\작업기록.md`, `WORK_LOG.md` | 8단계 `ffmpeg` 최종 1분 영상(`05_완성/K-GAB_1분영상.mp4`) 조립 진행
+
 - **[2026-12-05 12:12]** | `D:\K-GAB 영상` Cut 07 내레이션 표현을 `"10주 뒤에(십 주 뒤에)"`로 전 문서(`narration_script.md`, `storyboard.md`, `storyboard_board.html`) 통일 반영 및 `04_음성/cut07_내레이션.wav` 재생성·직접 청취 검증 완료(`4.09초`, `191.8KB`, 전 음절 또렷함 통과) | `D:\K-GAB 영상\narration_script.md`, `D:\K-GAB 영상\storyboard.md`, `D:\K-GAB 영상\storyboard_board.html`, `D:\K-GAB 영상\04_음성\cut07_내레이션.wav`, `D:\K-GAB 영상\작업기록.md`, `WORK_LOG.md` | 최종 청취 확인 후 8단계 `ffmpeg` 1분 완성 영상(`05_완성/K-GAB_1분영상.mp4`) 조립 착수
 
 - **[2026-12-05 12:04]** | `D:\K-GAB 영상` 7단계 `cut02 · cut03 · cut07` 내레이션 끝음·발음 정밀 보완 및 직접 청취 검수 완료 — ① `scripts/generate_voice.py`의 페이드아웃 시작점을 끝음절 뒤로 이동(`0.08초` 여운 패딩 후 `0.12초` 페이드아웃 + `0.25초` 무음 패딩) 및 `--temperature 0.6`·`--top-p 0.85` 도입, ② `narration_script.md` 섹션 3 의문문 호흡(`시작해, 볼까요?` / `어떤 냄새가, 났어요?`) 및 Cut 07 발음 치환(`열 주 뒤에, 내 살믄, 한 권의 책이, 됩니다.`) 보정, ③ 3개 컷 재생성 및 직접 청취 확인(`cut02` 3.69초 · `cut03` 3.45초 · `cut07` 4.09초 전 음절 또렷함 통과) | `D:\K-GAB 영상\scripts\generate_voice.py`, `D:\K-GAB 영상\narration_script.md`, `D:\K-GAB 영상\04_음성\cut02_내레이션.wav`, `D:\K-GAB 영상\04_음성\cut03_내레이션.wav`, `D:\K-GAB 영상\04_음성\cut07_내레이션.wav`, `D:\K-GAB 영상\작업기록.md`, `WORK_LOG.md` | 보완된 3개 컷 최종 확인 후 8단계 `ffmpeg` 1분 영상 최종 조립(`05_완성/K-GAB_1분영상.mp4`) 착수
