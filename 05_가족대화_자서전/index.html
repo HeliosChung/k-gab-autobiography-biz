@@ -67,7 +67,7 @@
       <div class="drawer-section">
         <h3 class="drawer-section-title">🔊 대화 · 목소리 설정</h3>
         <button type="button" id="btnToggleAutoRead" class="drawer-action-btn is-on" aria-pressed="true">🔊 새 질문 목소리 자동 읽기: 켜짐</button>
-        <button type="button" id="btnGoCreatorDrawer" class="drawer-action-btn">💌 자녀·손주 질문 보내기 화면</button>
+        <button type="button" id="btnGoCreatorDrawer" class="drawer-action-btn">💌 소중한 분께 질문 링크 보내기</button>
         <button type="button" id="btnChangePartnerDrawer" class="drawer-action-btn">👥 첫 화면(역할 선택)으로</button>
       </div>
 
@@ -122,8 +122,8 @@
 
           <button type="button" id="btnChooseRoleChild" class="role-choice-card role-card-child">
             <span class="role-card-icon">💌</span>
-            <strong class="role-card-title">부모님께 질문 링크 보내기 (자녀·손주 질문자용)</strong>
-            <span class="role-card-desc">부모님·조부모님께 여쭤볼 질문 3~5개와 10초 안부 목소리를 담아 카카오톡으로 보내드려요.</span>
+            <strong class="role-card-title">소중한 분께 질문 링크 보내기 (가족·은사·어르신용)</strong>
+            <span class="role-card-desc">부모님·조부모님·은사님께 여쭤볼 질문과 30초 기준 목소리를 담아 카카오톡으로 보내드려요.</span>
           </button>
         </div>
 
@@ -132,22 +132,22 @@
     </section>
 
     <!-- ==========================================
-         화면 1-A: 모드 2 — 부모님께 질문 링크 보내기 (자녀·손주 질문자용)
-         1단계(위): 관계·말투 선택 -> 2단계(아래): 이름 입력 -> 3단계: 맞춤 질문 -> 4단계: 목소리 전달 카드 A/B/C
+         화면 1-A: 모드 2 — 소중한 분께 질문 링크 보내기 (가족·은사·어르신용)
+         1단계(위): 관계·말투 선택 -> 2단계(아래): 자동 채움 드롭다운 + 책 표지 성함(선택) -> 3단계: 맞춤 질문 -> 4단계: 30초 기준 목소리 카드 A/B/C
          ========================================== -->
-    <section id="viewCreator" class="view-section creator-section hidden" aria-label="부모님께 질문 링크 보내기">
+    <section id="viewCreator" class="view-section creator-section hidden" aria-label="소중한 분께 질문 링크 보내기">
       <div class="creator-card">
         <div class="section-top-nav">
           <button type="button" id="btnCreatorBackGate" class="btn-mini-back">← 역할 다시 고르기</button>
-          <span class="creator-badge">모드 2 · 자녀·손주 질문자용</span>
+          <span class="creator-badge">모드 2 · 가족·은사·어르신용</span>
         </div>
 
-        <h2 class="creator-heading">💌 부모님께 질문 링크 보내기</h2>
-        <p class="creator-intro">위에서 아래 순서대로 골라 주시면, 부모님이 복잡한 설정 없이 바로 대화방에 들어와 말로 대답하실 수 있어요.</p>
+        <h2 class="creator-heading">💌 소중한 분께 질문 링크 보내기</h2>
+        <p class="creator-intro">1단계 관계만 고르시면 호칭이 자동으로 채워져 글자를 치지 않아도 바로 링크를 보내실 수 있어요.</p>
 
-        <!-- 1단계(위): 관계 및 말투 먼저 선택 (아래 이름칸 절대 건드리지 않음) -->
+        <!-- 1단계(위): 관계 및 말투 먼저 선택 (1줄 3버튼 -> 2단계 드롭다운 즉시 자동 채움) -->
         <div class="creator-subblock">
-          <span class="field-block-label">1단계 · 관계 및 말투 먼저 선택 (아래 입력한 이름은 절대 지워지지 않아요)</span>
+          <span class="field-block-label">1단계 · 관계 및 말투 먼저 선택 (고르시면 2단계 호칭이 자동 채워져요)</span>
           <div class="tone-pill-group" role="group" aria-label="질문자 관계 및 말투 선택">
             <button type="button" class="btn-creator-role" data-role="grandchild">👦 손자·손녀</button>
             <button type="button" class="btn-creator-role is-selected" data-role="child">👩 딸·아들</button>
@@ -155,23 +155,32 @@
           </div>
         </div>
 
-        <!-- 2단계(아래): '[ 묻는 사람 이름 ] 가 [ 자서전 저자 이름 ] 에게 묻는 이야기' -->
+        <!-- 2단계(아래): [묻는 사람] + [저자 호칭 ("어떻게 불려지기를 원하시나요?")] 자동 채움 드롭다운 + 책 표지용 성함(선택) -->
         <div class="creator-subblock">
-          <span class="field-block-label">2단계 · 묻는 사람과 자서전 저자 이름 적기</span>
-          <div class="start-sentence-box">
-            <div class="sentence-line">
-              <label for="invSenderName" class="sr-only">묻는 사람 이름</label>
-              <input type="text" id="invSenderName" class="inline-blank-input" placeholder="예: 아들 정승일" maxlength="20" autocomplete="off">
-              <span class="sentence-particle" id="creatorPartnerParticle">가</span>
-              <label for="invAuthorName" class="sr-only">자서전 저자 이름</label>
-              <input type="text" id="invAuthorName" class="inline-blank-input" placeholder="예: 김현순 어머니" maxlength="20" autocomplete="off">
-              <span class="sentence-particle">에게 묻는 이야기</span>
+          <span class="field-block-label">2단계 · 묻는 사람과 저자 호칭 고르기 (입력 없이 기본값 그대로 바로 진행 가능)</span>
+          <div class="start-sentence-box creator-dropdown-box">
+            <div class="creator-pair-grid">
+              <div class="creator-select-col">
+                <label for="invSenderSelect" class="mini-field-label">묻는 사람</label>
+                <select id="invSenderSelect" class="creator-select"></select>
+                <input type="text" id="invSenderName" class="inline-blank-input custom-inline-input hidden" placeholder="예: 큰딸 예지, 아들 정승일" maxlength="20" autocomplete="off" aria-label="묻는 사람 직접 입력">
+              </div>
+              <div class="creator-select-col">
+                <label for="invHonorificSelect" class="mini-field-label">저자 호칭 <span class="mini-sub-hint">(어떻게 불려지기를 원하시나요?)</span></label>
+                <select id="invHonorificSelect" class="creator-select"></select>
+                <input type="text" id="invHonorificCustom" class="inline-blank-input custom-inline-input hidden" placeholder="예: 어머니, 외할머니, 김 선생님" maxlength="20" autocomplete="off" aria-label="저자 호칭 직접 입력">
+              </div>
             </div>
-            <p class="sentence-helper">직접 적으신 이름은 위쪽 관계 버튼을 바꿔 눌러도 100% 그대로 보존됩니다.</p>
+            <p id="creatorSentencePreview" class="creator-sentence-preview" aria-live="polite">딸·아들이 <strong>어머니</strong>에게 묻는 이야기</p>
+            <div class="book-cover-name-field">
+              <label for="invAuthorBookName" class="mini-field-label">📕 책 표지용 저자 성함 <span class="mini-sub-hint">(선택, 예: 김현순)</span></label>
+              <input type="text" id="invAuthorBookName" class="book-cover-input" placeholder="예: 김현순 (비워 두시면 위 호칭으로 표기돼요)" maxlength="20" autocomplete="off">
+              <p class="sentence-helper">성함은 책 표지·완성 원고의 저자란에만 쓰이며, 대화 질문과 음성 낭독에서는 위에서 고르신 호칭으로 정중히 불러 드립니다.</p>
+            </div>
           </div>
         </div>
 
-        <!-- 3단계: K-GAB 10주 주제 & 부모님께 여쭤볼 맞춤 질문 3~5개 -->
+        <!-- 3단계: K-GAB 10주 주제 & 여쭤볼 맞춤 질문 3~5개 -->
         <div class="form-field creator-subblock">
           <label for="invWeekSelect">3단계 · 어울리는 K-GAB 10주 주제 및 맞춤 질문 (3~5개)</label>
           <select id="invWeekSelect"></select>
@@ -179,7 +188,7 @@
 
         <div class="invite-questions-block">
           <div class="invite-q-head">
-            <label>부모님께 여쭤볼 맞춤 질문</label>
+            <label>소중한 분께 여쭤볼 맞춤 질문</label>
             <button type="button" id="btnFillSampleInviteQ" class="btn-chip-small">✨ 추천 질문 채우기</button>
           </div>
           <div id="inviteQuestionsList" class="invite-q-list"></div>
@@ -197,38 +206,38 @@
           </div>
         </div>
 
-        <!-- 4단계: 목소리 전달 방식 3종 선택 카드 (기본값: 선택 카드 C) -->
-        <div class="voice-delivery-block" role="radiogroup" aria-label="부모님께 질문을 들려드릴 목소리 방식 선택">
-          <h3 class="voice-delivery-heading">4단계 · 부모님께 질문을 어떤 목소리로 들려드릴까요?</h3>
+        <!-- 4단계: 목소리 전달 방식 3종 선택 카드 (30초 기준 음성 1회 녹음 엔진 · 기본값: 선택 카드 C) -->
+        <div class="voice-delivery-block" role="radiogroup" aria-label="소중한 분께 질문을 들려드릴 목소리 방식 선택">
+          <h3 class="voice-delivery-heading">4단계 · 소중한 분께 어떤 목소리로 들려드릴까요?</h3>
 
-          <!-- 선택 카드 A: 내 목소리로 직접 녹음해서 들려주기 (함께 있을 때 · IndexedDB) -->
+          <!-- 선택 카드 A: 내 목소리 30초 기준 녹음해서 함께 시작하기 (함께 있을 때 · IndexedDB) -->
           <div id="voiceCardA" class="voice-option-card" data-voice-mode="local_idb">
             <button type="button" class="voice-card-header-btn" data-select-voice-mode="local_idb" aria-pressed="false">
               <span class="voice-card-radio" aria-hidden="true"></span>
               <span class="voice-card-title-wrap">
-                <strong class="voice-card-title">🎙️ 내 목소리로 직접 녹음해서 들려주기 (함께 있을 때)</strong>
-                <span class="voice-card-sub">이 기기에 질문별 육성을 안전하게 담아 바로 부모님과 대화를 시작합니다.</span>
+                <strong class="voice-card-title">🎙️ 내 목소리로 30초 기준 녹음해 들려주기 (함께 있을 때)</strong>
+                <span class="voice-card-sub">질문마다 따로 녹음할 필요 없이, 아래 표준 대본 1회(약 30초)만 따뜻하게 읽어 기기에 담고 바로 대화를 시작합니다.</span>
               </span>
             </button>
             <div id="voiceCardBodyA" class="voice-card-body hidden">
-              <p class="voice-card-guide">아래에서 질문마다 내 목소리를 녹음한 뒤 <strong>[이 기기에서 부모님 대화 시작하기]</strong>를 누르시면, 대화방 말풍선에서 방금 녹음한 실제 육성이 바로 들립니다.</p>
-              <div id="voiceRecListA" class="per-question-rec-list"></div>
-              <button type="button" id="btnStartLocalVoiceChat" class="btn-primary-large">🎙️ 이 기기에서 부모님 대화 시작하기</button>
+              <p class="voice-card-guide">아래 발음·억양 가이드를 보며 <strong>딱 1번(약 30초)</strong>만 편안하게 읽어 주세요. 이 기기에 안전하게 보관되어 대화방에서 내 실제 목소리 인사와 함께 전체 대화가 이어집니다.</p>
+              <div id="refVoicePanelA" class="ref-voice-panel-host"></div>
+              <button type="button" id="btnStartLocalVoiceChat" class="btn-primary-large">🎙️ 이 기기에서 대화 바로 시작하기</button>
             </div>
           </div>
 
-          <!-- 선택 카드 B: 카톡 링크로 내 실제 목소리 보내기 (클라우드 임시 저장 · Supabase Storage) -->
+          <!-- 선택 카드 B: 카톡 링크로 내 30초 기준 목소리 보내기 (클라우드 임시 저장 · Supabase Storage) -->
           <div id="voiceCardB" class="voice-option-card" data-voice-mode="cloud_supabase">
             <button type="button" class="voice-card-header-btn" data-select-voice-mode="cloud_supabase" aria-pressed="false">
               <span class="voice-card-radio" aria-hidden="true"></span>
               <span class="voice-card-title-wrap">
-                <strong class="voice-card-title">☁️ 카톡 링크로 내 실제 목소리 보내기 (클라우드 임시 저장)</strong>
-                <span class="voice-card-sub">질문별 육성을 임시 클라우드에 올리고 고유 번호만 카톡 링크에 담아 보냅니다.</span>
+                <strong class="voice-card-title">☁️ 카톡 링크로 내 30초 기준 목소리 보내기 (클라우드 임시 저장)</strong>
+                <span class="voice-card-sub">표준 대본 1회(약 30초) 녹음을 임시 클라우드에 올리고 고유 번호만 카톡 링크에 담아 보냅니다.</span>
               </span>
             </button>
             <div id="voiceCardBodyB" class="voice-card-body hidden">
-              <p class="voice-card-guide">질문마다 내 목소리를 녹음해 주세요. 저장소가 아직 연결되지 않았거나 전송에 실패하면 멈추지 않고 자동으로 <strong>선택 카드 C(AI 목소리)</strong>로 전환되어 링크가 안전하게 만들어집니다.</p>
-              <div id="voiceRecListB" class="per-question-rec-list"></div>
+              <p class="voice-card-guide">아래 표준 대본을 <strong>딱 1번(약 30초)</strong> 읽어 주세요. 저장소가 연결되지 않았거나 전송에 실패하면 멈추지 않고 자동으로 <strong>선택 카드 C(AI 목소리)</strong>로 전환되어 링크가 안전하게 만들어집니다.</p>
+              <div id="refVoicePanelB" class="ref-voice-panel-host"></div>
 
               <details id="supabaseConfigDetails" class="supabase-config-details">
                 <summary class="supabase-config-summary">⚙️ Supabase 저장소 연결 설정 (URL / Anon Key)</summary>
@@ -257,7 +266,7 @@
               <span class="voice-card-radio" aria-hidden="true"></span>
               <span class="voice-card-title-wrap">
                 <strong class="voice-card-title">🔊 다정한 AI 목소리(TTS)로 자동 낭독 <span class="voice-default-pill">기본 선택</span></strong>
-                <span class="voice-card-sub">별도 녹음 없이 카톡 링크만 보내면, 부모님 휴대폰에서 선택한 말투로 한국어 음성이 자동 낭독됩니다.</span>
+                <span class="voice-card-sub">별도 녹음 없이 카톡 링크만 보내면, 받으시는 분 휴대폰에서 선택한 호칭과 말투로 한국어 음성이 자동 낭독됩니다.</span>
               </span>
             </button>
           </div>
@@ -267,14 +276,14 @@
         <div id="inviteResultBox" class="invite-result-box hidden">
           <label for="inviteGeneratedUrl" class="invite-result-label">생성된 카카오톡 공유용 링크</label>
           <input type="text" id="inviteGeneratedUrl" class="invite-url-input" readonly>
-          <p id="inviteShareTipText" class="invite-share-tip">💡 부모님이 링크를 누르시면 설정 화면 없이 곧바로 대화방이 열리고 질문을 읽어 드립니다.</p>
+          <p id="inviteShareTipText" class="invite-share-tip">💡 링크를 누르시면 설정 화면 없이 곧바로 대화방이 열리고 질문을 읽어 드립니다.</p>
         </div>
 
         <!-- 발송 버튼들 -->
         <div id="creatorShareCtaGroup" class="creator-cta-group">
           <button type="button" id="btnSendInviteKakao" class="btn-primary-large">💌 카카오톡으로 질문 링크 보내기</button>
           <button type="button" id="btnCopyInviteLink" class="btn-invite-cta">📋 초대 링크·안내 문구 복사하기</button>
-          <button type="button" id="btnPreviewInviteLink" class="btn-secondary-soft">👀 부모님이 받게 될 화면 미리보기</button>
+          <button type="button" id="btnPreviewInviteLink" class="btn-secondary-soft">👀 받으실 분 화면 미리보기</button>
         </div>
       </div>
     </section>
@@ -319,19 +328,23 @@
           </div>
         </div>
 
-        <!-- 2단계(아래): '[ 인터뷰어 호칭 ] 가 [ 저자님(나) 성함 ] 에게 묻는 이야기' (실제 value 비움 · placeholder만 표시) -->
+        <!-- 2단계(아래): 대화 호칭과 책 표지용 저자 성함 완전 분리 (이름 덮어쓰기 원천 차단) -->
         <div class="start-step-block">
-          <span class="field-block-label">2단계 · 호칭과 저자님 성함을 적어 주세요 (직접 적은 이름은 절대 지워지지 않아요)</span>
+          <span class="field-block-label">2단계 · 대화 호칭과 책 표지용 저자 성함 적기 (위쪽 관계 버튼을 바꿔도 유지돼요)</span>
           <div class="start-sentence-box">
             <div class="sentence-line">
               <label for="inputPartnerName" class="sr-only">인터뷰어 호칭</label>
               <input type="text" id="inputPartnerName" class="inline-blank-input" placeholder="예: 다정한 기록가" maxlength="20" autocomplete="off">
               <span class="sentence-particle" id="partnerParticle">가</span>
-              <label for="inputAuthorName" class="sr-only">저자님(나) 성함</label>
-              <input type="text" id="inputAuthorName" class="inline-blank-input" placeholder="예: 정승일" maxlength="20" autocomplete="off">
+              <label for="inputAuthorHonorific" class="sr-only">대화·낭독용 저자 호칭</label>
+              <input type="text" id="inputAuthorHonorific" class="inline-blank-input" placeholder="예: 저자님, 어머니, 선생님" maxlength="20" autocomplete="off">
               <span class="sentence-particle">에게 묻는 이야기</span>
             </div>
-            <p class="sentence-helper">인터뷰어 칸을 비워 두시면 위에서 고른 관계 말투로 정중히 대화합니다. 저자님 성함을 적은 뒤 위쪽 관계 버튼을 바꿔 눌러도 성함은 그대로 유지됩니다.</p>
+            <div class="book-cover-name-field">
+              <label for="inputAuthorName" class="mini-field-label">📕 책 표지용 저자 성함 <span class="mini-sub-hint">(선택, 예: 정승일)</span></label>
+              <input type="text" id="inputAuthorName" class="book-cover-input" placeholder="예: 정승일 (책 표지와 원고 저자란에 표기돼요)" maxlength="20" autocomplete="off">
+            </div>
+            <p class="sentence-helper">대화 질문과 음성 낭독에서는 위 호칭(비워 두시면 '성함 + 저자님' 등 정중한 호칭)으로 모시며, 책 표지에는 성함이 정확히 기록됩니다.</p>
           </div>
         </div>
 

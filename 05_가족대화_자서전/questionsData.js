@@ -25,6 +25,101 @@
     return hasBatchim(word) ? withBatchim : withoutBatchim;
   }
 
+  /* 한국어 조사 자동 결합 유틸리티 (받침 유무 자동 판별: 어머니가/어머님이, 어머니께서/어머님께서 등) */
+  function attachJosa(word, type) {
+    var w = String(word || '').trim();
+    if (!w) {
+      return '';
+    }
+    var b = hasBatchim(w);
+    if (type === '이/가') {
+      return w + (b ? '이' : '가');
+    }
+    if (type === '은/는') {
+      return w + (b ? '은' : '는');
+    }
+    if (type === '을/를') {
+      return w + (b ? '을' : '를');
+    }
+    if (type === '과/와') {
+      return w + (b ? '과' : '와');
+    }
+    if (type === '이에요/예요') {
+      return w + (b ? '이에요' : '예요');
+    }
+    if (type === '께서') {
+      return w + '께서';
+    }
+    return w;
+  }
+
+  /* 1단계 관계 선택 -> 2단계 [묻는 사람] · [저자 호칭] 자동 채움 & 드롭다운 정의 */
+  var ROLE_DROPDOWN_PRESETS = {
+    grandchild: {
+      defaultSender: '손자·손녀',
+      senderOptions: [
+        { value: '손자·손녀', label: '손자·손녀(그대로)' },
+        { value: '손자', label: '손자' },
+        { value: '손녀', label: '손녀' },
+        { value: '외손자', label: '외손자' },
+        { value: '외손녀', label: '외손녀' },
+        { value: '__custom__', label: '직접 입력(이름)' }
+      ],
+      defaultHonorific: '할머니',
+      honorificOptions: [
+        { value: '할머니', label: '할머니' },
+        { value: '할아버지', label: '할아버지' },
+        { value: '외할머니', label: '외할머니' },
+        { value: '외할아버지', label: '외할아버지' },
+        { value: '__custom__', label: '직접 입력' }
+      ]
+    },
+    child: {
+      defaultSender: '딸·아들',
+      senderOptions: [
+        { value: '딸·아들', label: '딸·아들(그대로)' },
+        { value: '아들', label: '아들' },
+        { value: '딸', label: '딸' },
+        { value: '며느리', label: '며느리' },
+        { value: '사위', label: '사위' },
+        { value: '__custom__', label: '직접 입력(이름)' }
+      ],
+      defaultHonorific: '어머니',
+      honorificOptions: [
+        { value: '어머니', label: '어머니' },
+        { value: '엄마', label: '엄마' },
+        { value: '어머님', label: '어머님' },
+        { value: '아버지', label: '아버지' },
+        { value: '아빠', label: '아빠' },
+        { value: '아버님', label: '아버님' },
+        { value: '__custom__', label: '직접 입력' }
+      ]
+    },
+    chronicler: {
+      defaultSender: '다정한 기록가',
+      senderOptions: [
+        { value: '다정한 기록가', label: '다정한 기록가' },
+        { value: '배우자·형제', label: '배우자·형제' },
+        { value: '제자', label: '제자' },
+        { value: '후배', label: '후배' },
+        { value: '친구·지인', label: '친구·지인' },
+        { value: '__custom__', label: '직접 입력(이름)' }
+      ],
+      defaultHonorific: '저자님',
+      honorificOptions: [
+        { value: '저자님', label: '저자님' },
+        { value: '선생님', label: '선생님' },
+        { value: '어르신', label: '어르신' },
+        { value: '선배님', label: '선배님' },
+        { value: '__custom__', label: '직접 입력' }
+      ]
+    }
+  };
+
+  function getRoleDropdownPreset(role) {
+    return ROLE_DROPDOWN_PRESETS[role] || ROLE_DROPDOWN_PRESETS.child;
+  }
+
   /* 상대방 입력 텍스트에서 말투 역할 자동 추론 */
   function detectRoleFromName(partnerName, currentRole) {
     var name = String(partnerName || '').replace(/\s+/g, '');
@@ -542,8 +637,9 @@
     if (!c) {
       return getRoleMeta(role).defaultAuthor;
     }
-    if (role === 'chronicler' && !/(님|선생님|어르신|어머니|아버지|할머니|할아버지|엄마|아빠)$/.test(c)) {
-      return c + ' 님';
+    /* 성함만 단독으로 입력되어 들어온 경우에도 예우 호칭을 자동 결합하여 성함 단독 호명 원천 차단 */
+    if (!/(님|선생님|선배님|어르신|어머니|어머님|아버지|아버님|할머니|할아버지|외할머니|외할아버지|엄마|아빠|오늘의\s*나)$/.test(c)) {
+      return c + ' 저자님';
     }
     return c;
   }
@@ -1305,11 +1401,15 @@
 
   global.KGAB_FAMILY_DATA = {
     WEEKS: WEEKS,
+    ROLE_DROPDOWN_PRESETS: ROLE_DROPDOWN_PRESETS,
+    getRoleDropdownPreset: getRoleDropdownPreset,
     hasBatchim: hasBatchim,
     josa: josa,
+    attachJosa: attachJosa,
     detectRoleFromName: detectRoleFromName,
     getRoleMeta: getRoleMeta,
     getWeekByNumber: getWeekByNumber,
+    formatHonorificCall: formatHonorificCall,
     formatQuestionByRole: formatQuestionByRole,
     extractKeyPhrase: extractKeyPhrase,
     correctVoiceMisrecognition: correctVoiceMisrecognition,

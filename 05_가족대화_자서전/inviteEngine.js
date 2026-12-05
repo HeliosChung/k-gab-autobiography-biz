@@ -130,11 +130,25 @@
     }
   }
 
-  function saveLocalVoicePack(packId, questionAudioList, onDone) {
+  function saveLocalVoicePack(packId, voicePayload, onDone) {
     var id = String(packId || generateAudioId());
+    var refDataUrl = '';
+    var durSec = 0;
+    var qAudios = [];
+    if (typeof voicePayload === 'string') {
+      refDataUrl = voicePayload;
+    } else if (Array.isArray(voicePayload)) {
+      qAudios = voicePayload.slice(0);
+    } else if (voicePayload && typeof voicePayload === 'object') {
+      refDataUrl = String(voicePayload.refVoiceDataUrl || '');
+      durSec = Number(voicePayload.durationSec) || 0;
+      qAudios = Array.isArray(voicePayload.questionsAudio) ? voicePayload.questionsAudio.slice(0) : [];
+    }
     var record = {
       id: id,
-      questionsAudio: Array.isArray(questionAudioList) ? questionAudioList.slice(0) : [],
+      refVoiceDataUrl: refDataUrl,
+      durationSec: durSec,
+      questionsAudio: qAudios,
       savedAt: Date.now()
     };
     memoryVoiceStore[id] = record;
@@ -176,7 +190,7 @@
     }
     if (memoryVoiceStore[id]) {
       if (onDone) {
-        onDone(memoryVoiceStore[id].questionsAudio || []);
+        onDone(memoryVoiceStore[id]);
       }
       return;
     }
@@ -187,10 +201,10 @@
         var req = store.get(id);
         req.onsuccess = function () {
           var res = req.result;
-          if (res && Array.isArray(res.questionsAudio)) {
+          if (res) {
             memoryVoiceStore[id] = res;
             if (onDone) {
-              onDone(res.questionsAudio);
+              onDone(res);
             }
           } else if (onDone) {
             onDone(null);
@@ -260,7 +274,7 @@
     return clean;
   }
 
-  function uploadVoicePackToSupabase(questionAudioList, cfgInput, onSuccess, onError) {
+  function uploadVoicePackToSupabase(voicePayload, cfgInput, onSuccess, onError) {
     var cfg = cfgInput && cfgInput.url ? {
       url: String(cfgInput.url).replace(/\/+$/, '').trim(),
       anonKey: String(cfgInput.anonKey || '').trim(),
@@ -283,9 +297,14 @@
     var audioId = generateAudioId();
     var objectPath = 'kgab_voice_' + audioId + '.json';
     var endpoint = cfg.url + '/storage/v1/object/' + encodeURIComponent(cfg.bucket) + '/' + encodeURIComponent(objectPath);
+    var refUrl = (typeof voicePayload === 'string') ? voicePayload : ((voicePayload && voicePayload.refVoiceDataUrl) || '');
+    var durSec = (voicePayload && typeof voicePayload === 'object') ? (Number(voicePayload.durationSec) || 0) : 0;
+    var qAudios = Array.isArray(voicePayload) ? voicePayload : ((voicePayload && Array.isArray(voicePayload.questionsAudio)) ? voicePayload.questionsAudio : []);
     var bodyPayload = JSON.stringify({
       audioId: audioId,
-      questionsAudio: Array.isArray(questionAudioList) ? questionAudioList : [],
+      refVoiceDataUrl: refUrl,
+      durationSec: durSec,
+      questionsAudio: qAudios,
       createdAt: Date.now()
     });
 
@@ -352,9 +371,9 @@
         }
         return res.json();
       }).then(function (data) {
-        if (data && Array.isArray(data.questionsAudio)) {
+        if (data && (data.refVoiceDataUrl || Array.isArray(data.questionsAudio))) {
           if (onSuccess) {
-            onSuccess(data.questionsAudio);
+            onSuccess(data);
           }
         } else if (onError) {
           onError('음성 데이터 형식이 올바르지 않습니다.');
@@ -389,9 +408,10 @@
     }
 
     var compact = {
-      v: 3,
+      v: 4,
       p: String(payload.partnerName || '가족').trim(),
-      a: String(payload.authorName || '어머니').trim(),
+      a: String(payload.authorHonorific || payload.authorName || '어머니').trim(),
+      an: String(payload.authorName || '').trim(),
       r: String(payload.role || 'child'),
       w: parseInt(payload.week, 10) || 1,
       q: cleanQuestions
@@ -464,10 +484,13 @@
       }
     }
 
+    var parsedHonorific = String(parsed.a || parsed.authorHonorific || '저자님').trim();
+    var parsedBookName = String(parsed.an || parsed.authorName || '').trim();
     return {
       inviteId: hashInviteKey(token + '|' + (audioId || '')),
       partnerName: String(parsed.p || parsed.partnerName || '가족').trim(),
-      authorName: String(parsed.a || parsed.authorName || '저자님').trim(),
+      authorHonorific: parsedHonorific,
+      authorName: parsedBookName,
       role: String(parsed.r || parsed.role || 'child'),
       week: parseInt(parsed.w || parsed.week, 10) || 1,
       questions: questions,
@@ -540,30 +563,44 @@
     }
   }
 
+  function safeHonorific(call, role) {
+    if (global.KGAB_FAMILY_DATA && global.KGAB_FAMILY_DATA.formatHonorificCall) {
+      return global.KGAB_FAMILY_DATA.formatHonorificCall(call, role);
+    }
+    var trimmed = String(call || '').trim();
+    if (!trimmed) {
+      if (role === 'grandchild') {
+        return '할머니';
+      }
+      if (role === 'child') {
+        return '어머니';
+      }
+      return '저자님';
+    }
+    return trimmed;
+  }
+
   function getSampleFilialQuestions(role, authorCallName) {
-    var call = String(authorCallName || '').trim();
+    var call = safeHonorific(authorCallName, role);
     if (role === 'grandchild') {
-      var gCall = call || '할머니';
       return [
-        gCall + ', 어릴 때 제일 좋아하셨던 간식이나 음식은 뭐였어요?',
-        gCall + josa(gCall, '이', '가') + ' 저만했을 때 동네 친구들하고 제일 재미있게 놀던 놀이가 궁금해요!',
+        call + ', 어릴 때 제일 좋아하셨던 간식이나 음식은 뭐였어요?',
+        call + '께서 저만했을 때 동네 친구들하고 제일 재미있게 놀던 놀이가 궁금해요!',
         '우리 부모님이 어릴 때 말썽 피웠던 재미있는 기억 하나만 알려주세요!',
-        gCall + josa(gCall, '이', '가') + ' 살면서 저한테 꼭 물려주고 싶은 지혜 한마디가 있으세요?'
+        call + '께서 살면서 저한테 꼭 물려주고 싶은 지혜 한마디가 있으세요?'
       ];
     }
     if (role === 'chronicler') {
-      var rCall = call || '저자님';
       return [
-        rCall + ', 어린 시절 고향 집에서 가장 기억에 남는 음식이나 냄새가 있으신가요?',
+        call + ', 어린 시절 고향 집에서 가장 기억에 남는 음식이나 냄새가 있으신가요?',
         '젊은 시절 가장 가슴 뛰게 만들었던 노래나 아끼던 물건은 무엇이었나요?',
         '살아오시며 가장 뿌듯하고 자랑스러웠던 순간 하나를 들려주시겠어요?',
         '다음 세대와 가족들에게 꼭 전해 주고 싶은 삶의 지혜 한마디는 무엇인가요?'
       ];
     }
-    var cCall = call || '어머니';
     return [
-      cCall + ', 어릴 적 고향 집에서 제일 맛있게 드셨던 음식 기억나세요?',
-      '스무 살 무렵에 ' + cCall + josa(cCall, '이', '가') + ' 제일 아끼던 물건이나 좋아하던 노래는 뭐였어요?',
+      call + ', 어릴 적 고향 집에서 제일 맛있게 드셨던 음식 기억나세요?',
+      '스무 살 무렵에 ' + call + '께서 제일 아끼던 물건이나 좋아하던 노래는 뭐였어요?',
       '저 키우시면서 제일 웃겼거나 뿌듯하셨던 날 하나만 들려주세요.',
       '앞으로 저랑 같이 가 보고 싶은 곳이나 드시고 싶은 음식이 있으세요?'
     ];
@@ -571,15 +608,15 @@
 
   function buildKakaoShareMessage(payload, url, hasRecordedVoice) {
     var sender = payload.partnerName || '가족';
-    var author = payload.authorName || '부모님';
+    var authorCall = safeHonorific(payload.authorHonorific || payload.authorName, payload.role);
     var subjectParticle = josa(sender, '이', '가');
     if (hasRecordedVoice) {
-      return '💌 ' + sender + '의 실제 목소리와 질문이 도착했어요!\n\n' +
-        author + ', 아래 파란 글씨를 꾹 누르시면 ' + sender + '의 녹음된 목소리로 질문이 바로 들려요. 편하게 말로 대답해 주세요!\n\n' +
+      return '💌 ' + sender + '의 30초 기준 목소리와 질문이 도착했어요!\n\n' +
+        authorCall + ', 아래 파란 글씨를 꾹 누르시면 ' + sender + '의 녹음된 따뜻한 목소리와 질문이 바로 들려요. 편하게 말로 대답해 주세요!\n\n' +
         url;
     }
     return '💌 ' + sender + '에게서 안부 질문이 도착했어요!\n\n' +
-      author + ', 아래 파란 글씨를 꾹 누르시면 ' + sender + subjectParticle + ' 여쭤보는 질문이 다정한 목소리로 바로 열려요. 편하게 말로 대답해 주세요!\n\n' +
+      authorCall + ', 아래 파란 글씨를 꾹 누르시면 ' + sender + subjectParticle + ' 여쭤보는 질문이 다정한 목소리로 바로 열려요. 편하게 말로 대답해 주세요!\n\n' +
       url;
   }
 

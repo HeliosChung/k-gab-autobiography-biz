@@ -898,9 +898,40 @@ window.KGAB_WALK.scribeEngine = (function () {
     return { correctedText: text, corrections: corrections };
   }
 
-  function analyzeVoiceUtterance(rawText, avgConfidence) {
+  function hasBatchim(word) {
+    var s = String(word || "").trim();
+    if (!s) return false;
+    var code = s.charCodeAt(s.length - 1);
+    if (code < 0xAC00 || code > 0xD7A3) return false;
+    return ((code - 0xAC00) % 28) !== 0;
+  }
+
+  function attachJosa(word, type) {
+    var w = String(word || "").trim();
+    if (!w) return "";
+    var b = hasBatchim(w);
+    if (type === "이/가") return w + (b ? "이" : "가");
+    if (type === "은/는") return w + (b ? "은" : "는");
+    if (type === "을/를") return w + (b ? "을" : "를");
+    if (type === "과/와") return w + (b ? "과" : "와");
+    if (type === "이에요/예요") return w + (b ? "이에요" : "예요");
+    if (type === "께서") return w + "께서";
+    return w;
+  }
+
+  function formatAuthorHonorific(authorName, authorHonorific) {
+    var candidate = String(authorHonorific || authorName || "").trim();
+    if (!candidate) return "저자님";
+    if (/(님|선생님|어르신|어머니|어머님|아버지|아버님|엄마|아빠|할머니|할아버지|외할머니|외할아버지|선배님|오늘의 나)$/.test(candidate)) {
+      return candidate;
+    }
+    return candidate + " 저자님";
+  }
+
+  function analyzeVoiceUtterance(rawText, avgConfidence, authorHonorific) {
     var corr = correctVoiceMisrecognition(rawText);
     var corrected = corr.correctedText;
+    var call = formatAuthorHonorific("", authorHonorific);
     var entities = [];
     var seen = {};
 
@@ -946,7 +977,7 @@ window.KGAB_WALK.scribeEngine = (function () {
         correctedText: corrected,
         corrections: corr.corrections,
         needsClarification: true,
-        clarificationText: "방금 말씀하신 부분이 조금 흐리게 들렸어요. 어떤 이야기인지 한 번만 더 천천히 들려주실 수 있을까요?",
+        clarificationText: call + ", 방금 말씀하신 부분이 조금 흐리게 들렸어요. 어떤 이야기인지 한 번만 더 천천히 들려주실 수 있을까요?",
         summaryReply: "",
         primaryTopic: ""
       };
@@ -954,9 +985,10 @@ window.KGAB_WALK.scribeEngine = (function () {
 
     var primary = entities[0] || "";
     var secondary = entities[1] || "";
+    var pairText = primary ? ("\"" + primary + "\"" + (secondary ? (attachJosa(primary, "과/와").slice(primary.length) + " \"" + secondary + "\"") : "")) : "";
     var reply = primary
-      ? ("🌿 \"" + primary + "\"" + (secondary ? ("와 \"" + secondary + "\"") : "") + "에 담긴 소중한 장면을 생생하게 잘 받아 적었습니다. 저자님만의 입말이 따뜻하게 살아 있네요!")
-      : "🌿 저자님의 소중한 추억 이야기가 한 편의 장면으로 잘 담겼습니다. 고유의 입말은 그대로 살려 두었습니다.";
+      ? ("🌿 " + attachJosa(call, "께서") + " 들려주신 " + pairText + "의 소중한 장면을 생생하게 잘 받아 적었습니다. " + call + "만의 입말이 따뜻하게 살아 있네요!")
+      : ("🌿 " + attachJosa(call, "께서") + " 들려주신 소중한 추억 이야기가 한 편의 장면으로 잘 담겼습니다. 고유의 입말은 그대로 살려 두었습니다.");
 
     return {
       correctedText: corrected,
@@ -970,6 +1002,9 @@ window.KGAB_WALK.scribeEngine = (function () {
 
   return {
     cleanDictation: cleanDictation,
+    hasBatchim: hasBatchim,
+    attachJosa: attachJosa,
+    formatAuthorHonorific: formatAuthorHonorific,
     extractSceneFacts: extractSceneFacts,
     extractDialectExpressions: extractDialectExpressions,
     detectSensitiveInfo: detectSensitiveInfo,

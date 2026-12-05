@@ -182,6 +182,8 @@ window.KGAB_WALK.createAppendOnlySpeechBuffer = function (initialText) {
     }
     return {
       fontZoomIdx: 0,
+      authorName: "",
+      authorHonorific: "저자님",
       voiceConsent: false,
       inputMode: "voice",
       skipVoiceSample: false,
@@ -689,6 +691,8 @@ window.KGAB_WALK.createAppendOnlySpeechBuffer = function (initialText) {
     };
 
     var payload = {
+      authorName: state.authorName || "",
+      authorHonorific: state.authorHonorific || "저자님",
       voiceConsent: state.voiceConsent,
       inputMode: state.inputMode === "text" ? "text" : "voice",
       skipVoiceSample: Boolean(state.skipVoiceSample),
@@ -755,6 +759,10 @@ window.KGAB_WALK.createAppendOnlySpeechBuffer = function (initialText) {
       var raw = window.localStorage.getItem(STORAGE_KEY);
       if (!raw) return;
       var parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") {
+        state.authorName = String(parsed.authorName || "").trim();
+        state.authorHonorific = String(parsed.authorHonorific || "저자님").trim() || "저자님";
+      }
       if (parsed && Array.isArray(parsed.scenes) && parsed.scenes.length >= 5) {
         state.voiceConsent = Boolean(parsed.voiceConsent);
         state.inputMode = parsed.inputMode === "text" ? "text" : "voice";
@@ -2211,7 +2219,10 @@ window.KGAB_WALK.createAppendOnlySpeechBuffer = function (initialText) {
     if (sc) {
       if (recRuntime.mode === "voice" && finalText) {
         if (window.KGAB_WALK && window.KGAB_WALK.scribeEngine && window.KGAB_WALK.scribeEngine.analyzeVoiceUtterance) {
-          voiceAnalysis = window.KGAB_WALK.scribeEngine.analyzeVoiceUtterance(finalText, avgConf);
+          var effectiveHonorific = window.KGAB_WALK.scribeEngine.formatAuthorHonorific
+            ? window.KGAB_WALK.scribeEngine.formatAuthorHonorific(state.authorName, state.authorHonorific)
+            : (state.authorHonorific || "저자님");
+          voiceAnalysis = window.KGAB_WALK.scribeEngine.analyzeVoiceUtterance(finalText, avgConf, effectiveHonorific);
           sc.story = voiceAnalysis.correctedText || finalText;
           speechBuffer.syncManualEdit(sc.story);
         } else {
@@ -3533,8 +3544,24 @@ window.KGAB_WALK.createAppendOnlySpeechBuffer = function (initialText) {
       applyFontZoom((state.fontZoomIdx + 1) % FONT_ZOOM_MODES.length, true);
     });
 
-    // 공용 기기 2단계 안전 초기화
+    // 공용 기기 2단계 안전 초기화 & 저자 성함/호칭 분리 입력
     $("new-author-reset-btn").addEventListener("click", handleNewAuthorTwoStepReset);
+    var authorCoverInp = $("author-cover-name-input");
+    var authorHonInp = $("author-honorific-input");
+    if (authorCoverInp) {
+      authorCoverInp.value = state.authorName || "";
+      authorCoverInp.addEventListener("input", function () {
+        state.authorName = authorCoverInp.value.trim();
+        scheduleAutoSave();
+      });
+    }
+    if (authorHonInp) {
+      authorHonInp.value = state.authorHonorific || "저자님";
+      authorHonInp.addEventListener("input", function () {
+        state.authorHonorific = authorHonInp.value.trim() || "저자님";
+        scheduleAutoSave();
+      });
+    }
 
     // 추가 장면 삭제
     $("remove-extra-scene-btn").addEventListener("click", removeCurrentExtraScene);

@@ -111,6 +111,7 @@ window.KGAB.studioView = (function () {
     undoStack: [],
     editHistory: [],
     authorName: "",
+    authorHonorific: "",
     lastSavedAt: null,
     finalSavedAt: null,
     energyDiagnosis: {
@@ -167,6 +168,17 @@ window.KGAB.studioView = (function () {
   function getEffectiveAuthorName() {
     var trimmed = String(state.authorName || "").trim();
     return trimmed || DEFAULT_AUTHOR_FALLBACK;
+  }
+
+  function getEffectiveAuthorHonorific() {
+    var eng = getEngine();
+    if (eng && eng.formatAuthorHonorific) {
+      return eng.formatAuthorHonorific(state.authorName, state.authorHonorific);
+    }
+    var hon = String(state.authorHonorific || "").trim();
+    if (hon) return hon;
+    var nm = String(state.authorName || "").trim();
+    return nm ? (nm + " 저자님") : "저자님";
   }
 
   function getEffectiveTitle(weekObj) {
@@ -256,6 +268,7 @@ window.KGAB.studioView = (function () {
       if (!store.byWeek) store.byWeek = {};
       store.lastWeek = state.selectedWeek;
       store.authorName = state.authorName;
+    store.authorHonorific = state.authorHonorific;
       store.energyDiagnosis = state.energyDiagnosis;
       store.studioCollapsed = state.collapsedSections;
       store.byWeek[String(state.selectedWeek)] = {
@@ -286,6 +299,9 @@ window.KGAB.studioView = (function () {
     var store = readAllStorage();
     if (store.authorName !== undefined) {
       state.authorName = store.authorName === "\uAE40\uC601\uC219" ? "" : String(store.authorName || "");
+    }
+    if (store.authorHonorific !== undefined) {
+      state.authorHonorific = String(store.authorHonorific || "");
     }
     var rec = readWeekRecord(weekNum);
     state.qa = rec.qa;
@@ -2202,8 +2218,10 @@ window.KGAB.studioView = (function () {
 
       '          <div class="studio-action-bar">' +
       '            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">' +
-      '              <label for="studio-author-name" style="font-size:0.86rem; font-weight:700; color:var(--navy-800);">저자님 성함(가명 가능):</label>' +
-      '              <input id="studio-author-name" class="form-control" style="padding:8px 12px; width:150px;" value="' + escapeHtml(state.authorName) + '" placeholder="예: 홍길동">' +
+      '              <label for="studio-author-name" style="font-size:0.86rem; font-weight:700; color:var(--navy-800);">책 표지 성함:</label>' +
+      '              <input id="studio-author-name" class="form-control" style="padding:8px 12px; width:136px;" value="' + escapeHtml(state.authorName) + '" placeholder="예: 홍길동">' +
+      '              <label for="studio-author-honorific" style="font-size:0.86rem; font-weight:700; color:var(--navy-800);">대화·낭독 호칭:</label>' +
+      '              <input id="studio-author-honorific" class="form-control" style="padding:8px 12px; width:136px;" value="' + escapeHtml(state.authorHonorific) + '" placeholder="예: 저자님, 어머니">' +
       '              <button type="button" class="btn btn-ghost btn-sm" id="view-prompt-btn">📄 원고 다듬기 원칙</button>' +
       '            </div>' +
       '            <div style="display:flex; gap:8px; flex-wrap:wrap;">' +
@@ -3701,6 +3719,15 @@ window.KGAB.studioView = (function () {
       authorInput.addEventListener("input", function () {
         state.authorName = authorInput.value.trim();
         persistState();
+        updateLivePaperBookDom();
+      });
+    }
+
+    var honorificInput = document.getElementById("studio-author-honorific");
+    if (honorificInput) {
+      honorificInput.addEventListener("input", function () {
+        state.authorHonorific = honorificInput.value.trim();
+        persistState();
       });
     }
 
@@ -4835,7 +4862,7 @@ window.KGAB.studioView = (function () {
 
       if (activeSess.committedText && window.KGAB && window.KGAB.redPenEngine && window.KGAB.redPenEngine.analyzeVoiceUtterance) {
         var avgConf = activeSess.confCount > 0 ? (activeSess.confSum / activeSess.confCount) : -1;
-        analysisFeedback = window.KGAB.redPenEngine.analyzeVoiceUtterance(activeSess.committedText, avgConf);
+        analysisFeedback = window.KGAB.redPenEngine.analyzeVoiceUtterance(activeSess.committedText, avgConf, getEffectiveAuthorHonorific());
         if (analysisFeedback.correctedText && analysisFeedback.correctedText !== activeSess.committedText) {
           activeSess.committedText = analysisFeedback.correctedText;
           applyVoiceBufferToTarget(activeSess, activeSess.committedText, "");
@@ -4942,6 +4969,7 @@ window.KGAB.studioView = (function () {
     state.hydrated = false;
     state.selectedWeek = 1;
     state.authorName = "";
+    state.authorHonorific = "";
     state.qa = createDefaultQuestionState(getWeekObjByNum(1));
     state.extraStories = [];
     state.extraFreeText = "";
