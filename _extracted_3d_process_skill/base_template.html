@@ -1,0 +1,1347 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>3D 공정 시뮬레이터 · 표준 베이스 템플릿</title>
+  <style>
+    :root {
+      --bg-top: #f2f7fa;
+      --bg-bottom: #e2ecf2;
+      --panel: rgba(255, 255, 255, 0.90);
+      --panel-strong: rgba(250, 253, 255, 0.96);
+      --line: rgba(24, 62, 86, 0.13);
+      --text: #132c3a;
+      --muted: #537080;
+      --accent: #009fc2;
+      --accent-2: #1f6eff;
+      --pass: #00a870;
+      --warn: #e88a1a;
+      --shadow: 0 14px 36px rgba(19, 44, 58, 0.12);
+      --sub-size: 16px;
+    }
+    body.sub-lg { --sub-size: 20px; }
+    body.sub-xl { --sub-size: 25px; }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      overflow: hidden;
+      background: linear-gradient(180deg, var(--bg-top), var(--bg-bottom));
+      color: var(--text);
+      font-family: Pretendard, "Noto Sans KR", "Malgun Gothic", -apple-system, sans-serif;
+    }
+    #scene { position: fixed; inset: 0; }
+    .glass {
+      background: linear-gradient(180deg, var(--panel-strong), var(--panel));
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+    }
+
+    /* 상단 헤더 & 누적 생산량 */
+    #topBar {
+      position: fixed;
+      top: 12px; left: 14px; right: 14px;
+      z-index: 25;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      pointer-events: none;
+    }
+    .titleBox, .counterBox {
+      pointer-events: auto;
+      border-radius: 16px;
+      padding: 11px 16px;
+    }
+    .titleBox h1 { margin: 0; font-size: 17px; letter-spacing: -0.02em; }
+    .titleBox p { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+    .counterBox {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      white-space: nowrap;
+    }
+    .statusPill {
+      display: inline-flex; align-items: center; gap: 7px;
+      font-size: 12px; font-weight: 700; color: var(--text);
+      padding: 6px 10px; border-radius: 999px;
+      background: rgba(0, 168, 112, 0.10);
+      border: 1px solid rgba(0, 168, 112, 0.25);
+    }
+    .lamp {
+      width: 9px; height: 9px; border-radius: 50%;
+      background: var(--pass);
+      box-shadow: 0 0 10px rgba(0, 168, 112, 0.6);
+    }
+    .lamp.idle { background: var(--muted); box-shadow: none; }
+    .prodCounter { text-align: right; }
+    .prodCounter span { display: block; font-size: 10px; color: var(--muted); font-weight: 700; }
+    .prodCounter strong { font-size: 20px; color: var(--accent-2); font-variant-numeric: tabular-nums; }
+
+    /* 상단 단계별 스테퍼 */
+    #stepper {
+      position: fixed;
+      top: 78px; left: 14px; right: 14px;
+      z-index: 24;
+      display: grid;
+      gap: 8px;
+      pointer-events: auto;
+    }
+    .stepTab {
+      position: relative;
+      overflow: hidden;
+      appearance: none;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.84);
+      color: var(--muted);
+      border-radius: 12px;
+      padding: 9px 11px 12px;
+      text-align: left;
+      cursor: pointer;
+      transition: transform 0.15s, border-color 0.2s, background 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .stepTab:hover { transform: translateY(-1px); border-color: rgba(0, 159, 194, 0.45); }
+    .stepTab.active {
+      background: #ffffff;
+      color: var(--text);
+      border-color: var(--accent);
+      box-shadow: 0 6px 18px rgba(0, 159, 194, 0.16);
+    }
+    .stepTab.done { border-color: rgba(0, 168, 112, 0.45); color: #164838; }
+    .stepNum {
+      flex: 0 0 24px; height: 24px; border-radius: 50%;
+      display: grid; place-items: center;
+      font-size: 12px; font-weight: 800;
+      background: rgba(19, 44, 58, 0.09); color: var(--text);
+    }
+    .stepTab.active .stepNum { background: var(--accent); color: #ffffff; }
+    .stepTab.done .stepNum { background: var(--pass); color: #ffffff; }
+    .stepMeta { min-width: 0; }
+    .stepMeta b { display: block; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .stepMeta small { display: block; font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .stepProgress {
+      position: absolute; left: 0; bottom: 0; height: 4px; width: 0%;
+      background: linear-gradient(90deg, var(--accent-2), var(--accent));
+      transition: width 0.08s linear;
+    }
+    .stepTab.done .stepProgress { width: 100% !important; background: var(--pass); }
+
+    /* 좌측 공정 상세 패널 */
+    #infoPanel {
+      position: fixed;
+      left: 14px; top: 144px; bottom: 134px;
+      width: 330px;
+      border-radius: 18px;
+      padding: 15px;
+      z-index: 22;
+      overflow-y: auto;
+    }
+    .eyebrow {
+      font-size: 11px; font-weight: 800; color: var(--accent);
+      letter-spacing: 0.12em; text-transform: uppercase;
+    }
+    #stepName { margin: 6px 0 6px; font-size: 21px; line-height: 1.25; }
+    #stepDesc { margin: 0; font-size: 13px; line-height: 1.6; color: #3d5a69; }
+    .ccpBox {
+      margin-top: 12px;
+      padding: 11px 12px;
+      border-radius: 12px;
+      background: rgba(0, 159, 194, 0.07);
+      border: 1px solid rgba(0, 159, 194, 0.22);
+    }
+    .ccpHead {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 12px; font-weight: 700;
+    }
+    .ccpBadge {
+      padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 800;
+      background: rgba(19, 44, 58, 0.10); color: var(--muted);
+    }
+    .ccpBadge.pass { background: var(--pass); color: #ffffff; }
+    .ccpBarWrap {
+      margin-top: 8px; height: 8px; border-radius: 999px;
+      background: rgba(19, 44, 58, 0.10); overflow: hidden;
+    }
+    .ccpBar {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--accent-2), var(--pass));
+    }
+    .metrics {
+      margin-top: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    }
+    .metric {
+      padding: 9px 10px; border-radius: 11px;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(19, 44, 58, 0.07);
+    }
+    .metric span { display: block; font-size: 10px; color: var(--muted); font-weight: 700; }
+    .metric strong { display: block; margin-top: 3px; font-size: 12px; line-height: 1.35; }
+    .logWrap { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
+    .logWrap h3 { margin: 0 0 6px; font-size: 12px; color: var(--muted); }
+    #logs { display: grid; gap: 5px; font-size: 11.5px; color: #405c6b; }
+
+    /* 실시간 자막 바 */
+    #subtitleBar {
+      position: fixed;
+      left: 50%; bottom: 88px;
+      transform: translateX(-50%);
+      max-width: min(860px, calc(100vw - 380px));
+      z-index: 26;
+      padding: 10px 20px;
+      border-radius: 14px;
+      background: rgba(13, 28, 39, 0.88);
+      color: #ffffff;
+      font-size: var(--sub-size);
+      font-weight: 600;
+      line-height: 1.45;
+      text-align: center;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.24);
+      transition: opacity 0.2s;
+      pointer-events: none;
+    }
+    #subtitleBar.empty { opacity: 0; }
+
+    /* 하단 컨트롤 독 */
+    #bottomDock {
+      position: fixed;
+      left: 14px; right: 14px; bottom: 12px;
+      z-index: 25;
+      border-radius: 16px;
+      padding: 10px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .ctrlGroup { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .btn, .sel {
+      appearance: none;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.88);
+      color: var(--text);
+      padding: 0 11px;
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn.primary {
+      background: linear-gradient(135deg, #00b8d9, #1f8bff);
+      color: #ffffff;
+      border: none;
+    }
+    .btn.active {
+      background: rgba(0, 159, 194, 0.15);
+      border-color: var(--accent);
+      color: #005d75;
+    }
+    .sel { max-width: 155px; font-weight: 500; }
+    .rangePill {
+      display: inline-flex; align-items: center; gap: 5px;
+      height: 38px; padding: 0 9px; border-radius: 10px;
+      border: 1px solid var(--line); background: rgba(255, 255, 255, 0.72);
+      font-size: 11px; color: var(--muted); font-weight: 700;
+    }
+    .rangePill input { width: 58px; accent-color: var(--accent); }
+
+    /* 배치 완료 요약 모달 */
+    #batchModal {
+      position: fixed; inset: 0;
+      z-index: 40;
+      display: none;
+      place-items: center;
+      background: rgba(11, 25, 36, 0.45);
+      backdrop-filter: blur(6px);
+      padding: 16px;
+    }
+    #batchModal.open { display: grid; }
+    .modalCard {
+      width: min(460px, 94vw);
+      border-radius: 22px;
+      padding: 24px 26px;
+      background: #ffffff;
+      border: 1px solid var(--line);
+      box-shadow: 0 24px 60px rgba(10, 24, 36, 0.28);
+      text-align: center;
+    }
+    .modalTag {
+      display: inline-block; padding: 4px 12px; border-radius: 999px;
+      background: rgba(0, 168, 112, 0.12); color: var(--pass);
+      font-size: 12px; font-weight: 800;
+    }
+    .modalCard h2 { margin: 10px 0 6px; font-size: 24px; }
+    .modalCard p { margin: 0; font-size: 13.5px; color: var(--muted); line-height: 1.55; }
+    .modalStats {
+      margin: 18px 0;
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+    }
+    .mStat {
+      padding: 12px 8px; border-radius: 12px;
+      background: #f4f8fb; border: 1px solid var(--line);
+    }
+    .mStat span { display: block; font-size: 11px; color: var(--muted); }
+    .mStat strong { display: block; margin-top: 4px; font-size: 18px; color: var(--text); }
+    .modalActions { display: flex; gap: 8px; justify-content: center; }
+
+    @media (max-width: 980px) {
+      #infoPanel { display: none; }
+      #subtitleBar { max-width: calc(100vw - 28px); bottom: 130px; }
+    }
+    @media (max-width: 680px) {
+      #stepper { top: 86px; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)) !important; }
+      .stepMeta small { display: none; }
+      .counterBox { padding: 8px 12px; }
+      #bottomDock { padding: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="scene"></div>
+
+  <header id="topBar">
+    <div class="titleBox glass">
+      <h1 id="appTitle"></h1>
+      <p id="appSubtitle"></p>
+    </div>
+    <div class="counterBox glass">
+      <span class="statusPill"><span class="lamp idle" id="statusLamp"></span><span id="statusText">대기 중</span></span>
+      <div class="prodCounter">
+        <span>누적 생산량</span>
+        <strong id="prodCount">0 배치</strong>
+      </div>
+    </div>
+  </header>
+
+  <nav id="stepper" aria-label="공정 단계 선택"></nav>
+
+  <aside id="infoPanel" class="glass">
+    <div class="eyebrow" id="stepEyebrow">STEP 01</div>
+    <h2 id="stepName"></h2>
+    <p id="stepDesc"></p>
+
+    <div class="ccpBox">
+      <div class="ccpHead">
+        <span id="ccpTitle">품질 / CCP 검사</span>
+        <span class="ccpBadge" id="ccpBadge">대기</span>
+      </div>
+      <div style="margin-top:4px;font-size:11.5px;color:#4a6777;" id="ccpTarget"></div>
+      <div class="ccpBarWrap"><div class="ccpBar" id="ccpBar"></div></div>
+    </div>
+
+    <div class="metrics">
+      <div class="metric"><span>핵심 설비</span><strong id="mEquip"></strong></div>
+      <div class="metric"><span>주요 작업</span><strong id="mTask"></strong></div>
+      <div class="metric"><span>품질 기준</span><strong id="mQa"></strong></div>
+      <div class="metric"><span>디지털 추적</span><strong id="mDigital"></strong></div>
+    </div>
+
+    <div class="logWrap">
+      <h3>실시간 공정 이벤트 로그</h3>
+      <div id="logs"></div>
+    </div>
+  </aside>
+
+  <div id="subtitleBar" class="empty" aria-live="polite"></div>
+
+  <footer id="bottomDock" class="glass">
+    <div class="ctrlGroup">
+      <button class="btn primary" id="playBtn">▶ 시작</button>
+      <button class="btn" id="resetBtn">↺ 리셋</button>
+      <button class="btn" id="speedBtn">배속 1x</button>
+    </div>
+
+    <div class="ctrlGroup" aria-label="시점 프리셋">
+      <button class="btn" data-cam="overview">전체 시점</button>
+      <button class="btn" data-cam="station">설비 시점</button>
+      <button class="btn active" data-cam="follow">공정 추적</button>
+      <button class="btn" id="subSizeBtn" title="자막 글자 크기 조절">자막 가+</button>
+    </div>
+
+    <div class="ctrlGroup" aria-label="음성 제어">
+      <button class="btn" id="speakBtn">🔊 다시 듣기</button>
+      <button class="btn active" id="autoVoiceBtn">자동 음성 ON</button>
+      <select class="sel" id="voiceSelect" aria-label="한국어 음성 선택"><option>한국어 음성 검색 중…</option></select>
+      <label class="rangePill">속도 <input id="voiceRate" type="range" min="0.80" max="1.20" step="0.05" value="0.95"><span id="rateVal">0.95×</span></label>
+    </div>
+  </footer>
+
+  <div id="batchModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modalCard">
+      <span class="modalTag">✓ 전 공정 기준 충족 완료</span>
+      <h2 id="modalTitle">1 배치 생산 완료</h2>
+      <p id="modalSummary"></p>
+      <div class="modalStats">
+        <div class="mStat"><span>완료 공정</span><strong id="msSteps">5 / 5</strong></div>
+        <div class="mStat"><span>품질 적합률</span><strong style="color:var(--pass);">100%</strong></div>
+        <div class="mStat"><span>누적 생산량</span><strong id="msTotal">1 배치</strong></div>
+      </div>
+      <div class="modalActions">
+        <button class="btn primary" id="nextBatchBtn">▶ 다음 배치 생산 시작</button>
+        <button class="btn" id="closeModalBtn">화면 계속 보기</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+    }
+  }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+    /* =========================================================================
+     * 1. PROCESS_CONFIG — 어떤 공정이든 이 JSON 데이터만 교체하면 즉시 동작합니다.
+     * ========================================================================= */
+    const PROCESS_CONFIG = {
+      title: '스마트 식품·공방 제조 공정 3D 시뮬레이터 (표준 예시)',
+      subtitle: '원료 계량 → 배합·성형 → 가열 살균(CCP-1) → 냉각·포장 → 금속검출(CCP-2) · 출하',
+      unitName: '배치',
+      stationSpacing: 16,
+      speedOptions: [0.5, 1, 2, 4],
+      productModelUrl: '', // 선택: 외부 GLB 경로 지정 시 자동 로드 및 Box3 정규화
+      steps: [
+        {
+          id: 'weighing',
+          short: '계량',
+          name: '원료 입고 · 정밀 계량',
+          en: 'RAW WEIGHING',
+          desc: '입고된 원재료를 자동 계량 호퍼에서 배합비 오차 ±0.5% 이내로 정량 계량하여 트레이에 투입합니다. (예시 데이터)',
+          equipType: 'hopper',
+          equipName: '자동 계량 호퍼 / 로드셀',
+          task: '원료 선별 및 정량 계량',
+          qaRule: '목표 중량 10.0kg ±0.05 (예시)',
+          digital: '로드셀 중량 자동 로깅',
+          ccpLabel: '입고 중량 검사',
+          ccpTarget: '기준: 10.0kg ±0.5%',
+          passBadge: '기준 충족',
+          accentColor: '#1f8bff',
+          duration: 5.5,
+          productStage: { stageType: 'raw', color: '#d9c2a3', scale: [1.0, 0.55, 1.0], roughness: 0.85, metalness: 0.05 },
+          camOffset: [9.5, 7.2, 13.5],
+          targetOffset: [0, 1.8, 0],
+          narration: '첫 번째 단계는 원료 입고와 정밀 계량입니다. 로드셀 센서가 배합비 오차 범위 안에서 원재료를 정확하게 계량해 라인에 투입합니다.',
+          audioUrl: ''
+        },
+        {
+          id: 'mixing',
+          short: '배합·성형',
+          name: '고속 배합 · 정형 성형',
+          en: 'MIXING & FORMING',
+          desc: '계량된 원료를 균일하게 배합한 뒤 표준 규격 금형으로 압축 성형해 일정한 밀도와 형태를 갖춥니다.',
+          equipType: 'mixer',
+          equipName: '자동 교반기 / 성형 프레스',
+          task: '균일 배합 및 규격 성형',
+          qaRule: '밀도 편차 2% 이내 (예시)',
+          digital: '교반 RPM · 압력 모니터링',
+          ccpLabel: '성형 규격 검사',
+          ccpTarget: '기준: 두께 45mm ±1mm',
+          passBadge: '기준 충족',
+          accentColor: '#00a8ca',
+          duration: 5.5,
+          productStage: { stageType: 'shaped', color: '#e6b87d', scale: [1.15, 0.88, 1.05], roughness: 0.62, metalness: 0.08 },
+          camOffset: [9.0, 6.8, 13.0],
+          targetOffset: [0, 1.8, 0],
+          narration: '두 번째 단계는 배합과 성형 공정입니다. 교반기와 성형 설비가 원료를 균일하게 섞어 표준 규격의 가공품 형태로 만들어 냅니다.',
+          audioUrl: ''
+        },
+        {
+          id: 'sterilize',
+          short: '가열 살균',
+          name: '가열 살균 · 열처리 (CCP-1)',
+          en: 'THERMAL CCP-1',
+          desc: '중요관리점 CCP-1 구간으로, 터널형 스팀 오븐을 통과하며 중심 온도 85도 이상을 유지해 위해 미생물을 제어합니다.',
+          equipType: 'oven',
+          equipName: '터널형 스팀 살균 오븐',
+          task: '중심 온도 85℃ 유지 살균',
+          qaRule: '중심온도 ≥85℃ · 유지시간 준수 (예시)',
+          digital: '온도 센서 1초 주기 자동 기록',
+          ccpLabel: 'CCP-1 살균 온도',
+          ccpTarget: '기준: 85.0℃ 이상 유지',
+          passBadge: '기준 충족',
+          accentColor: '#f0643b',
+          duration: 6.2,
+          productStage: { stageType: 'heated', color: '#c46f35', scale: [1.12, 0.92, 1.04], roughness: 0.45, metalness: 0.12 },
+          camOffset: [9.5, 7.0, 13.5],
+          targetOffset: [0, 1.9, 0],
+          narration: '세 번째는 핵심 중요관리점인 가열 살균 공정입니다. 터널형 살균 오븐이 중심 온도 팔십오 도 이상을 정밀하게 유지하며 안전 기준 충족 여부를 자동 검증합니다.',
+          audioUrl: ''
+        },
+        {
+          id: 'packaging',
+          short: '냉각·포장',
+          name: '급속 냉각 · 밀봉 포장',
+          en: 'COOLING & PACKING',
+          desc: '살균을 마친 가공품을 급속 냉각한 뒤, 로봇 픽앤플레이스가 위생 외포장 케이스를 씌우고 기밀 실링을 완료합니다.',
+          equipType: 'robot',
+          equipName: '협동 로봇 / 자동 실링기',
+          task: '냉각 및 위생 케이스 밀봉',
+          qaRule: '기밀 누설 0건 · 라벨 정렬',
+          digital: '배치 로트 번호 자동 마킹',
+          ccpLabel: '실링 기밀 검사',
+          ccpTarget: '기준: 진공 압력 정상',
+          passBadge: '기준 충족',
+          accentColor: '#00b47f',
+          duration: 5.5,
+          productStage: { stageType: 'packaged', color: '#2b7de9', scale: [1.22, 1.05, 1.15], roughness: 0.30, metalness: 0.18 },
+          camOffset: [9.0, 7.0, 13.2],
+          targetOffset: [0, 1.8, 0],
+          narration: '네 번째 단계는 냉각과 밀봉 포장입니다. 급속 냉각을 거친 제품에 로봇 팔이 위생 포장 케이스를 정확히 결합하고 로트 번호를 기록합니다.',
+          audioUrl: ''
+        },
+        {
+          id: 'inspection',
+          short: '최종 검사',
+          name: '금속검출 · 최종 출하 (CCP-2)',
+          en: 'INSPECTION CCP-2',
+          desc: '중요관리점 CCP-2 구간에서 금속 이물 검출기와 비전 스캐너로 전수 검사를 통과한 완제품만 출하 컨베이어로 내보냅니다.',
+          equipType: 'scanner',
+          equipName: '금속검출기 / 3D 비전 스캐너',
+          task: '이물 검출 및 외관 전수 검사',
+          qaRule: 'Fe 1.5mm · SUS 2.0mm 불검출 (예시)',
+          digital: '배치별 품질 성적서 자동 발행',
+          ccpLabel: 'CCP-2 이물 검출',
+          ccpTarget: '기준: 금속·이물 0건',
+          passBadge: '기준 충족',
+          accentColor: '#7c5cff',
+          duration: 5.8,
+          productStage: { stageType: 'certified', color: '#1b66d1', scale: [1.22, 1.05, 1.15], roughness: 0.25, metalness: 0.24 },
+          camOffset: [9.5, 7.2, 13.5],
+          targetOffset: [0, 1.8, 0],
+          narration: '마지막 단계는 금속 검출과 최종 출하 검사입니다. 스캐너가 이물 여부와 포장 상태를 전수 확인하고, 기준을 통과한 완제품이 누적 생산량에 반영됩니다.',
+          audioUrl: ''
+        }
+      ]
+    };
+
+    /* =========================================================================
+     * 2. DOM 초기화 및 타임라인 구성
+     * ========================================================================= */
+    const $ = s => document.querySelector(s);
+    const steps = PROCESS_CONFIG.steps;
+    const N = steps.length;
+    const GAP = PROCESS_CONFIG.stationSpacing || 16;
+    const stationX = steps.map((_, i) => i * GAP);
+    const lineStartX = stationX[0] - 8;
+    const lineEndX = stationX[N - 1] + 8;
+
+    $('#appTitle').textContent = PROCESS_CONFIG.title;
+    $('#appSubtitle').textContent = PROCESS_CONFIG.subtitle;
+    const stepperEl = $('#stepper');
+    stepperEl.style.gridTemplateColumns = `repeat(${N}, minmax(0, 1fr))`;
+
+    const phases = [];
+    let totalDuration = 0;
+    steps.forEach((st, idx) => {
+      const moveDur = idx === 0 ? 1.4 : 2.0;
+      phases.push({ type: idx === 0 ? 'enter' : 'move', step: idx, t0: totalDuration, dur: moveDur });
+      totalDuration += moveDur;
+      const workDur = st.duration || 5.5;
+      phases.push({ type: 'work', step: idx, t0: totalDuration, dur: workDur });
+      totalDuration += workDur;
+    });
+    phases.push({ type: 'exit', step: N - 1, t0: totalDuration, dur: 1.8 });
+    totalDuration += 1.8;
+    window.SIM_TOTAL_DURATION = totalDuration;
+
+    const workPhaseOf = idx => phases.find(p => p.type === 'work' && p.step === idx);
+    const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+    const ease = u => u * u * (3 - 2 * u);
+
+    /* =========================================================================
+     * 3. Three.js 씬 · 스튜디오 조명(RoomEnvironment) · 카메라 초기화
+     * ========================================================================= */
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xeef4f8);
+    scene.fog = new THREE.FogExp2(0xeef4f8, 0.0045);
+
+    const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 320);
+    camera.position.set(12, 11, 20);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: Boolean(window.__CAPTURE) });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.04;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    $('#scene').appendChild(renderer.domElement);
+
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.maxPolarAngle = Math.PI * 0.47;
+    controls.target.set(0, 1.8, 0);
+
+    scene.add(new THREE.HemisphereLight(0xffffff, 0xc9dce6, 1.4));
+    const sun = new THREE.DirectionalLight(0xffffff, 2.8);
+    sun.position.set(22, 32, 22);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    Object.assign(sun.shadow.camera, { left: -60, right: 90, top: 30, bottom: -30, near: 1, far: 140 });
+    scene.add(sun);
+
+    /* =========================================================================
+     * 4. 기본 도형 팩토리 · 바닥 · 컨베이어 · 동적 3D CCP 배지 라벨
+     * ========================================================================= */
+    function mat(color, metalness = 0.28, roughness = 0.48, extra = {}) {
+      return new THREE.MeshStandardMaterial({ color, metalness, roughness, ...extra });
+    }
+    function box(w, h, d, m, x = 0, y = 0, z = 0) {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+      mesh.position.set(x, y, z);
+      mesh.castShadow = mesh.receiveShadow = true;
+      return mesh;
+    }
+    function cyl(r, len, m, x = 0, y = 0, z = 0, rz = Math.PI / 2) {
+      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 24), m);
+      mesh.rotation.z = rz;
+      mesh.position.set(x, y, z);
+      mesh.castShadow = mesh.receiveShadow = true;
+      return mesh;
+    }
+    function roundRect(ctx, x, y, w, h, r, fill, stroke) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+      if (fill) ctx.fill();
+      if (stroke) ctx.stroke();
+    }
+
+    // 바닥 & 라인
+    const lineLen = lineEndX - lineStartX + 12;
+    const lineCenterX = (lineStartX + lineEndX) / 2;
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(lineLen + 50, 56), mat(0xf7fbfd, 0.02, 0.94));
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.x = lineCenterX;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    const grid = new THREE.GridHelper(Math.max(110, lineLen + 30), 55, 0xc2d7e3, 0xdbe7ee);
+    grid.position.set(lineCenterX, 0.01, 0);
+    grid.material.opacity = 0.45;
+    grid.material.transparent = true;
+    scene.add(grid);
+
+    // 컨베이어 레일 & 롤러
+    scene.add(box(lineLen, 0.24, 0.24, mat(0x9fb8c7, 0.45, 0.4), lineCenterX, 0.42, 2.2));
+    scene.add(box(lineLen, 0.24, 0.24, mat(0x9fb8c7, 0.45, 0.4), lineCenterX, 0.42, -2.2));
+    const rollers = [];
+    for (let rx = lineStartX - 4; rx <= lineEndX + 4; rx += 1.0) {
+      const r = cyl(0.11, 4.1, mat(0xd4e2ea, 0.55, 0.32), rx, 0.52, 0, 0);
+      r.rotation.x = Math.PI / 2;
+      scene.add(r);
+      rollers.push(r);
+    }
+
+    // 동적 3D 공간 라벨 (공정명 + CCP 진행률 0~100% + '기준 충족' 배지, Dirty-Flag 캐시)
+    function createStationBadge(step, index) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 580;
+      canvas.height = 200;
+      const ctx = canvas.getContext('2d');
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
+      sprite.scale.set(5.6, 1.93, 1);
+
+      let lastKey = '';
+      function update(pct, status) {
+        const p = Math.round(clamp(pct, 0, 100));
+        const key = `${p}|${status}`;
+        if (key === lastKey) return;
+        lastKey = key;
+
+        ctx.clearRect(0, 0, 580, 200);
+        ctx.fillStyle = status === 'pass' ? 'rgba(244, 255, 250, 0.96)' : 'rgba(255, 255, 255, 0.95)';
+        roundRect(ctx, 10, 10, 560, 180, 26, true, false);
+
+        ctx.strokeStyle = status === 'pass' ? '#00a870' : (status === 'active' ? step.accentColor : 'rgba(24,62,86,0.22)');
+        ctx.lineWidth = status === 'idle' ? 3 : 6;
+        roundRect(ctx, 10, 10, 560, 180, 26, false, true);
+
+        // 공정 번호 + 제목
+        ctx.fillStyle = '#132c3a';
+        ctx.font = '800 32px Pretendard, "Noto Sans KR", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`${index + 1}. ${step.short}  ·  ${step.ccpLabel}`, 34, 56);
+
+        // 우상단 상태 배지
+        const badgeText = status === 'pass' ? `✓ ${step.passBadge}` : (status === 'active' ? `검사 ${p}%` : '대기');
+        const badgeBg = status === 'pass' ? '#00a870' : (status === 'active' ? step.accentColor : '#d6e2e8');
+        const badgeFg = status === 'idle' ? '#496675' : '#ffffff';
+        ctx.fillStyle = badgeBg;
+        roundRect(ctx, 412, 30, 138, 48, 24, true, false);
+        ctx.fillStyle = badgeFg;
+        ctx.font = '800 22px Pretendard, "Noto Sans KR", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(badgeText, 481, 55);
+
+        // 기준치 텍스트
+        ctx.fillStyle = '#537080';
+        ctx.font = '600 22px Pretendard, "Noto Sans KR", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(step.ccpTarget, 34, 108);
+
+        // 0~100% 프로그레스 바
+        ctx.fillStyle = '#e1ebf0';
+        roundRect(ctx, 34, 138, 512, 24, 12, true, false);
+        const fillW = Math.max(status === 'idle' ? 0 : 18, (512 * p) / 100);
+        if (fillW > 0) {
+          ctx.fillStyle = status === 'pass' ? '#00a870' : step.accentColor;
+          roundRect(ctx, 34, 138, fillW, 24, 12, true, false);
+        }
+        tex.needsUpdate = true;
+      }
+
+      update(0, 'idle');
+      return { sprite, update };
+    }
+
+    // 설비 타입별 프로시저럴 3D 조립
+    function createStationEquipment(step, x) {
+      const g = new THREE.Group();
+      g.position.set(x, 0, 0);
+      const accentM = mat(step.accentColor, 0.35, 0.35);
+      const metalM = mat(0xcfdce4, 0.55, 0.34);
+      const darkM = mat(0x283b48, 0.45, 0.42);
+      const glassM = mat(0x9be2fa, 0.1, 0.15, { transparent: true, opacity: 0.28, depthWrite: false });
+
+      // 바닥 구역 패드
+      const pad = new THREE.Mesh(
+        new THREE.PlaneGeometry(11.5, 9.2),
+        new THREE.MeshBasicMaterial({ color: step.accentColor, transparent: true, opacity: 0.08 })
+      );
+      pad.rotation.x = -Math.PI / 2;
+      pad.position.y = 0.02;
+      g.add(pad);
+      g.userData.pad = pad;
+
+      // 공통 게이트 프레임
+      g.add(box(0.28, 5.0, 0.28, metalM, -3.2, 2.5, -3.4));
+      g.add(box(0.28, 5.0, 0.28, metalM, 3.2, 2.5, -3.4));
+      g.add(box(6.8, 0.32, 0.32, metalM, 0, 5.0, -3.4));
+      const statusLamp = box(5.8, 0.14, 0.22, new THREE.MeshBasicMaterial({ color: step.accentColor }), 0, 4.78, -3.15);
+      g.add(statusLamp);
+      g.userData.lamp = statusLamp;
+
+      if (step.equipType === 'hopper') {
+        const cone = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 0.45, 1.8, 24), metalM);
+        cone.position.set(0, 3.6, 0);
+        cone.castShadow = true;
+        g.add(cone);
+        const chute = cyl(0.32, 0.9, accentM, 0, 2.35, 0, 0);
+        g.add(chute);
+        g.userData.animPart = chute;
+      } else if (step.equipType === 'mixer') {
+        g.add(box(4.4, 2.8, 4.6, glassM, 0, 2.2, 0));
+        const rotor = new THREE.Group();
+        rotor.position.set(0, 3.3, 0);
+        rotor.add(cyl(0.12, 1.6, darkM, 0, -0.6, 0, 0));
+        rotor.add(box(1.9, 0.14, 0.26, accentM, 0, -1.35, 0));
+        g.add(rotor);
+        g.userData.rotor = rotor;
+      } else if (step.equipType === 'oven') {
+        g.add(box(6.4, 3.1, 4.8, mat(0xdde7ed, 0.4, 0.42), 0, 2.1, -0.1));
+        const glow = box(6.5, 2.1, 3.4, new THREE.MeshBasicMaterial({ color: 0xff6b2b, transparent: true, opacity: 0.16 }), 0, 1.65, 0);
+        g.add(glow);
+        g.userData.glow = glow;
+      } else if (step.equipType === 'robot') {
+        const arm = new THREE.Group();
+        arm.position.set(0, 0, -3.1);
+        arm.add(cyl(0.55, 0.55, darkM, 0, 0.28, 0, 0));
+        const shoulder = new THREE.Group();
+        shoulder.position.y = 0.6;
+        arm.add(shoulder);
+        shoulder.add(new THREE.Mesh(new THREE.SphereGeometry(0.35, 20, 16), accentM));
+        shoulder.add(box(0.32, 2.2, 0.36, metalM, 0, 1.1, 0.35));
+        const elbow = new THREE.Group();
+        elbow.position.set(0, 2.1, 0.65);
+        shoulder.add(elbow);
+        elbow.add(new THREE.Mesh(new THREE.SphereGeometry(0.28, 18, 14), accentM));
+        elbow.add(box(0.26, 0.28, 2.1, metalM, 0, 0, 1.05));
+        g.add(arm);
+        g.userData.robot = { shoulder, elbow };
+      } else {
+        // scanner / packager 기본 아치 + 스캔 링
+        const arch = new THREE.Mesh(new THREE.TorusGeometry(2.35, 0.16, 14, 48, Math.PI), metalM);
+        arch.position.set(0, 0.55, 0);
+        g.add(arch);
+        const scanRing = new THREE.Mesh(
+          new THREE.TorusGeometry(1.75, 0.06, 12, 48),
+          new THREE.MeshBasicMaterial({ color: step.accentColor, transparent: true, opacity: 0.85 })
+        );
+        scanRing.rotation.y = Math.PI / 2;
+        scanRing.position.set(0, 1.75, 0);
+        g.add(scanRing);
+        g.userData.scanRing = scanRing;
+      }
+
+      scene.add(g);
+      return g;
+    }
+
+    const stations = steps.map((st, i) => createStationEquipment(st, stationX[i]));
+    const badges = steps.map((st, i) => {
+      const b = createStationBadge(st, i);
+      b.sprite.position.set(stationX[i], 6.35, -3.1);
+      scene.add(b.sprite);
+      return b;
+    });
+
+    /* =========================================================================
+     * 5. 이동 제품(원료 → 가공품 → 포장품 → 완제품) + 선택적 GLB 슬롯
+     * ========================================================================= */
+    const product = new THREE.Group();
+    product.position.set(lineStartX, 0.64, 0);
+    scene.add(product);
+
+    // 운반 트레이
+    const tray = box(2.8, 0.18, 2.2, mat(0x455a68, 0.45, 0.45), 0, 0.09, 0);
+    product.add(tray);
+
+    // 핵심 본체 (색상·크기·질감이 단계별로 부드럽게 변신)
+    const coreMat = mat(steps[0].productStage.color, 0.08, 0.82);
+    const coreMesh = box(1.8, 1.15, 1.4, coreMat, 0, 0.78, 0);
+    product.add(coreMesh);
+
+    // 포장 외피 (4단계부터 하강 장착)
+    const packShell = box(2.15, 1.38, 1.65, mat(0x2b7de9, 0.2, 0.32, { transparent: true, opacity: 0.92 }), 0, 0.88, 0);
+    packShell.visible = false;
+    product.add(packShell);
+
+    // 완제품 인증 씰 (마지막 단계 완료 시 점등)
+    const certSeal = box(0.72, 0.06, 0.72, new THREE.MeshBasicMaterial({ color: 0x00d48a }), 0, 1.6, 0);
+    certSeal.visible = false;
+    product.add(certSeal);
+
+    // 선택적 외부 GLB 로더 슬롯
+    if (PROCESS_CONFIG.productModelUrl) {
+      new GLTFLoader().load(PROCESS_CONFIG.productModelUrl, gltf => {
+        const root = gltf.scene;
+        const b3 = new THREE.Box3().setFromObject(root);
+        const sz = b3.getSize(new THREE.Vector3());
+        const center = b3.getCenter(new THREE.Vector3());
+        const k = 2.0 / Math.max(sz.x, sz.y, sz.z, 0.001);
+        root.scale.setScalar(k);
+        root.position.set(-center.x * k, -b3.min.y * k + 0.2, -center.z * k);
+        coreMesh.visible = false;
+        product.add(root);
+      });
+    }
+
+    /* =========================================================================
+     * 6. 하이브리드 음성 엔진 (audioUrl 우선 + Web Speech API ko-KR 자동 폴백)
+     * ========================================================================= */
+    const voiceSelect = $('#voiceSelect');
+    const voiceRate = $('#voiceRate');
+    const subtitleBar = $('#subtitleBar');
+    let koreanVoices = [], selectedVoice = null;
+    let speechRun = 0, isSpeaking = false, keepAlive = null, activeAudio = null;
+
+    function setSubtitle(text) {
+      if (!text) {
+        subtitleBar.classList.add('empty');
+        subtitleBar.textContent = '';
+      } else {
+        subtitleBar.textContent = text;
+        subtitleBar.classList.remove('empty');
+      }
+    }
+
+    function voiceScore(v) {
+      const n = (v.name + ' ' + v.voiceURI).toLowerCase();
+      let s = 0;
+      if (v.lang.toLowerCase() === 'ko-kr') s += 100;
+      if (/yuna|sunhi|heami|google.*한국|korean/.test(n)) s += 40;
+      if (/natural|neural|premium|enhanced/.test(n)) s += 25;
+      if (v.default) s += 5;
+      return s;
+    }
+
+    function loadVoices() {
+      if (!('speechSynthesis' in window)) {
+        voiceSelect.innerHTML = '<option>음성 미지원</option>';
+        voiceSelect.disabled = true;
+        return;
+      }
+      koreanVoices = window.speechSynthesis.getVoices()
+        .filter(v => v.lang.toLowerCase().startsWith('ko'))
+        .sort((a, b) => voiceScore(b) - voiceScore(a));
+      voiceSelect.innerHTML = '';
+      if (!koreanVoices.length) {
+        voiceSelect.innerHTML = '<option>한국어 음성 없음</option>';
+        voiceSelect.disabled = true;
+        return;
+      }
+      koreanVoices.forEach((v, i) => {
+        const opt = document.createElement('option');
+        opt.value = String(i);
+        opt.textContent = `${i === 0 ? '추천 · ' : ''}${v.name}`;
+        voiceSelect.appendChild(opt);
+      });
+      selectedVoice = koreanVoices[0];
+      voiceSelect.disabled = false;
+    }
+    loadVoices();
+    if ('speechSynthesis' in window) window.speechSynthesis.onvoiceschanged = loadVoices;
+
+    function splitSentences(text) {
+      return (text.match(/[^.!?…]+[.!?…]?/g) || [text]).map(s => s.trim()).filter(Boolean);
+    }
+
+    function stopNarration() {
+      speechRun++;
+      isSpeaking = false;
+      if (keepAlive) { clearInterval(keepAlive); keepAlive = null; }
+      if (activeAudio) { activeAudio.pause(); activeAudio = null; }
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      $('#speakBtn').textContent = '🔊 다시 듣기';
+    }
+
+    function playStepNarration(step) {
+      if (!step || !step.narration) return;
+      stopNarration();
+      const run = speechRun;
+      const sentences = splitSentences(step.narration);
+
+      // 1) 사전 녹음/복제 음성(audioUrl) 우선 재생
+      if (step.audioUrl) {
+        const audio = new Audio(step.audioUrl);
+        activeAudio = audio;
+        isSpeaking = true;
+        $('#speakBtn').textContent = '🔊 재생 중…';
+        setSubtitle(sentences[0]);
+        audio.ontimeupdate = () => {
+          if (run !== speechRun || !audio.duration) return;
+          const idx = Math.min(sentences.length - 1, Math.floor((audio.currentTime / audio.duration) * sentences.length));
+          setSubtitle(sentences[idx]);
+        };
+        audio.onended = () => { if (run === speechRun) { isSpeaking = false; $('#speakBtn').textContent = '🔊 다시 듣기'; } };
+        audio.onerror = () => { if (run === speechRun) playWebSpeech(sentences, run); };
+        audio.play().catch(() => { if (run === speechRun) playWebSpeech(sentences, run); });
+        return;
+      }
+
+      // 2) Web Speech API(ko-KR) 자동 폴백
+      playWebSpeech(sentences, run);
+    }
+
+    function playWebSpeech(sentences, run) {
+      if (!('speechSynthesis' in window) || window.__CAPTURE) {
+        setSubtitle(sentences[0] || '');
+        return;
+      }
+      isSpeaking = true;
+      $('#speakBtn').textContent = '🔊 재생 중…';
+      let idx = 0;
+      keepAlive = setInterval(() => { if (window.speechSynthesis.speaking) window.speechSynthesis.resume(); }, 10000);
+
+      const next = () => {
+        if (run !== speechRun) return;
+        if (idx >= sentences.length) {
+          isSpeaking = false;
+          if (keepAlive) { clearInterval(keepAlive); keepAlive = null; }
+          $('#speakBtn').textContent = '🔊 다시 듣기';
+          return;
+        }
+        const sentence = sentences[idx++];
+        setSubtitle(sentence);
+        const u = new SpeechSynthesisUtterance(sentence);
+        u.lang = 'ko-KR';
+        if (selectedVoice) u.voice = selectedVoice;
+        u.rate = Number(voiceRate.value);
+        u.pitch = 0.98;
+        u.onend = () => setTimeout(next, 140);
+        u.onerror = e => { if (e.error !== 'canceled' && e.error !== 'interrupted') setTimeout(next, 140); };
+        window.speechSynthesis.speak(u);
+      };
+      setTimeout(next, 60);
+    }
+
+    /* =========================================================================
+     * 7. UI 스테퍼 · 로그 · 상태 제어
+     * ========================================================================= */
+    let running = false;
+    let simTime = 0;
+    let currentStep = 0;
+    let lastSpokenStep = -1;
+    let speedIdx = 1; // 기본 1x
+    let camMode = 'follow'; // 'overview' | 'station' | 'follow'
+    let autoVoice = true;
+    let batchCount = 0;
+    let batchCompleted = false;
+    let userDragging = false;
+    let subSizeLevel = 0;
+
+    controls.addEventListener('start', () => { userDragging = true; });
+    controls.addEventListener('end', () => { userDragging = false; });
+
+    const logsEl = $('#logs');
+    function addLog(msg) {
+      const el = document.createElement('div');
+      const now = new Date();
+      const ts = `${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+      el.textContent = `[${ts}] ${msg}`;
+      logsEl.prepend(el);
+      while (logsEl.children.length > 6) logsEl.removeChild(logsEl.lastChild);
+    }
+
+    const stepTabs = steps.map((st, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'stepTab';
+      btn.innerHTML = `<span class="stepNum">${i + 1}</span><div class="stepMeta"><b>${st.short}</b><small>${st.ccpLabel}</small></div><div class="stepProgress"></div>`;
+      btn.onclick = () => {
+        const wp = workPhaseOf(i);
+        simTime = wp.t0;
+        batchCompleted = false;
+        $('#batchModal').classList.remove('open');
+        lastSpokenStep = i;
+        updateSimulationAt(simTime, 0.016, true);
+        if (autoVoice) playStepNarration(steps[i]);
+        else setSubtitle(splitSentences(steps[i].narration)[0]);
+        addLog(`${i + 1}단계 [${st.short}] 이동`);
+      };
+      stepperEl.appendChild(btn);
+      return btn;
+    });
+
+    function phaseAt(t) {
+      for (const p of phases) {
+        if (t < p.t0 + p.dur) return [p, clamp((t - p.t0) / p.dur)];
+      }
+      return [phases[phases.length - 1], 1];
+    }
+
+    const camGoal = { pos: camera.position.clone(), target: controls.target.clone() };
+    function computeCameraGoal(mode, stepIdx, prodX) {
+      const st = steps[stepIdx];
+      const sx = stationX[stepIdx];
+      if (mode === 'overview') {
+        const midX = (stationX[0] + stationX[N - 1]) / 2;
+        return { pos: [midX, 24, 36], target: [midX, 1.6, 0] };
+      }
+      if (mode === 'station') {
+        return {
+          pos: [sx + st.camOffset[0] * 0.72, st.camOffset[1] * 0.80, st.camOffset[2] * 0.72],
+          target: [sx + st.targetOffset[0], st.targetOffset[1], st.targetOffset[2]]
+        };
+      }
+      return {
+        pos: [prodX + st.camOffset[0], st.camOffset[1], st.camOffset[2]],
+        target: [prodX, st.targetOffset[1], 0]
+      };
+    }
+
+    /* =========================================================================
+     * 8. 결정론적 렌더러 핵심: updateSimulationAt(t, dt, snapCam)
+     * ========================================================================= */
+    function updateSimulationAt(t, dt = 0.016, snapCam = false) {
+      const [ph, f] = phaseAt(t);
+      currentStep = ph.step;
+      const st = steps[currentStep];
+
+      // 1) 제품 라인 X 위치 계산
+      let px = stationX[currentStep];
+      if (ph.type === 'enter') px = lineStartX + (stationX[0] - lineStartX) * ease(f);
+      else if (ph.type === 'move') px = stationX[currentStep - 1] + GAP * ease(f);
+      else if (ph.type === 'exit') px = stationX[N - 1] + (lineEndX - stationX[N - 1]) * ease(f);
+      product.position.x = px;
+
+      // 2) 원료 → 가공품 → 포장품 → 완제품 형태·색상 변신
+      const targetColor = new THREE.Color(st.productStage.color);
+      const targetScale = new THREE.Vector3(...st.productStage.scale);
+      const morphAlpha = snapCam ? 1 : 1 - Math.exp(-dt * 4.5);
+      coreMat.color.lerp(targetColor, morphAlpha);
+      coreMat.roughness += (st.productStage.roughness - coreMat.roughness) * morphAlpha;
+      coreMat.metalness += (st.productStage.metalness - coreMat.metalness) * morphAlpha;
+      coreMesh.scale.lerp(targetScale, morphAlpha);
+
+      const packWork = workPhaseOf(Math.min(N - 1, 3));
+      const packProg = packWork ? clamp((t - packWork.t0) / packWork.dur) : 0;
+      packShell.visible = packProg > 0.05;
+      if (packShell.visible) {
+        const k = ease(clamp(packProg / 0.65));
+        packShell.position.y = 0.88 + (1 - k) * 2.4;
+      }
+
+      const lastWork = workPhaseOf(N - 1);
+      const certDone = lastWork && t >= lastWork.t0 + lastWork.dur * 0.92;
+      certSeal.visible = Boolean(certDone);
+
+      // 3) 컨베이어 롤러 & 설비별 동작 애니메이션
+      const moving = ph.type === 'enter' || ph.type === 'move' || ph.type === 'exit';
+      const rollerSpin = (moving ? 3.8 : 0.45) * PROCESS_CONFIG.speedOptions[speedIdx];
+      rollers.forEach(r => { r.rotation.y += dt * rollerSpin; });
+
+      stations.forEach((g, idx) => {
+        const wp = workPhaseOf(idx);
+        const isWorking = t >= wp.t0 && t < wp.t0 + wp.dur;
+        const isDone = t >= wp.t0 + wp.dur;
+        const pct = isDone ? 100 : (isWorking ? ((t - wp.t0) / wp.dur) * 100 : 0);
+        const status = isDone ? 'pass' : (isWorking ? 'active' : 'idle');
+
+        // 3D 상단 CCP 배지 갱신 (Dirty-Flag 캐시)
+        badges[idx].update(pct, status);
+        badges[idx].sprite.material.opacity = idx === currentStep ? 1.0 : 0.72;
+
+        // 바닥 하이라이트
+        g.userData.pad.material.opacity = isWorking ? 0.18 + Math.sin(t * 5) * 0.05 : (isDone ? 0.11 : 0.05);
+
+        // 설비 내부 모션
+        if (g.userData.rotor) g.userData.rotor.rotation.y += dt * (isWorking ? 6.5 : 0.8);
+        if (g.userData.glow) g.userData.glow.material.opacity = isWorking ? 0.28 + Math.sin(t * 8) * 0.08 : 0.08;
+        if (g.userData.robot) {
+          const act = isWorking ? 1 : 0.15;
+          g.userData.robot.shoulder.rotation.y = Math.sin(t * 2.2) * 0.35 * act;
+          g.userData.robot.elbow.rotation.x = Math.sin(t * 3.1) * 0.25 * act;
+        }
+        if (g.userData.scanRing) {
+          g.userData.scanRing.visible = isWorking || isDone;
+          g.userData.scanRing.position.x = isWorking ? Math.sin(t * 4.2) * 1.5 : 0;
+        }
+
+        // 상단 스테퍼 탭 갱신
+        const tab = stepTabs[idx];
+        tab.classList.toggle('active', idx === currentStep && !isDone);
+        tab.classList.toggle('done', isDone);
+        tab.querySelector('.stepProgress').style.width = `${pct.toFixed(1)}%`;
+      });
+
+      // 4) 좌측 정보 패널 & CCP 진행 바 동기화
+      const curWp = workPhaseOf(currentStep);
+      const curDone = t >= curWp.t0 + curWp.dur;
+      const curPct = curDone ? 100 : clamp((t - curWp.t0) / curWp.dur) * 100;
+      $('#stepEyebrow').textContent = `STEP ${String(currentStep + 1).padStart(2, '0')} · ${st.en}`;
+      $('#stepName').textContent = st.name;
+      $('#stepDesc').textContent = st.desc;
+      $('#ccpTitle').textContent = st.ccpLabel;
+      $('#ccpTarget').textContent = st.ccpTarget;
+      $('#ccpBar').style.width = `${curPct.toFixed(1)}%`;
+      const ccpBadge = $('#ccpBadge');
+      ccpBadge.textContent = curDone ? `✓ ${st.passBadge}` : (curPct > 0 ? `검사 중 ${Math.round(curPct)}%` : '대기');
+      ccpBadge.classList.toggle('pass', curDone);
+      $('#mEquip').textContent = st.equipName;
+      $('#mTask').textContent = st.task;
+      $('#mQa').textContent = st.qaRule;
+      $('#mDigital').textContent = st.digital;
+
+      // 5) 카메라 부드러운 lerp 추적
+      const goal = computeCameraGoal(camMode, currentStep, px);
+      camGoal.pos.set(...goal.pos);
+      camGoal.target.set(...goal.target);
+      if (snapCam) {
+        camera.position.copy(camGoal.pos);
+        controls.target.copy(camGoal.target);
+      } else if (!userDragging) {
+        camera.position.lerp(camGoal.pos, 1 - Math.exp(-dt * 2.8));
+        controls.target.lerp(camGoal.target, 1 - Math.exp(-dt * 3.2));
+      }
+      controls.update();
+      badges.forEach(b => b.sprite.lookAt(camera.position));
+      renderer.render(scene, camera);
+    }
+
+    // Playwright / MP4 캡처용 결정론적 공개 API
+    window.renderAt = t => {
+      const clampedT = clamp(t, 0, totalDuration);
+      const [ph] = phaseAt(clampedT);
+      setSubtitle(splitSentences(steps[ph.step].narration)[0]);
+      updateSimulationAt(clampedT, 0.033, true);
+    };
+    window.SIM_READY = true;
+
+    /* =========================================================================
+     * 9. 컨트롤 버튼 · 모달 · 키보드 단축키 바인딩
+     * ========================================================================= */
+    function updateStatusBadge() {
+      const lamp = $('#statusLamp');
+      const txt = $('#statusText');
+      if (batchCompleted) {
+        lamp.classList.remove('idle');
+        txt.textContent = '배치 완료';
+      } else if (running) {
+        lamp.classList.remove('idle');
+        txt.textContent = `가동 중 · ${steps[currentStep].short}`;
+      } else {
+        lamp.classList.add('idle');
+        txt.textContent = '일시정지 / 대기';
+      }
+      $('#playBtn').textContent = running ? '⏸ 일시정지' : '▶ 시작';
+    }
+
+    function startBatch(resetFirst = false) {
+      if (resetFirst) {
+        simTime = 0;
+        lastSpokenStep = -1;
+        batchCompleted = false;
+      }
+      $('#batchModal').classList.remove('open');
+      running = true;
+      updateStatusBadge();
+      addLog(resetFirst ? `신규 ${PROCESS_CONFIG.unitName} 생산 시작` : '시뮬레이션 시작');
+      if (autoVoice && lastSpokenStep !== currentStep) {
+        lastSpokenStep = currentStep;
+        playStepNarration(steps[currentStep]);
+      }
+    }
+
+    $('#playBtn').onclick = () => {
+      if (batchCompleted) { startBatch(true); return; }
+      running = !running;
+      updateStatusBadge();
+      if (running && autoVoice && lastSpokenStep !== currentStep) {
+        lastSpokenStep = currentStep;
+        playStepNarration(steps[currentStep]);
+      }
+      addLog(running ? '시뮬레이션 재개' : '시뮬레이션 일시정지');
+    };
+
+    $('#resetBtn').onclick = () => {
+      running = false;
+      simTime = 0;
+      lastSpokenStep = -1;
+      batchCompleted = false;
+      stopNarration();
+      setSubtitle('');
+      $('#batchModal').classList.remove('open');
+      updateSimulationAt(0, 0.016, true);
+      updateStatusBadge();
+      addLog('시뮬레이션 리셋');
+    };
+
+    $('#speedBtn').onclick = () => {
+      speedIdx = (speedIdx + 1) % PROCESS_CONFIG.speedOptions.length;
+      const spd = PROCESS_CONFIG.speedOptions[speedIdx];
+      $('#speedBtn').textContent = `배속 ${spd}x`;
+      addLog(`배속 변경: ${spd}x`);
+    };
+
+    document.querySelectorAll('[data-cam]').forEach(btn => {
+      btn.onclick = () => {
+        camMode = btn.dataset.cam;
+        document.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('active', b === btn));
+        addLog(`시점 전환: ${btn.textContent}`);
+      };
+    });
+
+    $('#subSizeBtn').onclick = () => {
+      subSizeLevel = (subSizeLevel + 1) % 3;
+      document.body.classList.toggle('sub-lg', subSizeLevel === 1);
+      document.body.classList.toggle('sub-xl', subSizeLevel === 2);
+      $('#subSizeBtn').textContent = ['자막 가+', '자막 크게', '자막 아주크게'][subSizeLevel];
+    };
+
+    $('#speakBtn').onclick = () => playStepNarration(steps[currentStep]);
+    $('#autoVoiceBtn').onclick = () => {
+      autoVoice = !autoVoice;
+      $('#autoVoiceBtn').textContent = autoVoice ? '자동 음성 ON' : '자동 음성 OFF';
+      $('#autoVoiceBtn').classList.toggle('active', autoVoice);
+      if (!autoVoice) stopNarration();
+    };
+    voiceSelect.onchange = () => {
+      selectedVoice = koreanVoices[Number(voiceSelect.value)] || koreanVoices[0];
+      playStepNarration(steps[currentStep]);
+    };
+    voiceRate.oninput = () => { $('#rateVal').textContent = `${Number(voiceRate.value).toFixed(2)}×`; };
+
+    $('#nextBatchBtn').onclick = () => startBatch(true);
+    $('#closeModalBtn').onclick = () => $('#batchModal').classList.remove('open');
+
+    // 키보드 단축키
+    addEventListener('keydown', e => {
+      if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
+      if (e.code === 'Space') { e.preventDefault(); $('#playBtn').click(); }
+      else if (e.code === 'ArrowRight') stepTabs[Math.min(N - 1, currentStep + 1)].click();
+      else if (e.code === 'ArrowLeft') stepTabs[Math.max(0, currentStep - 1)].click();
+      else if (e.key === '1') document.querySelector('[data-cam="overview"]').click();
+      else if (e.key === '2') document.querySelector('[data-cam="station"]').click();
+      else if (e.key === '3') document.querySelector('[data-cam="follow"]').click();
+      else if (e.key.toLowerCase() === 'r') $('#resetBtn').click();
+      else if (e.key.toLowerCase() === 'v') $('#speakBtn').click();
+    });
+
+    addEventListener('resize', () => {
+      camera.aspect = innerWidth / innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(innerWidth, innerHeight);
+    });
+
+    /* =========================================================================
+     * 10. 실시간 애니메이션 루프 (캡처 모드에서는 비활성)
+     * ========================================================================= */
+    const clock = new THREE.Clock();
+    const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+
+      if (running && !batchCompleted) {
+        const speed = PROCESS_CONFIG.speedOptions[speedIdx];
+        const [ph] = phaseAt(simTime);
+        // 음성 재생 중에는 work 구간 속도를 자동 감속해 내레이션과 싱크 유지
+        const voiceSlow = (autoVoice && isSpeaking && ph.type === 'work') ? 0.30 : 1.0;
+        const motionFactor = reducedMotion ? 0.7 : 1.0;
+        simTime += dt * speed * voiceSlow * motionFactor;
+
+        const [nextPh] = phaseAt(simTime);
+        if (nextPh.step !== lastSpokenStep && nextPh.type === 'work') {
+          lastSpokenStep = nextPh.step;
+          addLog(`${nextPh.step + 1}단계 [${steps[nextPh.step].short}] 진입`);
+          if (autoVoice) playStepNarration(steps[nextPh.step]);
+          else setSubtitle(splitSentences(steps[nextPh.step].narration)[0]);
+          updateStatusBadge();
+        }
+
+        if (simTime >= totalDuration) {
+          simTime = totalDuration;
+          running = false;
+          batchCompleted = true;
+          batchCount += 1;
+          $('#prodCount').textContent = `${batchCount} ${PROCESS_CONFIG.unitName}`;
+          $('#modalTitle').textContent = `${batchCount} ${PROCESS_CONFIG.unitName} 생산 완료`;
+          $('#modalSummary').textContent = `${steps.map(s => s.short).join(' → ')} 전 공정의 품질·CCP 기준을 100% 충족했습니다.`;
+          $('#msSteps').textContent = `${N} / ${N}`;
+          $('#msTotal').textContent = `${batchCount} ${PROCESS_CONFIG.unitName}`;
+          $('#batchModal').classList.add('open');
+          updateStatusBadge();
+          addLog(`✓ ${batchCount} ${PROCESS_CONFIG.unitName} 생산 완료`);
+        }
+      }
+
+      updateSimulationAt(simTime, dt, false);
+    }
+
+    // 초기 화면 셋업
+    updateSimulationAt(0, 0.016, true);
+    updateStatusBadge();
+    addLog('시뮬레이터 준비 완료 (Space: 시작, 1/2/3: 시점 전환)');
+    if (!window.__CAPTURE) animate();
+  </script>
+</body>
+</html>
