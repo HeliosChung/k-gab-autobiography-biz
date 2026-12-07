@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>K-GAB 2호 특허 특허청 제출용 도면 시트 (도 1 ~ 도 4)</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px 16px 60px;
+      background: #E8E8E8;
+      font-family: "Malgun Gothic", "Noto Sans KR", "Apple SD Gothic Neo", sans-serif;
+      color: #000000;
+    }
+    .toolbar {
+      max-width: 820px;
+      margin: 0 auto 24px;
+      background: #FFFFFF;
+      border: 1.5px solid #000000;
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .toolbar-title strong {
+      display: block;
+      font-size: 16px;
+    }
+    .toolbar-title span {
+      font-size: 12px;
+      color: #333333;
+    }
+    .toolbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .btn {
+      padding: 8px 14px;
+      background: #FFFFFF;
+      color: #000000;
+      border: 1.5px solid #000000;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn:hover {
+      background: #000000;
+      color: #FFFFFF;
+    }
+    .btn-dark {
+      background: #000000;
+      color: #FFFFFF;
+    }
+    .btn-dark:hover {
+      background: #333333;
+    }
+    .sheet-wrapper {
+      max-width: 820px;
+      margin: 0 auto 36px;
+    }
+    .sheet-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      padding: 0 4px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .sheet-page {
+      background: #FFFFFF;
+      border: 1px solid #999999;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+      width: 100%;
+      aspect-ratio: 794 / 1123;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .sheet-page svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      background: #FFFFFF;
+    }
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 0;
+      }
+      body {
+        background: #FFFFFF;
+        padding: 0;
+      }
+      .toolbar, .sheet-bar {
+        display: none !important;
+      }
+      .sheet-wrapper {
+        max-width: none;
+        margin: 0;
+        page-break-after: always;
+      }
+      .sheet-wrapper:last-child {
+        page-break-after: auto;
+      }
+      .sheet-page {
+        border: none;
+        box-shadow: none;
+        width: 210mm;
+        height: 297mm;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Export Toolbar (Excluded from Print & PNG Export) -->
+  <div class="toolbar">
+    <div class="toolbar-title">
+      <strong>K-GAB 2호 특허 특허청(특허로) 전자출원용 흑백 벡터 도면 시트 (도 1 ~ 도 4)</strong>
+      <span>방식심사 규격 100% 준수: 순수 흰 배경(#FFFFFF) · 순수 흑색 선(#000000) · 부호 200~266 / S210~S480 일치</span>
+    </div>
+    <div class="toolbar-actions">
+      <button class="btn btn-dark" onclick="downloadAllPngs()">4장 전체 PNG 일괄 저장</button>
+      <button class="btn" onclick="window.print()">A4 인쇄 / PDF 저장</button>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       도 1 : 전체 시스템 블록도 (부호 200 ~ 266)
+       ========================================================================= -->
+  <div class="sheet-wrapper">
+    <div class="sheet-bar">
+      <span>도 1 : 세대공감 대화 자서전 생성 시스템 전체 블록도 (부호 200 ~ 266)</span>
+      <button class="btn" onclick="exportSvgToPng('svg-fig1', 'K-GAB_특허2호_도1_전체시스템블록도.png')">도 1 PNG 저장</button>
+    </div>
+    <div class="sheet-page">
+      <svg id="svg-fig1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 794 1123">
+        <defs>
+          <marker id="arr1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#000000"/>
+          </marker>
+          <style>
+            .fig-title { font-family: "Malgun Gothic", "Noto Sans KR", sans-serif; font-size: 20px; font-weight: 700; fill: #000000; text-anchor: middle; }
+            .box-title { font-family: "Malgun Gothic", "Noto Sans KR", sans-serif; font-size: 13px; font-weight: 700; fill: #000000; text-anchor: middle; }
+            .box-sub   { font-family: "Malgun Gothic", "Noto Sans KR", sans-serif; font-size: 11px; font-weight: 400; fill: #000000; text-anchor: middle; }
+            .lbl       { font-family: "Malgun Gothic", "Noto Sans KR", sans-serif; font-size: 10.5px; font-weight: 400; fill: #000000; text-anchor: middle; }
+            .lbl-left  { font-family: "Malgun Gothic", "Noto Sans KR", sans-serif; font-size: 10.5px; font-weight: 400; fill: #000000; text-anchor: start; }
+            .sys-rect  { fill: #FFFFFF; stroke: #000000; stroke-width: 1.8; }
+            .sub-rect  { fill: #FFFFFF; stroke: #000000; stroke-width: 1.3; }
+            .dash-rect { fill: #FFFFFF; stroke: #000000; stroke-width: 1.6; stroke-dasharray: 8,5; }
+            .conn      { fill: none; stroke: #000000; stroke-width: 1.6; }
+          </style>
+        </defs>
+        <rect x="0" y="0" width="794" height="1123" fill="#FFFFFF"/>
+
+        <text x="397" y="48" class="fig-title">도 1</text>
+
+        <!-- Outer System Boundary (200) -->
+        <rect x="34" y="66" width="726" height="1014" class="dash-rect"/>
+        <text x="397" y="90" class="box-title">세대공감 대화 자서전 생성 시스템 (200)</text>
+
+        <!-- 210: Zero-Config Self-Contained Invite & Recipient Lock Module -->
+        <rect x="64" y="106" width="666" height="116" class="sys-rect"/>
+        <text x="397" y="128" class="box-title">무설정 초대 링크 생성 및 수신자 직행 잠금 모듈 (210)</text>
+        <rect x="80" y="142" width="202" height="66" class="sub-rect"/>
+        <text x="181" y="164" class="box-sub">역할·호칭 연동 자동 채움 및</text>
+        <text x="181" y="181" class="box-sub">직렬화 토큰 생성부</text>
+        <text x="181" y="198" class="lbl">(212)</text>
+
+        <rect x="296" y="142" width="202" height="66" class="sub-rect"/>
+        <text x="397" y="164" class="box-sub">수신자 직행 라우팅 및</text>
+        <text x="397" y="181" class="box-sub">오조작 방지 UI 잠금부</text>
+        <text x="397" y="198" class="lbl">(214)</text>
+
+        <rect x="512" y="142" width="202" height="66" class="sub-rect"/>
+        <text x="613" y="164" class="box-sub">관리자 숨김 저장소 설정 및</text>
+        <text x="613" y="181" class="box-sub">무오류 자급자족 폴백부</text>
+        <text x="613" y="198" class="lbl">(216)</text>
+
+        <!-- Arrow 210 <-> 220 -->
+        <line x1="397" y1="222" x2="397" y2="254" class="conn" marker-start="url(#arr1)" marker-end="url(#arr1)"/>
+        <text x="408" y="242" class="lbl-left">질문자·호칭·성함 및 초대 토큰 데이터</text>
+
+        <!-- 220: Name/Honorific Separation & Korean Particle Engine -->
+        <rect x="64" y="256" width="666" height="116" class="sys-rect"/>
+        <text x="397" y="278" class="box-title">성함·호칭 분리 및 한국어 조사 결합 엔진 (220)</text>
+        <rect x="80" y="292" width="202" height="66" class="sub-rect"/>
+        <text x="181" y="314" class="box-sub">서지 표기 성함·대화 호칭</text>
+        <text x="181" y="331" class="box-sub">이중 필드 관리부</text>
+        <text x="181" y="348" class="lbl">(222)</text>
+
+        <rect x="296" y="292" width="202" height="66" class="sub-rect"/>
+        <text x="397" y="314" class="box-sub">한글 종성 판별 및</text>
+        <text x="397" y="331" class="box-sub">조사 자동 결합부</text>
+        <text x="397" y="348" class="lbl">(224)</text>
+
+        <rect x="512" y="292" width="202" height="66" class="sub-rect"/>
+        <text x="613" y="314" class="box-sub">비존중 단독 호명 차단 및</text>
+        <text x="613" y="331" class="box-sub">존칭 자동 보정부</text>
+        <text x="613" y="348" class="lbl">(226)</text>
+
+        <!-- Arrow 220 -> 230 -->
+        <line x1="397" y1="372" x2="397" y2="404" class="conn" marker-end="url(#arr1)"/>
+        <text x="408" y="392" class="lbl-left">호칭 동적 치환 · 조사 결합 완료 대본/질문</text>
+
+        <!-- 230: Prosody Guide Single Ref Voice & 3-Tier Fallback Module -->
+        <rect x="64" y="406" width="666" height="116" class="sys-rect"/>
+        <text x="397" y="428" class="box-title">발음·억양 시각 가이드 기준 음성 채집 및 다계층 낭독 모듈 (230)</text>
+        <rect x="80" y="442" width="202" height="66" class="sub-rect"/>
+        <text x="181" y="464" class="box-sub">호칭 동적 치환·운율 기호</text>
+        <text x="181" y="481" class="box-sub">가이드 대본 생성부</text>
+        <text x="181" y="498" class="lbl">(232)</text>
+
+        <rect x="296" y="442" width="202" height="66" class="sub-rect"/>
+        <text x="397" y="464" class="box-sub">단일 기준 음성 채집 및</text>
+        <text x="397" y="481" class="box-sub">오디오 파일 변환 첨부부</text>
+        <text x="397" y="498" class="lbl">(234)</text>
+
+        <rect x="512" y="442" width="202" height="66" class="sub-rect"/>
+        <text x="613" y="464" class="box-sub">3계층 음성 자동 폴백</text>
+        <text x="613" y="481" class="box-sub">재생부 (로컬·클라우드·TTS)</text>
+        <text x="613" y="498" class="lbl">(236)</text>
+
+        <!-- Arrow 230 -> 240 -->
+        <line x1="397" y1="522" x2="397" y2="556" class="conn" marker-end="url(#arr1)"/>
+        <text x="408" y="543" class="lbl-left">질문 음성 낭독 및 응답 구술 턴 연동</text>
+
+        <!-- 240: Silence-Resilient Append-Only Dictation & Phonetic Clarification Engine -->
+        <rect x="64" y="558" width="666" height="122" class="sys-rect"/>
+        <text x="397" y="580" class="box-title">침묵 복원 누적 음성 구술 및 문맥 음운 보정·되묻기 엔진 (240)</text>
+        <rect x="80" y="594" width="202" height="72" class="sub-rect"/>
+        <text x="181" y="616" class="box-sub">확정·임시 이중 버퍼 기반</text>
+        <text x="181" y="633" class="box-sub">침묵 복원 누적 이어붙이기부</text>
+        <text x="181" y="652" class="lbl">(242)</text>
+
+        <rect x="296" y="594" width="202" height="72" class="sub-rect"/>
+        <text x="397" y="616" class="box-sub">자모 음운 유사도 및 생활 어휘</text>
+        <text x="397" y="633" class="box-sub">문맥 오인식 보정부</text>
+        <text x="397" y="652" class="lbl">(244)</text>
+
+        <rect x="512" y="594" width="202" height="72" class="sub-rect"/>
+        <text x="613" y="616" class="box-sub">신뢰도·발화 구조 기반</text>
+        <text x="613" y="633" class="box-sub">정중한 되묻기·종합 공감 분기부</text>
+        <text x="613" y="652" class="lbl">(246)</text>
+
+        <!-- Bidirectional Arrow 240 <-> 260 (Echo Guard) -->
+        <line x1="397" y1="680" x2="397" y2="716" class="conn" marker-start="url(#arr1)" marker-end="url(#arr1)"/>
+        <text x="408" y="702" class="lbl-left">Echo Guard 음향 인터록 (마이크 일시 정지 / 재활성화)</text>
+
+        <!-- Right-side Audio Output Trigger Bus: 230 -> 260 -->
+        <polyline points="730,464 746,464 746,776 732,776" class="conn" marker-end="url(#arr1)"/>
+
+        <!-- 260: Responsive Cinema View & Echo Guard Interlock Control Module -->
+        <rect x="64" y="718" width="666" height="122" class="sys-rect"/>
+        <text x="397" y="740" class="box-title">반응형 시네마 뷰 전환 및 음향 인터록 제어 모듈 (260)</text>
+        <rect x="80" y="754" width="202" height="72" class="sub-rect"/>
+        <text x="181" y="776" class="box-sub">모바일 1열·와이드 2단</text>
+        <text x="181" y="793" class="box-sub">시네마 화면 분할 전환부</text>
+        <text x="181" y="812" class="lbl">(262)</text>
+
+        <rect x="296" y="754" width="202" height="72" class="sub-rect"/>
+        <text x="397" y="776" class="box-sub">스피커 하울링 차단</text>
+        <text x="397" y="793" class="box-sub">음향 인터록부 (Echo Guard)</text>
+        <text x="397" y="812" class="lbl">(264)</text>
+
+        <rect x="512" y="754" width="202" height="72" class="sub-rect"/>
+        <text x="613" y="776" class="box-sub">구술 중 화면 절전 방지 및</text>
+        <text x="613" y="793" class="box-sub">상태 자동 보존부</text>
+        <text x="613" y="812" class="lbl">(266)</text>
+
+        <!-- Left-side Validated Dialogue Bus: 240 -> 250 -->
+        <polyline points="64,619 48,619 48,966 62,966" class="conn" marker-end="url(#arr1)"/>
+
+        <!-- Arrow 260 -> 250 -->
+        <line x1="397" y1="840" x2="397" y2="884" class="conn" marker-end="url(#arr1)"/>
+        <text x="408" y="866" class="lbl-left">확정 대화 이력 · 서지 성함·인터뷰어 메타데이터</text>
+
+        <!-- 250: Dialogue Manuscript Weaving & Family Postcard Module -->
+        <rect x="64" y="886" width="666" height="168" class="sys-rect"/>
+        <text x="397" y="912" class="box-title">대화형 원고 편성 및 세대공감 답장 카드 생성 모듈 (250)</text>
+        <rect x="86" y="932" width="300" height="102" class="sub-rect"/>
+        <text x="236" y="962" class="box-sub">대화 조각 1인칭 원고 편성 및</text>
+        <text x="236" y="982" class="box-sub">저자·인터뷰어 이중 서지 표기부</text>
+        <text x="236" y="1002" class="lbl">(개인정보 실시간 탐지·마스킹 포함)</text>
+        <text x="236" y="1021" class="lbl">(252)</text>
+
+        <rect x="408" y="932" width="300" height="102" class="sub-rect"/>
+        <text x="558" y="962" class="box-sub">시니어 자급 답장 편지 이미지 및</text>
+        <text x="558" y="982" class="box-sub">공유 패키지 생성부</text>
+        <text x="558" y="1002" class="lbl">(온디바이스 캔버스 PNG · 원터치 가족 답장)</text>
+        <text x="558" y="1021" class="lbl">(254)</text>
+
+        <line x1="386" y1="983" x2="406" y2="983" class="conn" marker-end="url(#arr1)"/>
+      </svg>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       도 2 : 무설정 초대 링크 · 성함/호칭 분리 조사 결합 · 기준 음성 채집 흐름도 (S210 ~ S270)
+       ========================================================================= -->
+  <div class="sheet-wrapper">
+    <div class="sheet-bar">
+      <span>도 2 : 무설정 초대 링크·성함/호칭 분리 조사 결합·기준 음성 채집 흐름도 (S210 ~ S270)</span>
+      <button class="btn" onclick="exportSvgToPng('svg-fig2', 'K-GAB_특허2호_도2_초대링크_호칭조사_기준음성흐름도.png')">도 2 PNG 저장</button>
+    </div>
+    <div class="sheet-page">
+      <svg id="svg-fig2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 794 1123">
+        <defs>
+          <marker id="arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#000000"/>
+          </marker>
+          <style>
+            .fig-title { font-family: "Malgun Gothic", "Noto Sans KR", sans-serif; font-size: 20px; font-weight: 700; fill: #000000; text-anchor: middle; }
+            .st-text   { font-family: "Malgun Gothic", "Noto Sans KR", sans-serif; font-size: 12.5px; font-weight: 700; fill: #000000; text-anchor: middle; }
+            .st-sub    { font-family: "Malgun Gothic", "Noto Sans KR", sans-serif; font-size: 11px; font-weight: 400; fill: #000000; text-anchor: middle; }
+            .st-num    { font-family: "Malgun Gothic", "Noto Sans KR", sans-serif; font-size: 12px; font-weight: 700; fill: #000000; text-anchor: start; }
+            .shape     { fill: #FFFFFF; stroke: #000000; stroke-width: 1.7; }
+            .conn      { fill: none; stroke: #000000; stroke-width: 1.6; }
+          </style>
+        </defs>
+        <rect x="0" y="0" width="794" height="1123" fill="#FFFFFF"/>
+
+        <text x="397" y="54" class="fig-title">도 2</text>
+
+        <!-- Start -->
+        <rect x="317" y="76" width="160" height="40" rx="20" ry="20" class="shape"/>
+        <text x="397" y="101" class="st-text">시작</text>
+        <line x1="397" y1="116" x2="397" y2="142" class="conn" marker-end="url(#arr2)"/>
+
+        <!-- S210 -->
+        <rect x="162" y="144" width="470" height="58" class="shape"/>
+        <text x="397" y="168" class="st-text">질문자 역할·말투 선택 및</text>
+        <text x="397" y="188" class="st-sub">묻는 사람 · 저자 호칭 드롭다운 기본값 자동 채움</text>
+        <text x="642" y="177" class="st-num">S210</text>
+        <line x1="397" y1="202" x2="397" y2="228" class="conn" marker-end="url(#arr2)"/>
+
+        <!-- S220 -->
+        <rect x="162" y="230" width="470" height="62" class="shape"/>
+        <text x="397" y="255" class="st-text">서지 표기용 저자 성함 · 대화용 저자 호칭 이중 필드 분리</text>
+        <text x="397" y="275" class="st-sub">단독 성함 입력 시 예우 접미어 자동 보정(비존중 호명 차단)</text>
+        <text x="642" y="265" class="st-num">S220</text>
+        <line x1="397" y1="292" x2="397" y2="318" class="conn" marker-end="url(#arr2)"/>
+
+        <!-- S230 -->
+        <rect x="162" y="320" width="470" height="62" class="shape"/>
+        <text x="397" y="345" class="st-text">한글 종성 판별 기반 6대 한국어 조사 자동 결합 및</text>
+        <text x="397" y="365" class="st-sub">호칭 동적 치환 · 운율 시각 기호(/, //, ↗, ↘, 강조) 기준 대본 생성</text>
+        <text x="642" y="355" class="st-num">S230</text>
+        <line x1="397" y1="382" x2="397" y2="410" class="conn" marker-end="url(#arr2)"/>
+
+        <!-- S240 Decision -->
+        <polygon points="397,412 544,462 397,512 250,462" class="shape"/>
+        <text x="397" y="456" class="st-text">단일 기준 음성</text>
+        <text x="397" y="476" class="st-sub">1회 채집 선택 여부?</text>
+        <text x="554" y="467" class="st-num">S240</text>
+
+        <!-- S240 Yes -> S242 (Right Branch) -->
+        <line x1="544" y1="462" x2="584" y2="462" class="conn" marker-end="url(#arr2)"/>
+        <text x="564" y="452" class="st-sub">예</text>
+
+        <rect x="586" y="408" width="182" height="110" class="shape"/>
+        <text x="677" y="434" class="st-text">단일 기준 음성 채집</text>
+        <text x="677" y="454" class="st-sub">약 30초 1회 녹음</text>
+        <text x="677" y="472" class="st-sub">로컬 DB(IndexedDB) 또는</text>
+        <text x="677" y="490" class="st-sub">임시 클라우드·오디오 파일</text>
+        <text x="677" y="508" class="st-sub">원터치 첨부 준비</text>
+        <text x="590" y="399" class="st-num">S242</text>
+
+        <polyline points="677,518 677,550 399,550" class="conn"/>
+
+        <!-- S240 No -> S250 -->
+        <line x1="397" y1="512" x2="397" y2="574" class="conn" marker-end="url(#arr2)"/>
+        <text x="336" y="544" class="st-sub">아니오 (AI 낭독)</text>
+
+        <!-- S250 Decision -->
+        <polygon points="397,576 558,630 397,684 236,630" class="shape"/>
+        <text x="397" y="623" class="st-text">숨김 관리자 공용 저장소</text>
+        <text x="397" y="643" class="st-sub">연결 및 음성 업로드 성공?</text>
+        <text x="568" y="635" class="st-num">S250</text>
+
+        <!-- S250 No (Left) -> Self-Contained Fallback Label -> S260 -->
+        <polyline points="236,630 120,630 120,748 160,748" class="conn" marker-end="url(#arr2)"/>
+        <text x="120" y="618" class="st-sub">미연결·실패</text>
+        <text x="120" y="694" class="st-sub">무오류 자급자족</text>
+        <text x="120" y="710" class="st-sub">자동 폴백</text>
+
+        <!-- S250 Yes -> S260 -->
+        <line x1="397" y1="684" x2="397" y2="716" class="conn" marker-end="url(#arr2)"/>
+        <text x="466" y="704" class="st-sub">예 (음성 ID 병합)</text>
+
+        <!-- S260 -->
+        <rect x="162" y="718" width="470" height="64" class="shape"/>
+        <text x="397" y="743" class="st-text">URL-Safe 직렬화 토큰 압축 자급자족 초대 링크 생성</text>
+        <text x="397" y="763" class="st-sub">(?invite=... · 필요 시 오디오 파일 원터치 첨부 제공)</text>
+        <text x="642" y="754" class="st-num">S260</text>
+        <line x1="397" y1="782" x2="397" y2="816" class="conn" marker-end="url(#arr2)"/>
+
+        <!-- S270 -->
+        <rect x="142" y="818" width="510" height="114" class="shape"/>
+        <text x="397" y="844" class="st-text">수신자 단말 접속 시 초기 분기 생략 · 대화방 직행 및 UI 잠금</text>
+        <text x="397" y="866" class="st-sub">① 발신자용 편집·역할 변경·시연 메뉴 비노출 잠금 (오조작 차단)</text>
+        <text x="397" y="886" class="st-sub">② 동일 링크 재접속 시 토큰 해시 키 기반 기존 대화 복원 보존</text>
+        <text x="397" y="906" class="st-sub">③ 로컬 DB → 임시 클라우드 → 0.92배속 한국어 TTS 3계층 폴백 낭독</text>
+        <text x="662" y="878" class="st-num">S270</text>
+        <line x1="397" y1="932" x2="397" y2="974" class="conn" marker-end="url(#arr2)"/>
+
+        <!-- End -->
+        <rect x="317" y="976" width="160" height="42" rx="21" ry="21" class="shape"/>
+        <text x="397" y="1002" class="st-text">종료</text>
+      </svg>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       도 3 : 침묵 복원 누적 이어붙이기 구술 · 문맥 음운 보정 · 되묻기 흐름도 (S310 ~ S380)
+       ========================================================================= -->
+  <div class="sheet-wrapper">
+    <div class="sheet-bar">
+      <span>도 3 : 침묵 복원 누적 구술·문맥 음운 오인식 보정·정중한 되묻기 흐름도 (S310 ~ S380)</span>
+      <button class="btn" onclick="exportSvgToPng('svg-fig3', 'K-GAB_특허2호_도3_침묵복원_문맥보정_되묻기흐름도.png')">도 3 PNG 저장</button>
+    </div>
+    <div class="sheet-page">
+      <svg id="svg-fig3" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 794 1123">
+        <defs>
+          <marker id="arr3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#000000"/>
+          </marker>
+          <style>
+            .fig-title { font-family: "Malgun Gothic", "Noto Sans KR", sans-serif; font-size: 20px; font-weight: 700; fill: #000000; text-anchor: middle; }
+            .st-text   { font-family: "Malgun Gothic", "Noto Sans KR", sans-serif; font-size: 12.5px; font-weight: 700; fill: #000000; text-anchor: middle; }
+            .st-sub    { font-family: "Malgun Gothic", "Noto Sans KR", sans-serif; font-size: 11px; font-weight: 400; fill: #000000; text-anchor: middle; }
+            .st-num    { font-family: "Malgun Gothic", "Noto Sans KR", sans-serif; font-size: 12px; font-weight: 700; fill: #000000; text-anchor: start; }
+            .shape     { fill: #FFFFFF; stroke: #000000; stroke-width: 1.7; }
+            .conn      { fill: none; stroke: #000000; stroke-width: 1.6; }
+          </style>
+        </defs>
+        <rect x="0" y="0" width="794" height="1123" fill="#FFFFFF"/>
+
+        <text x="397" y="50" class="fig-title">도 3</text>
+
+        <!-- Start -->
+        <rect x="317" y="70" width="160" height="38" rx="19" ry="19" class="shape"/>
+        <text x="397" y="94" class="st-text">시작</text>
+        <line x1="397" y1="108" x2="397" y2="132" class="conn" marker-end="url(#arr3)"/>
+
+        <!-- S310 -->
+        <rect x="176" y="134" width="442" height="54" class="shape"/>
+        <text x="397" y="157" class="st-text">1회 터치 토글 구술 개시 및</text>
+        <text x="397" y="176" class="st-sub">확정 버퍼(committedText) · 임시 버퍼(interimText) 초기화</text>
+        <text x="628" y="166" class="st-num">S310</text>
+        <line x1="397" y1="188" x2="397" y2="212" class="conn" marker-end="url(#arr3)"/>
+
+        <!-- S320 -->
+        <rect x="176" y="214" width="442" height="56" class="shape"/>
+        <text x="397" y="238" class="st-text">실시간 음성 인식 결과 수신 및 신뢰도 누적</text>
+        <text x="397" y="257" class="st-sub">(기처리 확정 인덱스 중복 세그먼트 차단 · 누적 이어붙이기 표시)</text>
+        <text x="628" y="246" class="st-num">S320</text>
+        <line x1="397" y1="270" x2="397" y2="296" class="conn" marker-end="url(#arr3)"/>
+
+        <!-- S330 Decision -->
+        <polygon points="397,298 542,348 397,398 252,348" class="shape"/>
+        <text x="397" y="342" class="st-text">회상 침묵으로 인한</text>
+        <text x="397" y="361" class="st-sub">인식 세션 종료(onend)?</text>
+        <text x="552" y="352" class="st-num">S330</text>
+
+        <!-- S330 Yes -> S332 -> S320 (Right Loop) -->
+        <line x1="542" y1="348" x2="584" y2="348" class="conn" marker-end="url(#arr3)"/>
+        <text x="562" y="338" class="st-sub">예</text>
+
+        <rect x="586" y="290" width="184" height="114" class="shape"/>
+        <text x="678" y="315" class="st-text">침묵 복원 병합·재기동</text>
+        <text x="678" y="335" class="st-sub">임시 버퍼를 확정 버퍼에</text>
+        <text x="678" y="353" class="st-sub">즉시 병합 보존(Append-Only)</text>
+        <text x="678" y="371" class="st-sub">UI 초기화 없이 마이크만</text>
+        <text x="678" y="389" class="st-sub">조용히 자동 재기동</text>
+        <text x="590" y="281" class="st-num">S332</text>
+
+        <polyline points="678,290 678,242 620,242" class="conn" marker-end="url(#arr3)"/>
+
+        <!-- S330 No -> S340 -->
+        <line x1="397" y1="398" x2="397" y2="430" class="conn" marker-end="url(#arr3)"/>
+        <text x="466" y="418" class="st-sub">아니오 (발화 완료 선택)</text>
+
+        <!-- S340 -->
+        <rect x="176" y="432" width="442" height="54" class="shape"/>
+        <text x="397" y="455" class="st-text">발화 완료 선택 시 잔여 임시 버퍼 병합 확정 및</text>
+        <text x="397" y="474" class="st-sub">확정 구술 텍스트 · 평균 인식 신뢰도 전달</text>
+        <text x="628" y="463" class="st-num">S340</text>
+        <line x1="397" y1="486" x2="397" y2="512" class="conn" marker-end="url(#arr3)"/>
+
+        <!-- S350 -->
+        <rect x="156" y="514" width="482" height="72" class="shape"/>
+        <text x="397" y="538" class="st-text">2단계 문맥 음운 오인식 보정 및 사투리 화이트리스트 보호</text>
+        <text x="397" y="558" class="st-sub">① 생활·음식 고정 발음 보정 사전 적용 (예: 란이 된장국 → 냉이 된장국)</text>
+        <text x="397" y="576" class="st-sub">② 후행 정확 어휘 대비 자모 음운 유사도(0.62 이상) 보정 · 사투리 원문 보존</text>
+        <text x="648" y="554" class="st-num">S350</text>
+        <line x1="397" y1="586" x2="397" y2="616" class="conn" marker-end="url(#arr3)"/>
+
+        <!-- S360 Decision -->
+        <polygon points="397,618 552,674 397,730 242,674" class="shape"/>
+        <text x="397" y="666" class="st-text">저신뢰(0.55 미만)·무소재</text>
+        <text x="397" y="686" class="st-sub">모호 발화 여부 판정?</text>
+        <text x="562" y="679" class="st-num">S360</text>
+
+        <!-- S360 Yes -> S370 -> S310 (Left Loop) -->
+        <polyline points="242,674 102,674 102,626" class="conn" marker-end="url(#arr3)"/>
+        <text x="174" y="664" class="st-sub">예 (모호 발화)</text>
+
+        <rect x="24" y="502" width="142" height="122" class="shape"/>
+        <text x="95" y="528" class="st-text">정중한 되묻기 출력</text>
+        <text x="95" y="548" class="st-sub">환각적 공감 차단</text>
+        <text x="95" y="566" class="st-sub">다음 질문 진행 보류</text>
+        <text x="95" y="584" class="st-sub">질문 카테고리 맞춤</text>
+        <text x="95" y="602" class="st-sub">되묻기 낭독 및 재응답</text>
+        <text x="26" y="493" class="st-num">S370</text>
+
+        <polyline points="95,502 95,161 174,161" class="conn" marker-end="url(#arr3)"/>
+
+        <!-- S360 No -> S380 -->
+        <line x1="397" y1="730" x2="397" y2="778" class="conn" marker-end="url(#arr3)"/>
+        <text x="458" y="758" class="st-sub">아니오 (명확 발화)</text>
+
+        <!-- S380 -->
+        <rect x="156" y="780" width="482" height="94" class="shape"/>
+        <text x="397" y="806" class="st-text">전체 문장 종합 공감 생성 및 다음 질문·원고 편성 진행</text>
+        <text x="397" y="828" class="st-sub">① 복합 소재 합성 및 정서·행동·시간 연속성 분석 기반 맞춤 공감 낭독</text>
+        <text x="397" y="848" class="st-sub">② 다음 맞춤 질문 또는 10주 3단 깔때기 질문 진행 · 개인정보 실시간 탐지</text>
+        <text x="397" y="866" class="st-sub">③ 유효 응답 누적 시 1인칭 원고 편성 및 이중 서지 표기 답장 카드 생성</text>
+        <text x="648" y="832" class="st-num">S380</text>
+        <line x1="397" y1="874" x2="397" y2="926" class="conn" marker-end="url(#arr3)"/>
+
+        <!-- End -->
+        <rect x="317" y="928" width="160" height="42" rx="21" ry="21" class="shape"/>
+        <text x="397" y="954" class="st-text">종료</text>
+      </svg>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       도 4 : 16대 9 와이드 시네마 2단 분할 및 Echo Guard 음향 인터록 흐름도 (S410 ~ S480)
+       ========================================================================= -->
+  <div class="sheet-wrapper">
+    <div class="sheet-bar">
+      <span>도 4 : 16대 9 와이드 시네마 2단 분할 및 Echo Guard 하울링 차단 흐름도 (S410 ~ S480)</span>
+      <button class="btn" onclick="exportSvgToPng('svg-fig4', 'K-GAB_특허2호_도4_시네마분할_EchoGuard흐름도.png')">도 4 PNG 저장</button>
+    </div>
+    <div class="sheet-page">
+      <svg id="svg-fig4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 794 1123">
+        <defs>
+          <marker id="arr4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#000000"/>
+          </marker>
+          <style>
+            .fig-title { font-family: "Malgun Gothic", "Noto Sans KR", sans-serif; font-size: 20px; font-weight: 700; fill: #000000; text-anchor: middle; }
+            .st-text   { font-family: "Malgun Gothic", "Noto Sans KR", sans-serif; font-size: 12.5px; font-weight: 700; fill: #000000; text-anchor: middle; }
+            .st-sub    { font-family: "Malgun Gothic", "Noto Sans KR", sans-serif; font-size: 11px; font-weight: 400; fill: #000000; text-anchor: middle; }
+            .st-num    { font-family: "Malgun Gothic", "Noto Sans KR", sans-serif; font-size: 12px; font-weight: 700; fill: #000000; text-anchor: start; }
+            .shape     { fill: #FFFFFF; stroke: #000000; stroke-width: 1.7; }
+            .conn      { fill: none; stroke: #000000; stroke-width: 1.6; }
+          </style>
+        </defs>
+        <rect x="0" y="0" width="794" height="1123" fill="#FFFFFF"/>
+
+        <text x="397" y="52" class="fig-title">도 4</text>
+
+        <!-- Start -->
+        <rect x="317" y="72" width="160" height="40" rx="20" ry="20" class="shape"/>
+        <text x="397" y="97" class="st-text">시작</text>
+        <line x1="397" y1="112" x2="397" y2="138" class="conn" marker-end="url(#arr4)"/>
+
+        <!-- S410 -->
+        <rect x="148" y="140" width="498" height="72" class="shape"/>
+        <text x="397" y="164" class="st-text">단말 화면 모드 판별 및 반응형 시네마 뷰 전환</text>
+        <text x="397" y="184" class="st-sub">모바일 세로 1열 ↔ 대형 TV 16대 9 와이드 2단 분할</text>
+        <text x="397" y="202" class="st-sub">(좌측 초대형 질문 자막·원형 프로필 / 우측 대화창·입력 바 · Wake Lock 유지)</text>
+        <text x="656" y="180" class="st-num">S410</text>
+        <line x1="397" y1="212" x2="397" y2="240" class="conn" marker-end="url(#arr4)"/>
+
+        <!-- S420 -->
+        <rect x="168" y="242" width="458" height="54" class="shape"/>
+        <text x="397" y="265" class="st-text">시스템 기준 음성 또는 한국어 음성 합성(TTS) 재생 요청 발생</text>
+        <text x="397" y="284" class="st-sub">(스피커폰 또는 대형 TV 스피커 출력 개시)</text>
+        <text x="636" y="274" class="st-num">S420</text>
+        <line x1="397" y1="296" x2="397" y2="324" class="conn" marker-end="url(#arr4)"/>
+
+        <!-- S430 Decision -->
+        <polygon points="397,326 544,378 397,430 250,378" class="shape"/>
+        <text x="397" y="372" class="st-text">현재 사용자 음성 구술</text>
+        <text x="397" y="392" class="st-sub">활성 상태 여부?</text>
+        <text x="554" y="383" class="st-num">S430</text>
+
+        <!-- S430 No (Left bypass to S450) -->
+        <polyline points="250,378 106,378 106,620 166,620" class="conn" marker-end="url(#arr4)"/>
+        <text x="176" y="368" class="st-sub">아니오 (마이크 대기)</text>
+
+        <!-- S430 Yes -> S440 -->
+        <line x1="397" y1="430" x2="397" y2="466" class="conn" marker-end="url(#arr4)"/>
+        <text x="466" y="452" class="st-sub">예 (하울링 위험 감지)</text>
+
+        <!-- S440 -->
+        <rect x="168" y="468" width="458" height="78" class="shape"/>
+        <text x="397" y="492" class="st-text">음향 인터록(Echo Guard) 즉시 작동</text>
+        <text x="397" y="512" class="st-sub">① 임시 버퍼 텍스트를 확정 버퍼에 선병합 보존</text>
+        <text x="397" y="532" class="st-sub">② 음성 인식 마이크 자동 일시 정지 · 하울링 방지 안내 표시</text>
+        <text x="636" y="511" class="st-num">S440</text>
+        <line x1="397" y1="546" x2="397" y2="582" class="conn" marker-end="url(#arr4)"/>
+
+        <!-- S450 -->
+        <rect x="168" y="584" width="458" height="68" class="shape"/>
+        <text x="397" y="608" class="st-text">시스템 기준 음성 또는 한국어 음성 합성 재생 수행</text>
+        <text x="397" y="628" class="st-sub">(모바일 onend 콜백 누락 대비 발화 길이 비례</text>
+        <text x="397" y="644" class="st-sub">안전 해제 타이머 병행 구동)</text>
+        <text x="636" y="622" class="st-num">S450</text>
+        <line x1="397" y1="652" x2="397" y2="684" class="conn" marker-end="url(#arr4)"/>
+
+        <!-- S460 -->
+        <rect x="168" y="686" width="458" height="54" class="shape"/>
+        <text x="397" y="709" class="st-text">시스템 음성 재생 종료(onend) 또는</text>
+        <text x="397" y="728" class="st-sub">안전 해제 타이머 만료 감지</text>
+        <text x="636" y="718" class="st-num">S460</text>
+        <line x1="397" y1="740" x2="397" y2="772" class="conn" marker-end="url(#arr4)"/>
+
+        <!-- S470 -->
+        <rect x="168" y="774" width="458" height="60" class="shape"/>
+        <text x="397" y="798" class="st-text">기설정 잔향 소멸 지연 시간 대기</text>
+        <text x="397" y="818" class="st-sub">(실내·TV 스피커 잔향 소멸 구간: 0.3~0.5초, 최적 0.4초)</text>
+        <text x="636" y="808" class="st-num">S470</text>
+        <line x1="397" y1="834" x2="397" y2="866" class="conn" marker-end="url(#arr4)"/>
+
+        <!-- S480 -->
+        <rect x="168" y="868" width="458" height="72" class="shape"/>
+        <text x="397" y="894" class="st-text">잔향 소멸 후 음성 인식 마이크 자동 재활성화</text>
+        <text x="397" y="914" class="st-sub">인터록 일시 정지 플래그 해제 · 기존 확정 버퍼 말미에</text>
+        <text x="397" y="932" class="st-sub">매끄러운 이어쓰기 복귀 (메아리 오인식 0건 달성)</text>
+        <text x="636" y="908" class="st-num">S480</text>
+        <line x1="397" y1="940" x2="397" y2="982" class="conn" marker-end="url(#arr4)"/>
+
+        <!-- End -->
+        <rect x="317" y="984" width="160" height="42" rx="21" ry="21" class="shape"/>
+        <text x="397" y="1010" class="st-text">종료</text>
+      </svg>
+    </div>
+  </div>
+
+  <script>
+    function exportSvgToPng(svgId, filename) {
+      var svgEl = document.getElementById(svgId);
+      if (!svgEl) return;
+      var serializer = new XMLSerializer();
+      var svgStr = serializer.serializeToString(svgEl);
+      var blob = new Blob([svgStr], { type: "image/svg+xml;charset=utf-8" });
+      var url = URL.createObjectURL(blob);
+      var img = new Image();
+      img.onload = function () {
+        var scale = 2; // 1588 x 2246 px high-DPI KIPO pure B&W PNG
+        var canvas = document.createElement("canvas");
+        canvas.width = 794 * scale;
+        canvas.height = 1123 * scale;
+        var ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+        var a = document.createElement("a");
+        a.download = filename;
+        a.href = canvas.toDataURL("image/png");
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      };
+      img.src = url;
+    }
+
+    function downloadAllPngs() {
+      var items = [
+        ["svg-fig1", "K-GAB_특허2호_도1_전체시스템블록도.png"],
+        ["svg-fig2", "K-GAB_특허2호_도2_초대링크_호칭조사_기준음성흐름도.png"],
+        ["svg-fig3", "K-GAB_특허2호_도3_침묵복원_문맥보정_되묻기흐름도.png"],
+        ["svg-fig4", "K-GAB_특허2호_도4_시네마분할_EchoGuard흐름도.png"]
+      ];
+      items.forEach(function (pair, idx) {
+        setTimeout(function () {
+          exportSvgToPng(pair[0], pair[1]);
+        }, idx * 450);
+      });
+    }
+  </script>
+</body>
+</html>

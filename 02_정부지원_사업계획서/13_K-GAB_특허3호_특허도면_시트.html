@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>K-GAB 3호 특허청 제출용 도면 시트 (도 1 ~ 도 4 · 최종본)</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px 16px 60px;
+      background: #E8E8E8;
+      font-family: "Malgun Gothic", "Noto Sans KR", "Apple SD Gothic Neo", sans-serif;
+      color: #000000;
+    }
+    .toolbar {
+      max-width: 820px;
+      margin: 0 auto 24px;
+      background: #FFFFFF;
+      border: 1.5px solid #000000;
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .toolbar-title strong {
+      display: block;
+      font-size: 16px;
+    }
+    .toolbar-title span {
+      font-size: 12px;
+      color: #333333;
+    }
+    .toolbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .btn {
+      padding: 8px 14px;
+      background: #FFFFFF;
+      color: #000000;
+      border: 1.5px solid #000000;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn:hover {
+      background: #000000;
+      color: #FFFFFF;
+    }
+    .btn-dark {
+      background: #000000;
+      color: #FFFFFF;
+    }
+    .btn-dark:hover {
+      background: #333333;
+    }
+    .sheet-wrapper {
+      max-width: 820px;
+      margin: 0 auto 36px;
+    }
+    .sheet-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      padding: 0 4px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .sheet-page {
+      background: #FFFFFF;
+      border: 1px solid #999999;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+      width: 100%;
+      aspect-ratio: 794 / 1123;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .sheet-page svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      background: #FFFFFF;
+    }
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 0;
+      }
+      body {
+        background: #FFFFFF;
+        padding: 0;
+      }
+      .toolbar, .sheet-bar {
+        display: none !important;
+      }
+      .sheet-wrapper {
+        max-width: none;
+        margin: 0;
+        page-break-after: always;
+      }
+      .sheet-wrapper:last-child {
+        page-break-after: auto;
+      }
+      .sheet-page {
+        border: none;
+        box-shadow: none;
+        width: 210mm;
+        height: 297mm;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Export Toolbar (Excluded from Print & PNG Export) -->
+  <div class="toolbar">
+    <div class="toolbar-title">
+      <strong>K-GAB 3호 특허청(특허로) 전자출원용 흑백 벡터 도면 시트 (도 1 ~ 도 4 · 13청구항 최종본)</strong>
+      <span>방식심사 규격 100% 준수: 순수 흰 배경(#FFFFFF) · 순수 흑색 선(#000000) · 부호 300~356 및 S310~S580 완벽 일치</span>
+    </div>
+    <div class="toolbar-actions">
+      <button class="btn btn-dark" onclick="downloadAllPngs()">4장 전체 PNG 일괄 저장</button>
+      <button class="btn" onclick="window.print()">A4 인쇄 / PDF 저장</button>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       도 1 : 전체 시스템 블록도 (부호 300 ~ 356)
+       ========================================================================= -->
+  <div class="sheet-wrapper">
+    <div class="sheet-bar">
+      <span>도 1 : 멀티모달 사진·짧은 영상 산책 및 무서버 온디바이스 영상 자서전 시스템 블록도 (300 ~ 356)</span>
+      <button class="btn" onclick="exportSvgToPng('svg-fig1', 'K-GAB_3호_도1_전체시스템블록도.png')">도 1 PNG 저장</button>
+    </div>
+    <div class="sheet-page">
+      <svg id="svg-fig1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 794 1123">
+        <defs>
+          <marker id="arr1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#000000"/>
+          </marker>
+          <style>
+            .fig-title { font-family: "Malgun Gothic", "Noto Sans KR", sans-serif; font-size: 20px; font-weight: 700; fill: #000000; text-anchor: middle; }
+            .box-title { font-family: "Malgun Gothic", "Noto Sans KR", sans-serif; font-size: 13px; font-weight: 700; fill: #000000; text-anchor: middle; }
+            .box-sub   { font-family: "Malgun Gothic", "Noto Sans KR", sans-serif; font-size: 11px; font-weight: 400; fill: #000000; text-anchor: middle; }
+            .lbl       { font-family: "Malgun Gothic", "Noto Sans KR", sans-serif; font-size: 10.5px; font-weight: 400; fill: #000000; text-anchor: middle; }
+            .sys-rect  { fill: #FFFFFF; stroke: #000000; stroke-width: 1.8; }
+            .sub-rect  { fill: #FFFFFF; stroke: #000000; stroke-width: 1.3; }
+            .dash-rect { fill: #FFFFFF; stroke: #000000; stroke-width: 1.6; stroke-dasharray: 8,5; }
+            .conn      { fill: none; stroke: #000000; stroke-width: 1.6; }
+          </style>
+        </defs>
+        <rect x="0" y="0" width="794" height="1123" fill="#FFFFFF"/>
+
+        <text x="397" y="50" class="fig-title">도 1</text>
+
+        <!-- Outer System Boundary (300) -->
+        <rect x="42" y="70" width="710" height="1012" class="dash-rect"/>
+        <text x="397" y="94" class="box-title">멀티모달 사진·짧은 영상 산책 및 무서버 온디바이스 영상 자서전 자동 생성 시스템 (300)</text>
+
+        <!-- 310: Elastic Scene Walk & HCAI Module -->
+        <rect x="64" y="112" width="666" height="134" class="sys-rect"/>
+        <text x="397" y="136" class="box-title">탄력형 장면 산책 및 상태 연동 단일 행동 유도 모듈 (310)</text>
+
+        <rect x="82" y="152" width="200" height="78" class="sub-rect"/>
+        <text x="182" y="176" class="box-sub">탄력형 장면 스트립 및</text>
+        <text x="182" y="194" class="box-sub">미디어 전처리 제어부</text>
+        <text x="182" y="214" class="lbl">(312)</text>
+
+        <rect x="298" y="152" width="198" height="78" class="sub-rect"/>
+        <text x="397" y="176" class="box-sub">2단계 장면 터치 판별부</text>
+        <text x="397" y="194" class="lbl">(1차 스크롤·강조 / 2차 앨범 호출)</text>
+        <text x="397" y="214" class="lbl">(314)</text>
+
+        <rect x="512" y="152" width="200" height="78" class="sub-rect"/>
+        <text x="612" y="176" class="box-sub">상태 연동 단일 행동 유도부</text>
+        <text x="612" y="194" class="lbl">(HCAI 최우선 원터치 안내 바)</text>
+        <text x="612" y="214" class="lbl">(316)</text>
+
+        <line x1="282" y1="191" x2="298" y2="191" class="conn" marker-end="url(#arr1)"/>
+        <line x1="496" y1="191" x2="512" y2="191" class="conn" marker-end="url(#arr1)"/>
+
+        <!-- Arrow 310 -> 320 -->
+        <line x1="397" y1="246" x2="397" y2="286" class="conn" marker-end="url(#arr1)"/>
+        <text x="530" y="271" class="lbl">전처리 사진·음소거 짧은 영상 및 활성 장면 정보</text>
+
+        <!-- 320: Conditional Input Mode & Parallel Dictation-Reference Voice Module -->
+        <rect x="64" y="288" width="666" height="134" class="sys-rect"/>
+        <text x="397" y="312" class="box-title">조건부 입력 모드 분리 및 구술-기준음성 병렬 채집 모듈 (320)</text>
+
+        <rect x="82" y="328" width="200" height="78" class="sub-rect"/>
+        <text x="182" y="352" class="box-sub">입력 모드 사전 조건부</text>
+        <text x="182" y="370" class="box-sub">UI 분리기</text>
+        <text x="182" y="390" class="lbl">(322 · 말하기 / 직접 쓰기)</text>
+
+        <rect x="298" y="328" width="198" height="78" class="sub-rect"/>
+        <text x="397" y="352" class="box-sub">구술-기준음성 백그라운드</text>
+        <text x="397" y="370" class="box-sub">병렬 채집부</text>
+        <text x="397" y="390" class="lbl">(324 · 안심 게이지 · Wake Lock)</text>
+
+        <rect x="512" y="328" width="200" height="78" class="sub-rect"/>
+        <text x="612" y="352" class="box-sub">온디바이스 표준 오디오</text>
+        <text x="612" y="370" class="box-sub">변환부</text>
+        <text x="612" y="390" class="lbl">(326 · 16-bit PCM WAV)</text>
+
+        <line x1="282" y1="367" x2="298" y2="367" class="conn" marker-end="url(#arr1)"/>
+        <line x1="496" y1="367" x2="512" y2="367" class="conn" marker-end="url(#arr1)"/>
+
+        <!-- Arrow 320 -> 330 -->
+        <line x1="397" y1="422" x2="397" y2="462" class="conn" marker-end="url(#arr1)"/>
+        <text x="530" y="447" class="lbl">기준 장면 완주 구술 텍스트 및 대표 기준 음성</text>
+
+        <!-- 330: Dialect-Preserving Manuscript & Subtitle Timeline Module -->
+        <rect x="64" y="464" width="666" height="122" class="sys-rect"/>
+        <text x="397" y="488" class="box-title">방언 보존 장면 원고 합성 및 자막 타임라인 생성 모듈 (330)</text>
+
+        <rect x="82" y="504" width="298" height="66" class="sub-rect"/>
+        <text x="231" y="528" class="box-sub">방언·입말 화이트리스트 보존 장면 원고 합성부</text>
+        <text x="231" y="546" class="lbl">(332 · 사실·오감 앵커 · 상투적 미화 등 3유형 선택 교정)</text>
+
+        <rect x="414" y="504" width="298" height="66" class="sub-rect"/>
+        <text x="563" y="528" class="box-sub">가독성 기반 자막 타임라인 분할기</text>
+        <text x="563" y="546" class="lbl">(334 · 임계 글자 수 2분할 · 음성 길이 비례 매핑)</text>
+
+        <line x1="380" y1="537" x2="414" y2="537" class="conn" marker-end="url(#arr1)"/>
+
+        <!-- Arrow 330 -> 340 -->
+        <line x1="397" y1="586" x2="397" y2="626" class="conn" marker-end="url(#arr1)"/>
+        <text x="530" y="611" class="lbl">확정 원고 · 챕터/문장 타임라인 · 기준/복제 음성</text>
+
+        <!-- 340: Serverless On-Device Canvas Theater & Postcard Module -->
+        <rect x="64" y="628" width="666" height="204" class="sys-rect"/>
+        <text x="397" y="652" class="box-title">무서버 온디바이스 캔버스 영상 자서전 극장 및 엽서 합성 모듈 (340)</text>
+
+        <!-- Row 1: 342 & 344 -->
+        <rect x="82" y="668" width="298" height="64" class="sub-rect"/>
+        <text x="231" y="692" class="box-sub">다중 화면비 캔버스 렌더러 (342)</text>
+        <text x="231" y="712" class="lbl">(16:9 / 9:16 · 켄번즈 줌인 · 음소거 영상 · 대형 자막)</text>
+
+        <rect x="414" y="668" width="298" height="64" class="sub-rect"/>
+        <text x="563" y="692" class="box-sub">절차적 배경음악 합성 및 오디오 믹서 (344)</text>
+        <text x="563" y="712" class="lbl">(웹 오디오 피아노 아르페지오 + 실음성/복제 음성 믹싱)</text>
+
+        <!-- Row 2: 346 & 348 -->
+        <rect x="82" y="754" width="298" height="62" class="sub-rect"/>
+        <text x="231" y="778" class="box-sub">온디바이스 통합 영상 인코더 (346)</text>
+        <text x="231" y="798" class="lbl">(비디오·오디오 스트림 결합 · 미디어 레코더 파일 저장)</text>
+
+        <rect x="414" y="754" width="298" height="62" class="sub-rect"/>
+        <text x="563" y="778" class="box-sub">엽서형 편지 그림 합성기 (348)</text>
+        <text x="563" y="798" class="lbl">(한지 액자 PNG 합성 · 네이티브 가족 공유)</text>
+
+        <!-- Internal Arrows inside 340 -->
+        <line x1="231" y1="732" x2="231" y2="754" class="conn" marker-end="url(#arr1)"/>
+        <polyline points="480,732 480,743 320,743 320,754" class="conn" marker-end="url(#arr1)"/>
+
+        <!-- Bidirectional Arrow 340 <-> 350 -->
+        <line x1="397" y1="832" x2="397" y2="878" class="conn" marker-start="url(#arr1)" marker-end="url(#arr1)"/>
+        <text x="540" y="860" class="lbl">로컬 완결 저장 · 민감정보 점검 · 현장 안전 인터록</text>
+
+        <!-- 350: On-Device Privacy & Field Safety Interlock Module -->
+        <rect x="64" y="880" width="666" height="176" class="sys-rect"/>
+        <text x="397" y="906" class="box-title">온디바이스 프라이버시 완결 및 현장 안전 인터록 모듈 (350)</text>
+
+        <rect x="82" y="924" width="200" height="114" class="sub-rect"/>
+        <text x="182" y="950" class="box-sub">로컬 완결 저장 및</text>
+        <text x="182" y="968" class="box-sub">민감정보 사전 점검부</text>
+        <text x="182" y="990" class="lbl">(3단계 폴백 저장 ·</text>
+        <text x="182" y="1006" class="lbl">전화·주민번호·주소 점검)</text>
+        <text x="182" y="1026" class="lbl">(352)</text>
+
+        <rect x="298" y="924" width="198" height="114" class="sub-rect"/>
+        <text x="397" y="950" class="box-sub">공용 단말 2단계 확인</text>
+        <text x="397" y="968" class="box-sub">초기화 인터록</text>
+        <text x="397" y="990" class="lbl">(1·2차 순차 모달 통과 시</text>
+        <text x="397" y="1006" class="lbl">초기화 · 글씨 배율 유지)</text>
+        <text x="397" y="1026" class="lbl">(354)</text>
+
+        <rect x="512" y="924" width="200" height="114" class="sub-rect"/>
+        <text x="612" y="950" class="box-sub">인앱 브라우저 3중 안전</text>
+        <text x="612" y="968" class="box-sub">외부 전환부</text>
+        <text x="612" y="990" class="lbl">(외부 스킴 → 인텐트 →</text>
+        <text x="612" y="1006" class="lbl">URL 자동 복사·안내)</text>
+        <text x="612" y="1026" class="lbl">(356)</text>
+      </svg>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       도 2 : 2단계 장면 터치 판별 및 상태 연동 단일 행동 유도(HCAI) 흐름도 (S310 ~ S370)
+       ========================================================================= -->
+  <div class="sheet-wrapper">
+    <div class="sheet-bar">
+      <span>도 2 : 2단계 장면 터치 판별 및 상태 연동 단일 행동 유도(HCAI) 흐름도 (S310 ~ S370)</span>
+      <button class="btn" onclick="exportSvgToPng('svg-fig2', 'K-GAB_3호_도2_2단계터치_HCAI흐름도.png')">도 2 PNG 저장</button>
+    </div>
+    <div class="sheet-page">
+      <svg id="svg-fig2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 794 1123">
+        <defs>
+          <marker id="arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#000000"/>
+          </marker>
+          <style>
+            .fig-title { font-family: "Malgun Gothic", "Noto Sans KR", sans-serif; font-size: 20px; font-weight: 700; fill: #000000; text-anchor: middle; }
+            .st-text   { font-family: "Malgun Gothic", "Noto Sans KR", sans-serif; font-size: 12.5px; font-weight: 700; fill: #000000; text-anchor: middle; }
+            .st-sub    { font-family: "Malgun Gothic", "Noto Sans KR", sans-serif; font-size: 11px; font-weight: 400; fill: #000000; text-anchor: middle; }
+            .st-num    { font-family: "Malgun Gothic", "Noto Sans KR", sans-serif; font-size: 12px; font-weight: 700; fill: #000000; text-anchor: start; }
+            .shape     { fill: #FFFFFF; stroke: #000000; stroke-width: 1.7; }
+            .conn      { fill: none; stroke: #000000; stroke-width: 1.6; }
+          </style>
+        </defs>
+        <rect x="0" y="0" width="794" height="1123" fill="#FFFFFF"/>
+
+        <text x="397" y="54" class="fig-title">도 2</text>
+
+        <!-- Start -->
+        <rect x="317" y="76" width="160" height="40" rx="20" ry="20" class="shape"/>
+        <text x="397" y="101" class="st-text">시작</text>
+        <line x1="397" y1="116" x2="397" y2="146" class="conn" marker-end="url(#arr2)"/>
+
+        <!-- S310 -->
+        <rect x="172" y="148" width="450" height="58" class="shape"/>
+        <text x="397" y="172" class="st-text">탄력형 장면 스트립 터치 입력 수신 및</text>
+        <text x="397" y="192" class="st-sub">대상 장면 인덱스와 직전 터치 장면 인덱스 대조</text>
+        <text x="632" y="182" class="st-num">S310</text>
+        <line x1="397" y1="206" x2="397" y2="236" class="conn" marker-end="url(#arr2)"/>
+
+        <!-- S320 Decision: Same Scene Re-tap? -->
+        <polygon points="397,238 548,292 397,346 246,292" class="shape"/>
+        <text x="397" y="286" class="st-text">직전 선택 장면과</text>
+        <text x="397" y="305" class="st-sub">동일 장면 2번째 재터치 여부?</text>
+        <text x="558" y="297" class="st-num">S320</text>
+
+        <!-- S320 No (Left): 1st Tap -> S325 -->
+        <polyline points="246,292 126,292 126,386" class="conn" marker-end="url(#arr2)"/>
+        <text x="184" y="282" class="st-sub">아니오 (1번째 터치)</text>
+
+        <rect x="26" y="388" width="200" height="122" class="shape"/>
+        <text x="126" y="416" class="st-text">신규 장면 활성 전환</text>
+        <text x="126" y="438" class="st-sub">미디어 미등록 시 업로드 영역</text>
+        <text x="126" y="456" class="st-sub">자동 스크롤 및 시각 펄스 강조</text>
+        <text x="126" y="476" class="st-sub">(미디어 등록 시 이야기 영역</text>
+        <text x="126" y="494" class="st-sub">자동 스크롤 및 강조)</text>
+        <text x="28" y="380" class="st-num">S325</text>
+
+        <!-- S325 down to S350 -->
+        <polyline points="126,510 126,698 170,698" class="conn" marker-end="url(#arr2)"/>
+
+        <!-- S320 Yes (Down): 2nd Re-tap -> S330 -->
+        <line x1="397" y1="346" x2="397" y2="386" class="conn" marker-end="url(#arr2)"/>
+        <text x="454" y="370" class="st-sub">예 (2번째 재터치)</text>
+
+        <!-- S330 Decision: No Media? -->
+        <polygon points="397,388 538,442 397,496 256,442" class="shape"/>
+        <text x="397" y="436" class="st-text">해당 장면의 미디어</text>
+        <text x="397" y="455" class="st-sub">미등록 상태 여부?</text>
+        <text x="546" y="447" class="st-num">S330</text>
+
+        <!-- S330 Yes (Down): Album Picker -> S335 -->
+        <line x1="397" y1="496" x2="397" y2="536" class="conn" marker-end="url(#arr2)"/>
+        <text x="444" y="520" class="st-sub">예 (미디어 미등록)</text>
+
+        <rect x="242" y="538" width="310" height="84" class="shape"/>
+        <text x="397" y="564" class="st-text">단말 앨범 선택기 즉시 호출 및 전처리</text>
+        <text x="397" y="584" class="st-sub">사진: 20MB 이하·가로 최대 1920px 압축</text>
+        <text x="397" y="604" class="st-sub">영상: 50MB·30초 이내 검증·기본 음소거 등록</text>
+        <text x="560" y="584" class="st-num">S335</text>
+
+        <line x1="397" y1="622" x2="397" y2="664" class="conn" marker-end="url(#arr2)"/>
+
+        <!-- S330 No (Right): Has Media -> S340 -->
+        <polyline points="538,442 670,442 670,536" class="conn" marker-end="url(#arr2)"/>
+        <text x="614" y="432" class="st-sub">아니오 (등록됨)</text>
+
+        <rect x="572" y="538" width="196" height="84" class="shape"/>
+        <text x="670" y="568" class="st-text">이야기 입력 영역</text>
+        <text x="670" y="588" class="st-sub">즉시 스크롤 및</text>
+        <text x="670" y="606" class="st-sub">시각 강조 이동</text>
+        <text x="574" y="530" class="st-num">S340</text>
+
+        <polyline points="670,622 670,698 624,698" class="conn" marker-end="url(#arr2)"/>
+
+        <!-- S350 -->
+        <rect x="172" y="666" width="450" height="66" class="shape"/>
+        <text x="397" y="692" class="st-text">전체 장면 미디어·이야기·원고 상태 실시간 전수 평가</text>
+        <text x="397" y="714" class="st-sub">('이야기 존재·미디어 미등록' 장면 최우선 탐색 → 단일 다음 행동 산출)</text>
+        <text x="632" y="704" class="st-num">S350</text>
+        <line x1="397" y1="732" x2="397" y2="766" class="conn" marker-end="url(#arr2)"/>
+
+        <!-- S360 Decision -->
+        <polygon points="397,768 574,826 397,884 220,826" class="shape"/>
+        <text x="397" y="814" class="st-text">상단 원터치 안내 바(HCAI) 동적 갱신</text>
+        <text x="397" y="834" class="st-sub">완성 장면 수 기준치(3장 이상)</text>
+        <text x="397" y="852" class="st-sub">도달 여부?</text>
+        <text x="584" y="831" class="st-num">S360</text>
+
+        <!-- S360 No -> Loop back to S310 -->
+        <polyline points="220,826 14,826 14,177 170,177" class="conn" marker-end="url(#arr2)"/>
+        <text x="118" y="816" class="st-sub">아니오 (다음 장면 유도)</text>
+
+        <!-- S360 Yes -> S370 -->
+        <line x1="397" y1="884" x2="397" y2="922" class="conn" marker-end="url(#arr2)"/>
+        <text x="454" y="908" class="st-sub">예 (기준 장면 달성)</text>
+
+        <!-- S370 -->
+        <rect x="172" y="924" width="450" height="60" class="shape"/>
+        <text x="397" y="949" class="st-text">원고 합성 관문 해제 및 HCAI 안내 바 승격</text>
+        <text x="397" y="969" class="st-sub">방언 보존 장면 원고 합성 모듈(330) 연동 진입</text>
+        <text x="632" y="959" class="st-num">S370</text>
+        <line x1="397" y1="984" x2="397" y2="1018" class="conn" marker-end="url(#arr2)"/>
+
+        <!-- End -->
+        <rect x="317" y="1020" width="160" height="42" rx="21" ry="21" class="shape"/>
+        <text x="397" y="1046" class="st-text">종료</text>
+      </svg>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       도 3 : 조건부 입력 모드 UI 분리 및 구술-기준음성 병렬 채집·WAV 인코딩 (S410 ~ S480)
+       ========================================================================= -->
+  <div class="sheet-wrapper">
+    <div class="sheet-bar">
+      <span>도 3 : 입력 모드 사전 조건부 UI 분리 및 구술-기준음성 병렬 채집·WAV 인코딩 흐름도 (S410 ~ S480)</span>
+      <button class="btn" onclick="exportSvgToPng('svg-fig3', 'K-GAB_3호_도3_조건부UI_구술음성병렬채집.png')">도 3 PNG 저장</button>
+    </div>
+    <div class="sheet-page">
+      <svg id="svg-fig3" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 794 1123">
+        <defs>
+          <marker id="arr3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#000000"/>
+          </marker>
+          <style>
+            .fig-title { font-family: "Malgun Gothic", "Noto Sans KR", sans-serif; font-size: 20px; font-weight: 700; fill: #000000; text-anchor: middle; }
+            .st-text   { font-family: "Malgun Gothic", "Noto Sans KR", sans-serif; font-size: 12.5px; font-weight: 700; fill: #000000; text-anchor: middle; }
+            .st-sub    { font-family: "Malgun Gothic", "Noto Sans KR", sans-serif; font-size: 11px; font-weight: 400; fill: #000000; text-anchor: middle; }
+            .st-num    { font-family: "Malgun Gothic", "Noto Sans KR", sans-serif; font-size: 12px; font-weight: 700; fill: #000000; text-anchor: start; }
+            .shape     { fill: #FFFFFF; stroke: #000000; stroke-width: 1.7; }
+            .conn      { fill: none; stroke: #000000; stroke-width: 1.6; }
+          </style>
+        </defs>
+        <rect x="0" y="0" width="794" height="1123" fill="#FFFFFF"/>
+
+        <text x="397" y="54" class="fig-title">도 3</text>
+
+        <!-- Start -->
+        <rect x="317" y="76" width="160" height="40" rx="20" ry="20" class="shape"/>
+        <text x="397" y="101" class="st-text">시작</text>
+        <line x1="397" y1="116" x2="397" y2="146" class="conn" marker-end="url(#arr3)"/>
+
+        <!-- S410 -->
+        <rect x="172" y="148" width="450" height="58" class="shape"/>
+        <text x="397" y="172" class="st-text">사용자 선호 입력 모드 사전 선택 입력 수신</text>
+        <text x="397" y="192" class="st-sub">[말로 편하게 답하기(말하기 모드)] 또는 [글자로 직접 쓰기(직접 쓰기 모드)]</text>
+        <text x="632" y="182" class="st-num">S410</text>
+        <line x1="397" y1="206" x2="397" y2="236" class="conn" marker-end="url(#arr3)"/>
+
+        <!-- S420 Decision -->
+        <polygon points="397,238 544,290 397,342 250,290" class="shape"/>
+        <text x="397" y="284" class="st-text">선택된 입력 모드가</text>
+        <text x="397" y="303" class="st-sub">말하기 모드 여부?</text>
+        <text x="554" y="295" class="st-num">S420</text>
+
+        <!-- S420 Yes (Left): Voice Mode -> S425 -->
+        <polyline points="250,290 198,290 198,370" class="conn" marker-end="url(#arr3)"/>
+        <text x="210" y="278" class="st-sub">예 (말하기)</text>
+
+        <rect x="38" y="372" width="320" height="88" class="shape"/>
+        <text x="198" y="398" class="st-text">별도 기준 음성 녹음 UI 은닉 및 통합 구술 표시</text>
+        <text x="198" y="418" class="st-sub">3대 오감 마중물 질문 (언제·어디서 / 함께한 분 / 오감)</text>
+        <text x="198" y="438" class="st-sub">및 음성 출력 잠금 해제 연동 질문 낭독 제공</text>
+        <text x="40" y="364" class="st-num">S425</text>
+
+        <!-- S420 No (Right): Text Mode -> S430 -->
+        <polyline points="544,290 596,290 596,370" class="conn" marker-end="url(#arr3)"/>
+        <text x="584" y="278" class="st-sub">아니오 (직접 쓰기)</text>
+
+        <rect x="436" y="372" width="320" height="88" class="shape"/>
+        <text x="596" y="398" class="st-text">독립 기준 음성 채집 및 글쓰기 조건부 분리 표시</text>
+        <text x="596" y="418" class="st-sub">1단계: 15초 기준 음성 채집 또는 기본 낭독 건너뛰기</text>
+        <text x="596" y="438" class="st-sub">2단계: 시니어 대형 자판 직접 입력창 제공</text>
+        <text x="720" y="364" class="st-num">S430</text>
+
+        <!-- Merge S425 & S430 -> S440 -->
+        <polyline points="198,460 198,492 397,492 397,518" class="conn" marker-end="url(#arr3)"/>
+        <polyline points="596,460 596,492 397,492" class="conn"/>
+
+        <!-- S440 -->
+        <rect x="156" y="520" width="482" height="60" class="shape"/>
+        <text x="397" y="544" class="st-text">외부 인공지능 학습 금지 보호 동의 확인 및</text>
+        <text x="397" y="564" class="st-sub">단말 화면 꺼짐 방지(Screen Wake Lock) 활성화</text>
+        <text x="648" y="555" class="st-num">S440</text>
+        <line x1="397" y1="580" x2="397" y2="612" class="conn" marker-end="url(#arr3)"/>
+
+        <!-- S450 -->
+        <rect x="156" y="614" width="482" height="68" class="shape"/>
+        <text x="397" y="640" class="st-text">단일 세션 병렬 채집 구동 (말하기 모드)</text>
+        <text x="397" y="660" class="st-sub">① 오감 답변 음성 인식 텍스트 채록  +  ② 백그라운드 저자 기준 음성 스트림 녹음</text>
+        <text x="648" y="653" class="st-num">S450</text>
+        <line x1="397" y1="682" x2="397" y2="714" class="conn" marker-end="url(#arr3)"/>
+
+        <!-- S460 -->
+        <rect x="156" y="716" width="482" height="64" class="shape"/>
+        <text x="397" y="741" class="st-text">카운트다운 비노출 안심 진행 게이지 갱신</text>
+        <text x="397" y="761" class="st-sub">기준 목표 시간(15초) 도달 시 안심 피드백 출력 · 자유 구술 지속</text>
+        <text x="648" y="753" class="st-num">S460</text>
+        <line x1="397" y1="780" x2="397" y2="812" class="conn" marker-end="url(#arr3)"/>
+
+        <!-- S470 -->
+        <rect x="156" y="814" width="482" height="62" class="shape"/>
+        <text x="397" y="838" class="st-text">구술 종료 시 기준 음성 오디오 블롭 단말 로컬 보관</text>
+        <text x="397" y="858" class="st-sub">복수 장면 중 기준 시간 충족·최장 오디오를 대표 저자 기준 음성으로 자동 갱신</text>
+        <text x="648" y="850" class="st-num">S470</text>
+        <line x1="397" y1="876" x2="397" y2="908" class="conn" marker-end="url(#arr3)"/>
+
+        <!-- S480 -->
+        <rect x="156" y="910" width="482" height="68" class="shape"/>
+        <text x="397" y="936" class="st-text">온디바이스 표준 무압축 오디오 무서버 인코딩 (외부 서버 미전송)</text>
+        <text x="397" y="956" class="st-sub">단말 오디오 컨텍스트 디코딩 → 44바이트 헤더 + 16-bit PCM WAV 생성·저장</text>
+        <text x="648" y="949" class="st-num">S480</text>
+        <line x1="397" y1="978" x2="397" y2="1014" class="conn" marker-end="url(#arr3)"/>
+
+        <!-- End -->
+        <rect x="317" y="1016" width="160" height="42" rx="21" ry="21" class="shape"/>
+        <text x="397" y="1042" class="st-text">종료</text>
+      </svg>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       도 4 : 방언 보존 원고 합성, 자막 타임라인 및 무서버 온디바이스 영상 극장·엽서 합성 (S510 ~ S580)
+       ========================================================================= -->
+  <div class="sheet-wrapper">
+    <div class="sheet-bar">
+      <span>도 4 : 방언 보존 원고 합성, 자막 타임라인 및 무서버 온디바이스 영상 극장·엽서 합성 (S510 ~ S580)</span>
+      <button class="btn" onclick="exportSvgToPng('svg-fig4', 'K-GAB_3호_도4_무서버온디바이스_영상극장파이프라인.png')">도 4 PNG 저장</button>
+    </div>
+    <div class="sheet-page">
+      <svg id="svg-fig4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 794 1123">
+        <defs>
+          <marker id="arr4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#000000"/>
+          </marker>
+          <style>
+            .fig-title { font-family: "Malgun Gothic", "Noto Sans KR", sans-serif; font-size: 20px; font-weight: 700; fill: #000000; text-anchor: middle; }
+            .st-text   { font-family: "Malgun Gothic", "Noto Sans KR", sans-serif; font-size: 12.5px; font-weight: 700; fill: #000000; text-anchor: middle; }
+            .st-sub    { font-family: "Malgun Gothic", "Noto Sans KR", sans-serif; font-size: 11px; font-weight: 400; fill: #000000; text-anchor: middle; }
+            .st-num    { font-family: "Malgun Gothic", "Noto Sans KR", sans-serif; font-size: 12px; font-weight: 700; fill: #000000; text-anchor: start; }
+            .shape     { fill: #FFFFFF; stroke: #000000; stroke-width: 1.7; }
+            .conn      { fill: none; stroke: #000000; stroke-width: 1.6; }
+          </style>
+        </defs>
+        <rect x="0" y="0" width="794" height="1123" fill="#FFFFFF"/>
+
+        <text x="397" y="50" class="fig-title">도 4</text>
+
+        <!-- Start -->
+        <rect x="317" y="70" width="160" height="38" rx="19" ry="19" class="shape"/>
+        <text x="397" y="94" class="st-text">시작</text>
+        <line x1="397" y1="108" x2="397" y2="132" class="conn" marker-end="url(#arr4)"/>
+
+        <!-- S510 -->
+        <rect x="136" y="134" width="522" height="62" class="shape"/>
+        <text x="397" y="159" class="st-text">기준 장면 수(3장 이상) 완성 장면 취합 및 시간순 챕터 원고 생성</text>
+        <text x="397" y="179" class="st-sub">사실·오감 앵커 추출 · 장면당 400~600자 회고 원고 · 3종 통합 제목 후보 추천</text>
+        <text x="668" y="170" class="st-num">S510</text>
+        <line x1="397" y1="196" x2="397" y2="222" class="conn" marker-end="url(#arr4)"/>
+
+        <!-- S520 -->
+        <rect x="136" y="224" width="522" height="64" class="shape"/>
+        <text x="397" y="249" class="st-text">고유 방언·입말 화이트리스트 원형 보존 및 3유형 선택 교정</text>
+        <text x="397" y="269" class="st-sub">사투리·입말 표준어 덮어쓰기 차단 · 상투적 미화/번역투/허구 수식 플레이스홀더 비교 교정</text>
+        <text x="668" y="261" class="st-num">S520</text>
+        <line x1="397" y1="288" x2="397" y2="314" class="conn" marker-end="url(#arr4)"/>
+
+        <!-- S530 -->
+        <rect x="136" y="316" width="522" height="64" class="shape"/>
+        <text x="397" y="341" class="st-text">민감정보(전화·주민번호·주소) 사전 점검 및 자막 문장 2분할</text>
+        <text x="397" y="361" class="st-sub">확정 원고 중 시니어 가독성 임계 글자 수(58자) 초과 문장을 쉼표·어절 경계로 2분할</text>
+        <text x="668" y="353" class="st-num">S530</text>
+        <line x1="397" y1="380" x2="397" y2="406" class="conn" marker-end="url(#arr4)"/>
+
+        <!-- S540 -->
+        <rect x="136" y="408" width="522" height="62" class="shape"/>
+        <text x="397" y="433" class="st-text">챕터·문장별 정밀 자막 타임라인 자동 구축</text>
+        <text x="397" y="453" class="st-sub">오프닝 · 챕터 문장 슬롯(복제 음성 실측 길이 또는 초당 7.5자 비례) · 엔딩 배분</text>
+        <text x="668" y="444" class="st-num">S540</text>
+
+        <!-- Split to S550 (Left) & S560 (Right) parallel on-device rendering + audio synthesis -->
+        <line x1="397" y1="470" x2="397" y2="496" class="conn"/>
+        <line x1="210" y1="496" x2="584" y2="496" class="conn"/>
+        <line x1="210" y1="496" x2="210" y2="522" class="conn" marker-end="url(#arr4)"/>
+        <line x1="584" y1="496" x2="584" y2="522" class="conn" marker-end="url(#arr4)"/>
+
+        <!-- S550 (Left: Video Canvas Track) -->
+        <rect x="44" y="524" width="332" height="122" class="shape"/>
+        <text x="210" y="550" class="st-text">다중 화면비 캔버스 2D 프레임 렌더링</text>
+        <text x="210" y="572" class="st-sub">가로형 16:9 (1280×720) / 세로형 9:16 (720×1280)</text>
+        <text x="210" y="592" class="st-sub">정지 사진: 켄번즈 줌인·교차 패닝 모션</text>
+        <text x="210" y="610" class="st-sub">짧은 영상: 자동 루프·기본 음소거 프레임 합성</text>
+        <text x="210" y="630" class="st-sub">오프닝/엔딩 카드 · 시니어 고대비 대형 자막</text>
+        <text x="48" y="516" class="st-num">S550</text>
+
+        <!-- S560 (Right: Procedural BGM & Audio Mixer) -->
+        <rect x="418" y="524" width="332" height="122" class="shape"/>
+        <text x="584" y="550" class="st-text">절차적 피아노 BGM 합성 및 오디오 믹싱</text>
+        <text x="584" y="572" class="st-sub">외부 음원 0개 · Web Audio 실시간 합성</text>
+        <text x="584" y="592" class="st-sub">삼각파 기본음 + 정현파 2배음 + 로우패스 필터</text>
+        <text x="584" y="610" class="st-sub">오프닝 실음성 또는 장착 복제 음성과</text>
+        <text x="584" y="630" class="st-sub">단일 미디어 스트림 오디오 트랙 결합</text>
+        <text x="714" y="516" class="st-num">S560</text>
+
+        <!-- Merge S550 & S560 -> S570 -->
+        <polyline points="210,646 210,676 397,676 397,702" class="conn" marker-end="url(#arr4)"/>
+        <polyline points="584,646 584,676 397,676" class="conn"/>
+
+        <!-- S570 -->
+        <rect x="136" y="704" width="522" height="72" class="shape"/>
+        <text x="397" y="732" class="st-text">무서버 온디바이스 통합 동영상 파일 생성 및 단말 저장</text>
+        <text x="397" y="754" class="st-sub">캔버스 캡처 비디오 트랙 + 믹싱 오디오 트랙 단일 스트림 결합 → 미디어 레코더 저장</text>
+        <text x="668" y="744" class="st-num">S570</text>
+        <line x1="397" y1="776" x2="397" y2="814" class="conn" marker-end="url(#arr4)"/>
+
+        <!-- S580 -->
+        <rect x="136" y="816" width="522" height="74" class="shape"/>
+        <text x="397" y="844" class="st-text">엽서형 한지 편지 그림(PNG) 캔버스 합성 및 가족 원터치 공유</text>
+        <text x="397" y="866" class="st-sub">대표 사진·확정 제목·발췌문 이중 액자 합성 → 네이티브 파일 공유 또는 클립보드 폴백</text>
+        <text x="668" y="857" class="st-num">S580</text>
+        <line x1="397" y1="890" x2="397" y2="934" class="conn" marker-end="url(#arr4)"/>
+
+        <!-- End -->
+        <rect x="317" y="936" width="160" height="42" rx="21" ry="21" class="shape"/>
+        <text x="397" y="962" class="st-text">종료</text>
+      </svg>
+    </div>
+  </div>
+
+  <script>
+    function exportSvgToPng(svgId, filename) {
+      var svgEl = document.getElementById(svgId);
+      if (!svgEl) return;
+      var serializer = new XMLSerializer();
+      var svgStr = serializer.serializeToString(svgEl);
+      var blob = new Blob([svgStr], { type: "image/svg+xml;charset=utf-8" });
+      var url = URL.createObjectURL(blob);
+      var img = new Image();
+      img.onload = function () {
+        var scale = 2; // 1588 x 2246 px high-DPI KIPO pure B&W PNG
+        var canvas = document.createElement("canvas");
+        canvas.width = 794 * scale;
+        canvas.height = 1123 * scale;
+        var ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+        var a = document.createElement("a");
+        a.download = filename;
+        a.href = canvas.toDataURL("image/png");
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      };
+      img.src = url;
+    }
+
+    function downloadAllPngs() {
+      var items = [
+        ["svg-fig1", "K-GAB_3호_도1_전체시스템블록도.png"],
+        ["svg-fig2", "K-GAB_3호_도2_2단계터치_HCAI흐름도.png"],
+        ["svg-fig3", "K-GAB_3호_도3_조건부UI_구술음성병렬채집.png"],
+        ["svg-fig4", "K-GAB_3호_도4_무서버온디바이스_영상극장파이프라인.png"]
+      ];
+      items.forEach(function (pair, idx) {
+        setTimeout(function () {
+          exportSvgToPng(pair[0], pair[1]);
+        }, idx * 450);
+      });
+    }
+  </script>
+</body>
+</html>
