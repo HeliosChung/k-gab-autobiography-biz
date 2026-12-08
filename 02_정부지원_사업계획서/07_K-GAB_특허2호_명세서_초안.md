@@ -8,7 +8,7 @@
 ---
 
 ## 【발명의 명칭】
-무설정 자급자족 초대 링크, 성함·호칭 분리 한국어 조사 결합, 침묵 복원 누적 음성 구술 및 음향 인터록 기반 세대공감 대화 자서전 생성 시스템 및 방법
+무설정 자급자족 초대 링크, 성함·호칭 분리 한국어 조사 결합, 침묵 복원 누적 음성 구술 및 음향 인터록 기반 세대공감 대화 자서전 생성 시스템 및 방법{SYSTEM AND METHOD FOR GENERATING INTERGENERATIONAL CONVERSATIONAL AUTOBIOGRAPHY BASED ON ZERO-CONFIG SELF-CONTAINED INVITATION LINK, NAME-HONORIFIC SEPARATED KOREAN PARTICLE BINDING, SILENCE-RECOVERING APPEND-ONLY VOICE DICTATION, AND ACOUSTIC INTERLOCK}
 
 ## 【기술분야】
 본 발명은 시니어 친화형 인간중심 대화 인터페이스, 무설정 자급자족 웹 초대 프로토콜, 한국어 음운·형태소 기반 호칭·조사 결합, 음성 인식 버퍼 복원 및 음향 하울링 차단 제어 기술에 관한 것으로, 더욱 상세하게는 제임스 비렌(James E. Birren)의 지시적 자서전(Guided Autobiography) 이론을 세대공감 가족·은사·기록가 대화 환경에 최적화하여, 별도의 회원가입이나 사용자 측 클라우드 설정 없이 자급자족형 초대 링크를 통해 수신자 단말을 오조작 방지 잠금 상태의 대화 화면으로 직행시키고, 서지 표기용 저자 성함과 대화·낭독용 저자 호칭을 이중 필드로 분리하여 한국어 받침 조사를 자동 결합하며, 발음·억양 시각 가이드 기반의 단일 기준 음성 채집 및 다계층 자동 폴백 낭독, 회상 침묵으로 인한 음성 인식 중단 시에도 발화를 누적 보존하는 이중 버퍼 이어붙이기(Append-Only)와 문맥 음운 오인식 보정·정중한 되묻기, 그리고 모바일-와이드 2단 시네마 화면 전환 및 스피커 하울링 차단 음향 인터록(Echo Guard)을 유기적으로 결합한 세대공감 대화 자서전 생성 시스템 및 방법에 관한 것이다.
