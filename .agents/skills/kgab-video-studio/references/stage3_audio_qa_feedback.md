@@ -49,4 +49,4 @@
 1. `G:\내 드라이브\00_EBC_자동화_워크스페이스\K-GAB 영상\05_완성\upload_metadata_template.md` 표준을 바탕으로 프로젝트별 `05_완성/upload_metadata.md`를 생성한다.
    - 영상 제목 후보 3안, 고정 댓글, 타임스탬프, 공식 설명란, 공식 도서 3부작 목록, 크레딧, 해시태그 포함
 2. `preflight_check.py`를 `05_완성/upload_metadata.md`에도 실행해 **공개 금지어 0건**을 재검증한다.
-3. `D:\K-GAB 영상\작업기록.md`와 `D:\K-GAB_Autobiography_Biz\WORK_LOG.md` 최상단에 작업 이력을 한 줄 기록한다.
+3. `G:\내 드라이브\00_EBC_자동화_워크스페이스\K-GAB 영상\작업기록.md`와 `G:\내 드라이브\00_EBC_자동화_워크스페이스\k-gab-autobiography-biz\WORK_LOG.md` 최상단에 작업 이력을 한 줄 기록한다.

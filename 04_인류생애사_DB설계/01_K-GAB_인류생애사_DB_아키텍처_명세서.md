@@ -3,7 +3,7 @@
 > **문서 버전**: v1.0 (표준 설계 확정본)  
 > **적용 범위**: `K-GAB` 통합 플랫폼 MVP, B2G 공공도서관·복지관 생애사 아카이빙, 사단법인 K-GAB 인생회고인증원 연구 DB  
 > **기준 문서**: `.agents/rules/project_vision.md`, `01_기존원고_교안`(출판 편제 명세서 · 비즈니스모델 및 자격체계 · 창업자 역량 및 비전), `02_정부지원_사업계획서`(PSST 마스터 초안)  
-> **연동 스키마**: [02_k_gab_life_history_schema.sql](file:///d:/K-GAB_Autobiography_Biz/04_인류생애사_DB설계/02_k_gab_life_history_schema.sql)
+> **연동 스키마**: [02_k_gab_life_history_schema.sql](file:///G:/내%20드라이브/00_EBC_자동화_워크스페이스/k-gab-autobiography-biz/04_인류생애사_DB설계/02_k_gab_life_history_schema.sql)
 
 ---
 
