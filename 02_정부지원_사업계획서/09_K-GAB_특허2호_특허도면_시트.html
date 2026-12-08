@@ -119,14 +119,14 @@
 </head>
 <body>
 
-  <!-- Export Toolbar (Excluded from Print & PNG Export) -->
+  <!-- Export Toolbar (Excluded from Print & JPG Export) -->
   <div class="toolbar">
     <div class="toolbar-title">
       <strong>K-GAB 2호 특허 특허청(특허로) 전자출원용 흑백 벡터 도면 시트 (도 1 ~ 도 4)</strong>
-      <span>방식심사 규격 100% 준수: 순수 흰 배경(#FFFFFF) · 순수 흑색 선(#000000) · 부호 200~266 / S210~S480 일치</span>
+      <span>방식심사 규격 100% 준수: 순수 흰 배경(#FFFFFF) · 순수 흑색 선(#000000) · 특허로 제출용 고해상도 JPG(1588×2246) · 부호 200~266 / S210~S480 일치</span>
     </div>
     <div class="toolbar-actions">
-      <button class="btn btn-dark" onclick="downloadAllPngs()">4장 전체 PNG 일괄 저장</button>
+      <button class="btn btn-dark" onclick="downloadAllJpgs()">4장 전체 JPG 일괄 저장 (특허로 제출용)</button>
       <button class="btn" onclick="window.print()">A4 인쇄 / PDF 저장</button>
     </div>
   </div>
@@ -137,7 +137,7 @@
   <div class="sheet-wrapper">
     <div class="sheet-bar">
       <span>도 1 : 세대공감 대화 자서전 생성 시스템 전체 블록도 (부호 200 ~ 266)</span>
-      <button class="btn" onclick="exportSvgToPng('svg-fig1', 'K-GAB_특허2호_도1_전체시스템블록도.png')">도 1 PNG 저장</button>
+      <button class="btn" onclick="exportSvgToJpg('svg-fig1', 'K-GAB_특허2호_도1_전체시스템블록도.jpg')">도 1 JPG 저장</button>
     </div>
     <div class="sheet-page">
       <svg id="svg-fig1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 794 1123">
@@ -307,7 +307,7 @@
   <div class="sheet-wrapper">
     <div class="sheet-bar">
       <span>도 2 : 무설정 초대 링크·성함/호칭 분리 조사 결합·기준 음성 채집 흐름도 (S210 ~ S270)</span>
-      <button class="btn" onclick="exportSvgToPng('svg-fig2', 'K-GAB_특허2호_도2_초대링크_호칭조사_기준음성흐름도.png')">도 2 PNG 저장</button>
+      <button class="btn" onclick="exportSvgToJpg('svg-fig2', 'K-GAB_특허2호_도2_초대링크_호칭조사_기준음성흐름도.jpg')">도 2 JPG 저장</button>
     </div>
     <div class="sheet-page">
       <svg id="svg-fig2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 794 1123">
@@ -423,7 +423,7 @@
   <div class="sheet-wrapper">
     <div class="sheet-bar">
       <span>도 3 : 침묵 복원 누적 구술·문맥 음운 오인식 보정·정중한 되묻기 흐름도 (S310 ~ S380)</span>
-      <button class="btn" onclick="exportSvgToPng('svg-fig3', 'K-GAB_특허2호_도3_침묵복원_문맥보정_되묻기흐름도.png')">도 3 PNG 저장</button>
+      <button class="btn" onclick="exportSvgToJpg('svg-fig3', 'K-GAB_특허2호_도3_침묵복원_문맥보정_되묻기흐름도.jpg')">도 3 JPG 저장</button>
     </div>
     <div class="sheet-page">
       <svg id="svg-fig3" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 794 1123">
@@ -548,7 +548,7 @@
   <div class="sheet-wrapper">
     <div class="sheet-bar">
       <span>도 4 : 16대 9 와이드 시네마 2단 분할 및 Echo Guard 하울링 차단 흐름도 (S410 ~ S480)</span>
-      <button class="btn" onclick="exportSvgToPng('svg-fig4', 'K-GAB_특허2호_도4_시네마분할_EchoGuard흐름도.png')">도 4 PNG 저장</button>
+      <button class="btn" onclick="exportSvgToJpg('svg-fig4', 'K-GAB_특허2호_도4_시네마분할_EchoGuard흐름도.jpg')">도 4 JPG 저장</button>
     </div>
     <div class="sheet-page">
       <svg id="svg-fig4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 794 1123">
@@ -649,7 +649,7 @@
   </div>
 
   <script>
-    function exportSvgToPng(svgId, filename) {
+    function exportSvgToJpg(svgId, filename) {
       var svgEl = document.getElementById(svgId);
       if (!svgEl) return;
       var serializer = new XMLSerializer();
@@ -658,7 +658,7 @@
       var url = URL.createObjectURL(blob);
       var img = new Image();
       img.onload = function () {
-        var scale = 2; // 1588 x 2246 px high-DPI KIPO pure B&W PNG
+        var scale = 2; // 1588 x 2246 px high-DPI KIPO pure B&W JPG (KeapsP *.jpg 호환)
         var canvas = document.createElement("canvas");
         canvas.width = 794 * scale;
         canvas.height = 1123 * scale;
@@ -669,7 +669,7 @@
         URL.revokeObjectURL(url);
         var a = document.createElement("a");
         a.download = filename;
-        a.href = canvas.toDataURL("image/png");
+        a.href = canvas.toDataURL("image/jpeg", 0.98);
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
@@ -677,16 +677,16 @@
       img.src = url;
     }
 
-    function downloadAllPngs() {
+    function downloadAllJpgs() {
       var items = [
-        ["svg-fig1", "K-GAB_특허2호_도1_전체시스템블록도.png"],
-        ["svg-fig2", "K-GAB_특허2호_도2_초대링크_호칭조사_기준음성흐름도.png"],
-        ["svg-fig3", "K-GAB_특허2호_도3_침묵복원_문맥보정_되묻기흐름도.png"],
-        ["svg-fig4", "K-GAB_특허2호_도4_시네마분할_EchoGuard흐름도.png"]
+        ["svg-fig1", "K-GAB_특허2호_도1_전체시스템블록도.jpg"],
+        ["svg-fig2", "K-GAB_특허2호_도2_초대링크_호칭조사_기준음성흐름도.jpg"],
+        ["svg-fig3", "K-GAB_특허2호_도3_침묵복원_문맥보정_되묻기흐름도.jpg"],
+        ["svg-fig4", "K-GAB_특허2호_도4_시네마분할_EchoGuard흐름도.jpg"]
       ];
       items.forEach(function (pair, idx) {
         setTimeout(function () {
-          exportSvgToPng(pair[0], pair[1]);
+          exportSvgToJpg(pair[0], pair[1]);
         }, idx * 450);
       });
     }
